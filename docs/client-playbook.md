@@ -772,6 +772,12 @@ little or nothing.
   the other - is when two at once makes sense, because each needs its own thank-you. Then split the
   100 between them.
 
+**Once you're running two,** two more things appear by themselves:
+- **Your Today page gets a Show picker**, so you can work through one campaign's people at a time.
+- **You can score each campaign differently.** Something that matters for one group of people may
+  not matter for another. Open any of the things you score on in Settings and look for **Applies
+  to**.
+
 **Cloning a campaign in Linked Helper**
 
 In your list of campaigns, choose **clone** on the campaign you want to copy. Linked Helper asks two
@@ -1056,6 +1062,14 @@ normal - nothing is broken.
 - If I happen to be looking at your machine at the same time, we see the same screen and share
   the mouse. Nothing breaks - one of us just waits.
 
+**When you've finished on your machine.** Leave Linked Helper on the **All campaigns** screen.
+That's where the **Start campaigns runner** button is - the one that sets all your campaigns going.
+My helper presses it for you if it's ever off, but it can only find it on that screen.
+
+**If I email you that a campaign is paused.** It means a campaign has people waiting but isn't
+running. Open your machine and press play on that campaign, or press **Start campaigns runner** if
+the email says the runner is off. If you paused it on purpose, ignore the email.
+
 **Getting a file on or off your machine.** You'll rarely need to. The jobs that used to mean opening
 the machine are done from Claude now. To top up, say **top up my campaign with this search** and paste
 the link. To see how a campaign is going, say **show me my campaign numbers**. To change the note, days
@@ -1191,6 +1205,15 @@ your Claude settings, and from then on Wingguy is simply there in any chat, and 
 plain English. (There's also a Chrome extension that puts it inside LinkedIn itself. That one's
 optional, and we'll come to it when you're ready.)
 
+**Connecting Wingguy to your Claude.** There's a link that plugs Wingguy into your Claude, and it's
+in your portal:
+
+1. Open your portal and go to **Setup and help**, then **Connect Wingguy to your Claude**.
+2. Press **Copy link**.
+3. In Claude, go to Settings, Connectors, **Add custom connector**, and paste it in.
+
+The link is personal to you - it opens your Wingguy, so don't forward it.
+
 **What needs connecting.** It can do some things the moment it's added, but the parts you'll actually
 want need a few connections made:
 
@@ -1231,6 +1254,15 @@ And nothing is set in stone. You can change your instructions at any time, just 
 plain English. That's how it gets sharp in practice - you tune it as you go, whenever a draft isn't
 quite how you'd have put it.
 
+**Keep your portal link to yourself.** Your portal link is what lets you in - anyone who has it can
+open your portal, so don't forward it or share it. If it has got out, open your portal and go to
+Settings, Security, **Generate New Access Link**. The old link stops working on the spot, and the
+new one is emailed to you as a backup. Two things to do straight after, because your Claude and
+/wg run on the same link: add the new connector link to your Claude (the steps are above - Wingguy
+drops out of your Claude until you do), and open your new portal link once in the browser you use
+for LinkedIn. Lost the link altogether? The portal's front page has a **Lost your link? Email Guy**
+button.
+
 ---
 
 ## THE BROWSER EXTENSION - GETTING WINGGUY INTO LINKEDIN
@@ -1255,10 +1287,34 @@ there. The install page has a little picture of it.
 **Edge works too.** Everything is the same, except the address is edge://extensions and the Developer
 mode switch is on the left-hand side.
 
+**It also saves your conversations.** The extension does a second job you never think about. Each
+time you open /wg on a conversation or send a LinkedIn message, it saves that conversation onto the
+person's record - you'll see a small "Saved" note for a few seconds. That's how your follow-up list
+knows what was said. It's saved to your own Wingguy records, the same place as the rest of your
+leads. If they gave you an email or mobile number in the chat, it files that too.
+
+Now and then a card says **"Didn't save to the Portal"**. Wingguy couldn't match the conversation to
+someone in your portal, so it didn't guess. Type the person's name, pick them and press Save - or
+add them if they're new. Close it with the × if it's someone you don't want on your list. Nothing
+is lost on LinkedIn either way.
+
 **Updates.** When there's a new version, the browser extension card on the Setup and help tab turns
 amber and says so. Click **Update it** and follow the three steps that page shows you: download the new version, unzip it into the same folder as before
 (choose Replace when Windows asks), and press the refresh arrow on the Wingguy card in your extensions
 page. About 30 seconds. Most improvements happen on my side, so you won't need to do this often.
+
+**Messages at the top of the Wingguy window.** There are three you might see:
+
+- **"A new version of Wingguy is ready - about 30 seconds to update."** Press **Get the new
+  version** when it suits you. If yours updates by itself, it says a new version is on its way and
+  arrives within the hour.
+- **"This version of Wingguy has a fault, so it has stopped saving conversations to your records
+  until it is updated."** This one is rare, and it matters. Drafting still works, but nothing you
+  send is saved onto people's records until you update, so update that day.
+- **"This LinkedIn is signed in as" one person, "but Wingguy here is signed in as" another.** This
+  one takes over the whole window. Wingguy has stopped on purpose, so one person's conversations
+  can't be saved onto another person's records. Click the Wingguy icon in the browser toolbar and
+  choose **Disconnect**, open your own portal link, then come back and type /wg again.
 
 **On your phone?** /wg stays on your computer, but Wingguy in your Claude app comes with you - see
 Wingguy on your phone.
@@ -1394,9 +1450,19 @@ right now.
 you, tell it. "Never say 'reach out'." "Always mention I'm Perth based." Say it in a chat, in the
 Wingguy window on LinkedIn, or in the box under any instruction on your setup page - in whatever
 words come out. It'll show you exactly what it plans to change before it changes anything, and then
-it sticks. Not just for the next message. For good. Every correction is permanent. The Wingguy
+it sticks. Not just for the next message. For good - until you say otherwise. The Wingguy
 you're working with in three months should sound noticeably more like you than today's, and that's
 almost entirely down to how often you bother to tell it when it's off.
+
+**Changed your mind? Nothing is lost.** Say **undo that last change** and the earlier wording comes
+back, or **go back to the standard for that one** and mine applies again. Every so often ask
+**what have I changed?** - you see your version next to mine, and whether I've improved mine since
+you changed yours.
+
+**Words you never use.** Some words just aren't you. Tell Wingguy **never use the word folks again**
+and it goes on your list. **What are my banned words?** shows the list, and "you can use folks
+again" takes a word off. Every draft - LinkedIn messages, emails and your campaign's connection
+note - is checked against that list before you see it.
 
 You can also add instructions of your own - anything you find yourself telling it twice. It checks
 first whether something already covers that ground, and if it does, it'll suggest changing that one
@@ -1585,6 +1651,11 @@ day in total - and that counts what you do by hand as well as what your campaign
 thirty messages sits well inside that, with your campaign running alongside. The screen keeps your
 place, so you pick up tomorrow where you stopped today.
 
+**Connected a while ago?** If someone accepted 30 days ago or more and has never written to you,
+Wingguy doesn't thank them for connecting. A thank-you that arrives a month late looks automated.
+It writes a first message to someone you've been connected with for a while, which is what you'd
+write yourself. That's deliberate.
+
 **How it comes to sound like you.** Guy finds the drafts often sound more like him than he does at
 the end of a long day - but that's earned, not switched on. The instructions it writes from already
 read like a person, not a machine. Then you shape them to how you talk (see *your instructions*),
@@ -1607,6 +1678,19 @@ you've been talking to for years, someone who just replied, someone you've never
 
 A Wingguy window opens, reads the whole conversation and their profile, and drafts your next message.
 Change anything you like, press Insert into LinkedIn, then read it once more and press send yourself.
+
+**You can talk to it.** Type what you'd like, in plain words, in the box at the bottom of the
+window:
+
+- "Make it warmer" - rewrites the draft.
+- "Suggest some times" - checks your calendar and offers times.
+- "Book the Tuesday one" - books it, once you've confirmed the exact time.
+- "Have I already met her?" - checks your calendar for past meetings with her.
+- "Grab her contact details" - reads the Contact Info on her LinkedIn profile and fills in anything
+  missing on her record.
+
+It works in a group conversation too - the top of the window shows who's in it and who you're
+replying to.
 
 **Typed WG and nothing happened?** It needs the slash: **/wg**, not WG. That's deliberate - without
 the slash, Wingguy would pop up every time you typed those two letters in a normal sentence.
@@ -1656,7 +1740,8 @@ morning.
 **3. Tag them with where you met.** In the same breath, ask Wingguy to tag them - *"and tag him
 chamber breakfast"*. A tag and a search term are the same thing in Wingguy: it goes into Search
 Terms on their record, which is what your lists are built from. So every person carries where they
-came from, and you did it while you were still in the room.
+came from, and you did it while you were still in the room. Tags come off the way they go on -
+*"take Martin off the chamber breakfast list"*.
 
 **4. Need to message someone there and then - ask Wingguy to write it.** Tell it who the message is
 for and what it's about, and it writes the LinkedIn message following your instructions, the same
@@ -1815,6 +1900,23 @@ Once they pick a time, Wingguy checks it's genuinely still free on your calendar
 writes the looking-forward-to-meeting note. You've got an appointment without having touched your
 diary.
 
+**The times it offers are yours to set.** Say **set my booking hours** and tell it in plain words -
+"no calls on Fridays", "nothing before 9:30", "half an hour between calls", "no more than three a
+day". It reads them back, and every time it offers follows them. One thing to know: "no more than
+three a day" starts out as a preference - quieter days are offered first. To make it a hard stop,
+tick **A firm limit** in your portal. The same settings are there under Setup and help, Your
+instructions, then under Meetings, **Your booking hours**.
+
+**Plans change.** Say **move my call with Sarah to Thursday at 2** or **cancel my call with Tom**.
+Wingguy shows you the meeting it found and the old and new time, and nothing changes until you say
+yes. A move keeps the same invite and link - they get one updated notice. Don't delete it and book
+again - they'd get a cancellation and then a second invite.
+
+**If an email comes back undelivered.** Sometimes an email or meeting invite bounces - it comes back
+because the address is wrong or out of date. If your email is connected to Wingguy, it emails you
+within about ten minutes to say whose it was. Ask them for the right address on LinkedIn, tell
+Wingguy "update Sarah's email to..." with the new one, and send the invite again.
+
 ---
 
 ## YOUR MEETING ROOM - ONE PERMANENT LINK PER PLATFORM
@@ -1962,6 +2064,14 @@ in your portal, open **Your CRM**, find the person and click their name - their 
 transcripts**, each with the date and a **Copy** button. And before you see them again, "remind me
 about Sarah" gives you the recap without reading the whole thing.
 
+**Your recordings are yours.** Say **what recordings are you holding?** to see the calls Wingguy
+keeps, newest first. "Delete the one with Sarah" removes it for good - transcript, summary, the lot.
+
+Sometimes a call is private and you'd rather Wingguy never took it. If you use Granola or Fireflies
+and you'd like that option, email me and I'll switch on a pause for you, as long as you like. After
+each call ends, Wingguy waits that long before taking the transcript, and saying "don't take that
+one" in that time stops it.
+
 Whichever way you go, the system files the transcript the same way and everything downstream - the
 drafts, the prep, the follow-up - works identically. Two housekeeping notes that apply to all of
 them: the calendar hookup comes early in your setup because that's how your recorder knows who you
@@ -2091,6 +2201,18 @@ then on Wingguy tracks your conversations with them and reminds you to follow up
 personal one on another. The same page shows them side by side. Choose **Same person - combine**, or
 **Different people** and it won't ask again. It never combines anyone on a name alone - that's
 always your call.
+
+**Fixing someone's details.** If someone gives you a better email, a phone number, or tells you
+they're in Perth not Sydney, just tell Wingguy - "Tom's based in Perth" or "update Sarah's email
+to..." with the new one. Wingguy tells you what changed, old to new. Two of these matter more than
+they look: the email is where your meeting invites go, and the city is how Wingguy offers times in
+their time zone.
+
+**People you connect with yourself.** If I look after your machine, anyone you connect with on
+LinkedIn yourself arrives in Wingguy without you doing anything - a few each night, with their
+profile and a score. You'll see campaigns in Linked Helper called "My own connections", "My
+connections - holding list (collect only)" and "Connections from your searches". Leave them alone -
+they're how Wingguy collects your new connections, and they never invite or message anyone.
 
 Why it matters: someone you met and forgot to add is the most expensive miss in this whole system.
 They were warm, and they went cold only because they weren't on any list. This screen is how that
@@ -2345,9 +2467,21 @@ Sarah, here's what the two of you talked about on the 14th, here's the email - w
 it, tweak anything that isn't quite how you'd say it, and say yes. Then she drops off the list. Ten
 minutes of your morning and the week's follow-up is done.
 
+**The same list is in your portal.** On your Today page, "Waiting on you" is everyone who wrote
+last - it's your turn. "Worth picking up again" is good conversations that went quiet. Click **Ask**
+on anyone to see where things stand, then **Draft** (it reads **Card** when there's no draft ready
+yet), **Done**, **Park** or **Drop**. Park asks you for a date and brings them back to the top of
+your list that day. Drop takes them off your list for good - nothing is sent, and if they write to
+you again you'll still see it.
+
 **Not today? Park them.** "Not until March" - and they come back to you in March, not before.
 That's what makes the list liveable: nothing sits there nagging at you, and nothing gets quietly
 lost either.
+
+**Someone you don't want to follow up at all?** Say **take Tom off my list for good** and Wingguy
+stops reminding you about him. Nothing is sent to Tom, and he stays in your records. If he ever
+writes to you himself, you'll still see his message. And to get reminders about him again, say
+**put Tom back on my follow-ups**.
 
 And as everywhere else, nothing goes anywhere without you. Every message on that list waits for you
 to press send.
@@ -2454,6 +2588,11 @@ So if you export everyone and some rows look thin, nothing's broken. Those are c
 **Finding someone.** In **Your CRM**, type three or more letters of a name or email. Leads come
 first, then contacts, each row labelled. Click a contact to see their card.
 
+**A person's card.** In Your CRM, click anyone's row and their card opens. For a lead it has their
+scores and why they scored that way, a **Meeting transcripts** button for your calls with them, and
+a **Generate brief** button for your next meeting. **Don't follow up** takes them off your follow-up
+list - nothing is sent to them, and they stay in your records. **Reactivate** puts them back.
+
 **Turning a contact into a lead.** Open their card and press **Make this contact a lead**. Their
 details and any lists they were on come across with them, along with the real date you connected.
 They're on your lists straight away.
@@ -2507,6 +2646,22 @@ connected, your next follow-up date, and everything Linked Helper collected from
 mail merge from a set of leads? Export All to CSV.
 
 Both are snapshots. Wingguy carries on as before, and you can export again any time.
+
+---
+
+## YOUR BILLING AND INVOICES - WHERE THEY ARE, AND IF A PAYMENT DOESN'T GO THROUGH
+
+Everything to do with paying is in your portal, under Settings, **Billing & Invoices**. There you
+can:
+
+- see and download any tax invoice
+- change the card you pay with - press **Update Payment Method**
+- add your bookkeeper's email, so they get a copy of each invoice (put a comma between addresses)
+
+**If a payment doesn't go through.** Nothing switches off straight away. The card is tried again
+over the next couple of weeks, and I'll email you a link to pay or update your card. If it still
+hasn't gone through by then, your account pauses until it's sorted - nothing is deleted, and I'll
+send you a link to start again.
 
 ---
 

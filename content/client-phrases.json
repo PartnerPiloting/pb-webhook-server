@@ -371,8 +371,56 @@
     {
       "phrase": "set my booking hours",
       "tool": "wingguy_booking_hours",
-      "note": "In Guy's reply to David Gould (10 Nov 2026), sent by hand - not in a repo doc yet.",
-      "where": []
+      "note": "In Guy's reply to David Gould (10 Nov 2026), sent by hand; in Learning since the 29 Nov 2026 review.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "move my call with Sarah to Thursday at 2",
+      "tool": "wingguy_reschedule_meeting",
+      "note": "Learning review, 29 Nov 2026.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "cancel my call with Tom",
+      "tool": "wingguy_cancel_meeting",
+      "note": "Learning review, 29 Nov 2026.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "take Tom off my list for good",
+      "tool": "wingguy_cease_followups",
+      "note": "Learning review, 29 Nov 2026.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "put Tom back on my follow-ups",
+      "tool": "wingguy_cease_followups",
+      "note": "Learning review, 29 Nov 2026.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "undo that last change",
+      "tool": "wingguy_rule_revert",
+      "note": "Learning review, 29 Nov 2026.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "go back to the standard for that one",
+      "tool": "wingguy_rule_reset_to_standard",
+      "note": "Learning review, 29 Nov 2026.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "what have I changed?",
+      "tool": "wingguy_rules_list",
+      "note": "Learning review, 29 Nov 2026.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "what are my banned words?",
+      "tool": "wingguy_banned_words",
+      "note": "Learning review, 29 Nov 2026.",
+      "where": ["docs/client-playbook.md"]
     },
     {
       "phrase": "show me my campaign numbers",
@@ -457,7 +505,8 @@
       "phrase": "what recordings are you holding?",
       "tool": "wingguy_recordings",
       "where": [
-        "content/wingguy-capabilities.json"
+        "content/wingguy-capabilities.json",
+        "docs/client-playbook.md"
       ]
     },
     {
@@ -471,7 +520,8 @@
       "phrase": "never use the word folks again",
       "tool": "wingguy_banned_words",
       "where": [
-        "content/wingguy-capabilities.json"
+        "content/wingguy-capabilities.json",
+        "docs/client-playbook.md"
       ]
     },
     {

@@ -454,6 +454,25 @@ const MATCH_STOPWORDS = new Set(['what', 'about', 'your', 'you', 'the', 'and', '
 // exists to prevent. (Bare "connection" is deliberately NOT a key - "my connection sent me a
 // text" is not about the invite note.)
 const TOPIC_ALIASES = [
+  // Learning review, 29 Nov 2026: billing had no topic at all, so every invoice or card question went
+  // to Guy. YOUR BILLING AND INVOICES - the title words catch "billing" and "invoices"; these catch the
+  // ways people actually ask (my card, a failed payment, a receipt, the bookkeeper's copy).
+  [[/\b(invoices?|receipts?|billing|bookkeeper|subscription fee)\b/], 'YOUR BILLING AND INVOICES'],
+  // "card" alone is NOT a key: a person's card in Your CRM and the Card button on Today are cards too.
+  [[/\b(credit card|debit card|my card|card details|card number|payments?|payment method)\b/, /\b(change|update|new|expired?|declined?|fail\w*|bounced?|didn'?t go through|went through|charge\w*|pay)\b/], 'YOUR BILLING AND INVOICES'],
+  // The paragraphs the 29 Nov 2026 review added sit INSIDE existing topics, and the words people use
+  // for them are not in those topics' titles - each of these was tried and landed on the wrong topic
+  // (or none) before its alias went in.
+  [[/\b(person'?s|lead'?s|contact'?s|someone'?s|their|his|her) card\b/], 'YOUR CONTACTS'],
+  [[/\b(recordings?|recorded calls?)\b/, /\b(hold\w*|delet\w*|privacy|private|keep\w*|kept)\b/], 'TRANSCRIPTS'],
+  [[/\bbanned words?\b|\bwords? i never use\b/], 'YOUR INSTRUCTIONS'],
+  [[/\bbooking hours\b/], 'GETTING THE MEETING IN THE DIARY'],
+  [[/\b(bounce[sd]?|undelivered|undeliverable|came back)\b/, /\b(emails?|invites?|invitations?)\b/], 'GETTING THE MEETING IN THE DIARY'],
+  [[/\bcampaigns? runner\b|\ball campaigns\b/], 'OPEN YOUR LINKED HELPER MACHINE'],
+  [[/\bpaused\b/, /\bcampaigns?\b/, /\b(emails?|emailed)\b/], 'OPEN YOUR LINKED HELPER MACHINE'],
+  [[/^(?![\s\S]*\bkey\b)/, /\bconnector\b|\b(connect\w*|add\w*|plug\w*)\b[\s\S]*\bwingguy\b[\s\S]*\bclaude\b/], 'SETTING UP WINGGUY'],
+  [[/\b(portal|access) link\b/, /\b(new|lost|lose|shar\w*|leak\w*|generate|regenerate|reset|security|safe|forward\w*)\b/], 'SETTING UP WINGGUY'],
+  [[/\b(fix|update|change|correct|wrong)\w*\b/, /\b(someone'?s|their|his|her|lead'?s|person'?s|contact'?s)\b/, /\b(email|phone|mobile|city|location|details|time ?zone)\b/], 'NEW LEADS'],
   // Rick, 29 Sep 2026: "Can Wingguy pull transcripts from my Fireflies account?" - TRANSCRIPTS now says Fathom,
   // Granola and Fireflies connect in Settings > Your Meeting Recorder, and "Finding a call later" says where
   // calls are kept (Claude, or the lead card in Your CRM) (Guy, 29 Nov 2026). Recording PRIVACY questions
