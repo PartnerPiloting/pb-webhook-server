@@ -96,6 +96,12 @@ function TwoWays({ data, post }) {
           <div className="font-medium">From a search</div>
           <div className="mb-2">Search your connections on LinkedIn - for example, accountants in Brisbane - and paste the link here. Your Linked Helper machine visits them a few each morning (it never messages anyone), and they appear here with your reason.</div>
           <SearchBox post={post} startOpen />
+          {data.topUpLink && (
+            <div className="mt-2 text-gray-600">
+              Want people you are <span className="font-medium">not</span> connected to yet? That is your campaign, not this list -{' '}
+              <a href={data.topUpLink} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">top up your campaign</a> with a 2nd and 3rd degree search.
+            </div>
+          )}
         </div>
       )}
     </div>

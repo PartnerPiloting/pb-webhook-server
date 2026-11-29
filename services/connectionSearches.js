@@ -280,7 +280,7 @@ async function requestSearch({ client, url, reason, shareLink = '', requestedBy 
   if (!own.own) {
     return { ok: false, text: check.kind === 'sn-list-people-page'
       ? 'A Sales Navigator lead list can\'t be used for this - its address does not say who in it you are connected to. Use a people search with Connections set to 1st instead.'
-      : 'That search is not set to your own connections. On LinkedIn, set the Connections filter to 1st only (in Sales Navigator, Relationship: 1st-degree connections), then copy the link again. (People you are NOT connected to go in your campaign instead - that is "top up my campaign".)' };
+      : `That search is not set to your own connections. On LinkedIn, set the Connections filter to 1st only (in Sales Navigator, Relationship: 1st-degree connections), then copy the link again. People you are NOT connected to yet go into your campaign instead - paste that search on your top-up page${(() => { try { return `: ${require('../utils/topUpLink').topUpLink(client.clientId)}`; } catch (_) { return ''; } })()} (or say "top up my campaign with this search" in your Claude).` };
   }
   const r = cleanReason(reason);
   if (r.problem) return { ok: false, text: r.problem, needsReason: true };

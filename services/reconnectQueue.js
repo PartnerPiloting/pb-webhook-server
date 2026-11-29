@@ -437,6 +437,8 @@ async function buildReconnect(tenantId, liveItems = [], { more = 0, nowMs = Date
       conversations: convoOn,
       searches: searchOn,
       learnLink: (() => { try { return require('../utils/learnGuides').topicLink('YOUR RECONNECT LIST') || null; } catch (_) { return null; } })(),
+      // Their own top-up page, for people they are NOT connected to yet (the other door - Guy, 29 Nov 2026).
+      topUpLink: searchOn ? (() => { try { return require('../utils/topUpLink').topUpLink(tenantId); } catch (_) { return null; } })() : null,
       // Disconnects is its own switch (Guy, 5 Oct 2026): most clients never need it. Off = no button.
       disconnects: convoOn && disconnectsOn(client),
     };

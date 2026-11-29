@@ -81,7 +81,7 @@ async function requestTopUp({ client, url, campaign: named = '', requestedBy = n
     const own = require('../utils/linkedinSearchUrl').ownConnectionsCheck(check);
     if (own.own) {
       return { ok: false, ownConnections: true, text: 'That is a search of your own connections (1st degree) - a campaign can\'t invite people you already know, so it doesn\'t go here. '
-        + 'It goes into Wingguy instead: say "bring these connections into Wingguy" in your Claude, with this link. '
+        + `It goes into Wingguy instead: paste it in the Reconnect section of your Follow-Ups screen (https://portal.knowaguy.com.au/followups), or say "bring these connections into Wingguy" in your Claude with this link. `
         + 'For a campaign top-up, set the search to 2nd and 3rd degree only and copy the link again.' };
     }
     if (own.problem && check.degrees.second) return { ok: false, text: own.problem };
