@@ -961,3 +961,52 @@ it on for a client without Guy saying so.
   NOT filled in: a lead with no LinkedIn address, and any client without a machine we manage -
   those stay light until /wg is opened on them (the extension reads the About section and scores).
 - Not on a cloud Linked Helper account: the script reads the machine's database, which is empty there.
+
+## A failed profile visit gets another go (Guy's machine only, since 29 Nov 2026)
+
+What it does: when Linked Helper fails to open someone's profile in "My own connections" or
+"Connections from your searches", the person is put back in the queue half an hour later and tried
+again. After three failures the machine stops and Guy is emailed their name. Every person either
+reaches Wingguy with their profile, or Guy is told who did not.
+
+Why: on the night of 28-29 Nov 2026, 8 of 13 visits on Guy's machine failed with error 650030
+("Cannot navigate to profile - failed to extract person data from top card"), Linked Helper stopped
+the step for four hours after four in a row, and nothing said so. The same 8 people all worked the
+next evening with nothing changed. What Linked Helper's log showed:
+
+- It reaches a profile by SEARCHING for the person (the Connections page search box for a
+  connection, LinkedIn's own search bar for anyone else) and clicking through. That works.
+- For stretches of about 20 minutes it could not type into either box, fell back to opening the
+  profile's link directly, and after a direct load it cannot read the page (17 direct loads, 16
+  failures). That fallback is Linked Helper's fault to fix - ticket 511859.
+- It is NOT the size of the machine: it was nearly idle when visits failed, and Roland's machine
+  (same size, same Linked Helper 2.140.18) did 62 of 62 in the same days. Do not buy bigger machines
+  for this.
+- What starts a bad stretch is NOT known. Three for three, the stretches of 29 Nov followed the
+  other campaigns' hourly "Filter contacts out of my network" reload of the Connections page - but
+  the same reload on the evening of 29 Nov was followed by clean visits. Unproven.
+
+How it works:
+
+- Script: `scripts/linked-helper/lh-visit-retry.py` (its header has the full account). One run every
+  5 minutes; every step is quick.
+- Another go: 30 minutes after a 650030 failure, by Linked Helper's own Retry, for that person only.
+  Later the same night if the campaign's hours allow, otherwise the next night.
+- A bad stretch: when a step's last two visits both failed, the step is held until 30 minutes after
+  the newer one. This also replaces Linked Helper's own four-hour "TooManyErrors" stop.
+- Three misses: `POST <REPORT_URL>/visit-misses` -> `services/lhVisitMisses.js` emails Guy the
+  names, once. Nothing is stored on the server.
+- Tries are counted from Linked Helper's own record (it keeps every attempt), so a lost state file
+  gives nobody extra goes.
+- To switch a machine on: copy the script beside `lh-campaigns.py`, add `VISIT_RETRY=on` to
+  `/etc/linked-helper-machine.conf`, and add `/etc/cron.d/lh-visit-retry`:
+  `*/5 * * * * root python3 /usr/local/share/linked-helper/campaigns/lh-visit-retry.py >> /var/log/lh-visit-retry.log 2>&1`
+- Look before it acts: `lh-visit-retry.py --dry-run` says what it would do and touches nothing (it
+  answers even where `VISIT_RETRY` is not set).
+- Log: `/var/log/lh-visit-retry.log`. State: `/var/lib/lh-visit-retry.json`.
+- Tests: `python tests/lh-visit-retry.test.py`, `node tests/lh-visit-misses.test.js`.
+- Reading which way Linked Helper reached a profile: its log is
+  `~lh/.config/linked-helper/Partitions/linked-helper-account-<id>-main/log.*.txt` (older ones are
+  zlib, `.z`; times are UTC). `navigate to profile via all my connections` / `via search input` /
+  `by clicking profile link` completed = it clicked through. `load url https://www.linkedin.com/in/...`
+  inside a visit = the direct-link fallback.

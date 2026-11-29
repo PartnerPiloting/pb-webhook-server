@@ -28,6 +28,7 @@
  *   GET  /webhooks/lh-machine/:clientId             probe - client known, secret configured
  *   POST /webhooks/lh-machine/:clientId             the report (JSON body from lh-watchdog.py)
  *   GET  /webhooks/lh-machine/:clientId/clipboard   collect text left for this machine's clipboard
+ *   POST /webhooks/lh-machine/:clientId/visit-misses  people it could not visit after 3 tries -> Guy emailed
  *
  * The route never trusts the body for identity: the client comes from the URL, the secret from
  * the row. Body fields are strings/numbers only; anything odd is clipped, never echoed.
@@ -439,6 +440,25 @@ router.post('/webhooks/lh-machine/:clientId/connection-searches', express.json({
   } catch (e) {
     log.error(`LH-MACHINE connection-search report failed for ${client.clientId}: ${e.message}`);
     return res.status(500).json({ ok: false, error: 'write failed' });
+  }
+});
+
+/**
+ * People a machine could not visit after several tries (scripts/linked-helper/lh-visit-retry.py,
+ * 29 Nov 2026). The machine gives a failed profile visit another go by itself; when someone has
+ * failed three times it stops and says so here, once, and Guy is emailed their name
+ * (services/lhVisitMisses.js). A 500 tells the machine the email did not go, so it reports again.
+ */
+router.post('/webhooks/lh-machine/:clientId/visit-misses', express.json({ limit: '64kb' }), async (req, res) => {
+  const client = await authenticateMachine(req, res);
+  if (!client) return undefined;
+  const body = (req.body && typeof req.body === 'object') ? req.body : {};
+  try {
+    const r = await require('../services/lhVisitMisses').reportFromMachine(client, body);
+    return res.status(r.ok ? 200 : 500).json(r);
+  } catch (e) {
+    log.error(`LH-MACHINE visit-misses report failed for ${client.clientId}: ${e.message}`);
+    return res.status(500).json({ ok: false, error: 'report failed' });
   }
 });
 
