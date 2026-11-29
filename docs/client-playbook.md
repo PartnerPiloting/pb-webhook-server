@@ -1146,6 +1146,13 @@ top. If the top of the list looks like the people you most want to talk to, you'
 it what's off and go again. You can still change attributes one at a time in Settings in your portal
 if you'd rather.
 
+**Start with your purpose.** At the top of your scoring page in the portal (Setup and help, then
+Settings, then Configure Profile Scoring) is a box headed "What's the overall purpose of your
+scoring?". The AI reads that before any attribute, so it's the most important few lines on the page.
+Say who you're trying to find and why, in your own words - the attributes below do the detail. Change
+it and press Save, and new leads are scored with it from then on. If you'd rather not go in there,
+"rebuild my scoring" in Claude drafts the purpose along with everything else.
+
 Two things to know before you go in there. **There's a fixed number of attribute slots**, so you
 don't add new ones - you repurpose the ones you have. Look down the list, find one that doesn't
 matter to you, and change it into what you do want. You can also mark an attribute inactive if you'd

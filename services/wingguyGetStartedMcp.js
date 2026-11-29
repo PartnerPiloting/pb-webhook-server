@@ -454,6 +454,10 @@ const MATCH_STOPWORDS = new Set(['what', 'about', 'your', 'you', 'the', 'and', '
 // exists to prevent. (Bare "connection" is deliberately NOT a key - "my connection sent me a
 // text" is not about the invite note.)
 const TOPIC_ALIASES = [
+  // Matthew, 13 Oct 2026: "Which Settings section or field in the portal edits the scoring Purpose row (the text
+  // the scorer reads first)?" - the "What's the overall purpose of your scoring?" box at the top of Configure
+  // Profile Scoring, written up in YOUR SCORING ATTRIBUTES ("Start with your purpose", Guy, 29 Nov 2026).
+  [[/\bpurpose\b/, /\bscor\w*\b/], 'YOUR SCORING ATTRIBUTES'],
   // Sam, 17 Nov 2026: "How do I bulk import my existing LinkedIn connections (from the LinkedIn data export
   // Connections.csv, ~4,500 people) into Wingguy, without them all landing in the pipeline as new connections
   // dated today?" - answered since 26 Nov: a linked LinkedIn brings every connection in as a CONTACT, and
