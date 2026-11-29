@@ -1943,10 +1943,24 @@ to let it start a fresh note when it offers to. If you don't, the system still p
 apart using the timestamps in the note and files each one under the right person - but when it
 can't tell who a stretch of conversation was with, it holds it and asks you rather than guess.
 
-**Already using a note-taker you like? Tell Guy what it is.** Some connect to the system directly,
-and anything that produces a transcript can be brought in - so you don't have to abandon a tool
-that's working for you. The point is simply that Guy knows what you're using, so your meetings flow
-into the system rather than sitting in an app on their own.
+**Already using a note-taker you like?** You don't have to give it up. Fathom, Granola and Fireflies
+all connect in your portal - Settings, then **Your Meeting Recorder**. Pick yours, paste the key it
+asks for, and press Connect. The page shows you where to find the key. A few differences worth knowing:
+
+- **Granola** doesn't join your calls and works when you're a guest on someone else's, but you need
+  its Business plan to get a key.
+- **Fireflies** joins your calls and only sends meetings you organise. It has one last step - the
+  page gives you a link and a secret to paste back into Fireflies.
+- You can have one connected at a time. Switching replaces the old one.
+
+Using something else? Tell me - anything that produces a transcript can be brought in.
+
+**Finding a call later.** Every call that comes in is kept, and you can get back to it two ways. In
+Claude, just ask - "show me the transcript of my call with Sarah", "what did Tom and I talk about last
+week?", or "my last call". It finds any call, whoever it was with and whichever recorder caught it. Or
+in your portal, open **Your CRM**, find the person and click their name - their card has **Meeting
+transcripts**, each with the date and a **Copy** button. And before you see them again, "remind me
+about Sarah" gives you the recap without reading the whole thing.
 
 Whichever way you go, the system files the transcript the same way and everything downstream - the
 drafts, the prep, the follow-up - works identically. Two housekeeping notes that apply to all of

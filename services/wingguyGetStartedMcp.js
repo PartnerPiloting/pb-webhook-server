@@ -454,6 +454,12 @@ const MATCH_STOPWORDS = new Set(['what', 'about', 'your', 'you', 'the', 'and', '
 // exists to prevent. (Bare "connection" is deliberately NOT a key - "my connection sent me a
 // text" is not about the invite note.)
 const TOPIC_ALIASES = [
+  // Rick, 29 Sep 2026: "Can Wingguy pull transcripts from my Fireflies account?" - TRANSCRIPTS now says Fathom,
+  // Granola and Fireflies connect in Settings > Your Meeting Recorder, and "Finding a call later" says where
+  // calls are kept (Claude, or the lead card in Your CRM) (Guy, 29 Nov 2026). Recording PRIVACY questions
+  // (delete, hold) are left to word-scoring.
+  [[/\b(fireflies|granola|fathom|otter|tactiq|note-?takers?|recorders?)\b/], 'TRANSCRIPTS'],
+  [[/^(?![\s\S]*\b(delete|privacy|hold\w*|veto|review screen|recall-review)\b)/, /\b(transcripts?|recordings?|recorded calls?)\b/, /\b(where|find|see|read|access|get to|look at|copy|show)\b/], 'TRANSCRIPTS'],
   // Roland, 12 Oct 2026: "How do I get a CSV I exported from a Linked Helper campaign off the machine and onto my
   // own computer?" - and the other way, a file onto the machine. Section "Getting a file on or off your machine"
   // in OPEN YOUR LINKED HELPER MACHINE (Guy, 29 Nov 2026). FIRST: it must beat the portal-export alias below,
