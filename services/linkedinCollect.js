@@ -109,9 +109,15 @@ function monthEndStep(client, prev, nowMs) {
 
 const endsOn = (client) => new Date(new Date(client.linkedinConnectedAt).getTime() + MONTH_DAYS * MS_DAY).toISOString().slice(0, 10);
 
-/** Read the connections list on the first run, weekly, and when the history completes. */
+/**
+ * Read the connections list on the first run, weekly, and on every run while it still reads zero.
+ * ZERO IS NOT AN ANSWER (Michael Spicer, 29 Nov 2026): his first read ran minutes after he linked,
+ * before LinkedIn had handed anything over, and came back 0. Nobody on LinkedIn has 0 connections,
+ * so a zero means "not ready yet" - ask again next run rather than in a week.
+ */
 function wantRelations(prev, nowMs) {
   if (!prev || !prev.last_relations_at) return true;
+  if (!(Number(prev.connections) > 0)) return true;
   return (nowMs - new Date(prev.last_relations_at).getTime()) / MS_HOUR >= RELATIONS_EVERY_HOURS;
 }
 
@@ -267,7 +273,9 @@ async function collectOne(client, { nowMs = Date.now(), dryRun = false, force = 
   // A different account id on the record means they reconnected: start their story again.
   const fresh = prev && prev.account_id && prev.account_id !== accountId ? null : prev;
   // force = the last collect before the month-end switch-off, which a finished client still gets.
-  if (!force && fresh && fresh.state === 'complete' && String(client.linkedinFeed || '').trim() !== 'Yes') {
+  // A finished client is skipped - unless their connections still read zero, which is a read that
+  // came too early, not a finished one (see wantRelations). Michael's sat at 0 for 16 days this way.
+  if (!force && fresh && fresh.state === 'complete' && Number(fresh.connections) > 0 && String(client.linkedinFeed || '').trim() !== 'Yes') {
     return { tenantId, ok: true, skipped: 'complete', state: 'complete' };
   }
 

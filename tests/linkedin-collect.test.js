@@ -73,8 +73,8 @@ const iso = (ms) => new Date(ms).toISOString();
   console.log('wantRelations / buildEmail');
   await check('the connections list is read on the first run and weekly, not daily', () => {
     assert.strictEqual(lc.wantRelations(null, T0), true);
-    assert.strictEqual(lc.wantRelations({ last_relations_at: iso(T0) }, T0 + 24 * H), false);
-    assert.strictEqual(lc.wantRelations({ last_relations_at: iso(T0) }, T0 + 8 * 24 * H), true);
+    assert.strictEqual(lc.wantRelations({ last_relations_at: iso(T0), connections: 4200 }, T0 + 24 * H), false);
+    assert.strictEqual(lc.wantRelations({ last_relations_at: iso(T0), connections: 4200 }, T0 + 8 * 24 * H), true);
   });
   await check('the emails say what happened, with the numbers', () => {
     const c = { clientName: 'Pat Client', connections: 27150, conversations: 2950, oldestMsgAt: '2024-09-18T00:00:00.000Z' };
@@ -279,11 +279,23 @@ const iso = (ms) => new Date(ms).toISOString();
     assert.deepStrictEqual(r, { ok: true, waiting: 'description', read: 0, created: 0, updated: 0 });
   });
   await check('a finished client is skipped - nothing is read', async () => {
-    lc._setPool(fakeDb({ tenant_id: 'Pat-Client', account_id: 'li-1', state: 'complete', messages: 21000 }));
+    lc._setPool(fakeDb({ tenant_id: 'Pat-Client', account_id: 'li-1', state: 'complete', messages: 21000, connections: 4200 }));
     let called = false;
     const r = await lc.collectOne(client(), { nowMs: T0, deps: { sync: async () => { called = true; return { ok: true, summary: {} }; } } });
     assert.strictEqual(r.skipped, 'complete');
     assert.strictEqual(called, false);
+  });
+  await check('a finished client whose connections read zero is read again, connections included', async () => {
+    lc._setPool(fakeDb({ tenant_id: 'Pat-Client', account_id: 'li-1', state: 'complete', messages: 5, connections: 0, last_relations_at: iso(T0 - 19 * 24 * H) }));
+    let asked = null;
+    const r = await lc.collectOne(client(), { nowMs: T0, deps: { sync: async (t, o) => { asked = o; return { ok: true, relationsComplete: true, summary: { messages: 5, withMessages: 5, connections: 812 } }; }, sendAlertEmail: async () => {} } });
+    assert.ok(!r.skipped);
+    assert.strictEqual(asked.relations, true);
+    assert.strictEqual(r.connections, 812);
+  });
+  await check('zero connections are asked for again the next run, not in a week', () => {
+    assert.strictEqual(lc.wantRelations({ last_relations_at: iso(T0), connections: 0 }, T0 + 24 * H), true);
+    assert.strictEqual(lc.wantRelations({ last_relations_at: iso(T0), connections: 900 }, T0 + 24 * H), false);
   });
   await check('a failed copy is recorded on the client and never throws', async () => {
     const db = fakeDb(null); lc._setPool(db);
