@@ -97,7 +97,7 @@ who you want to hear from again and who you don't. I score thirty of your real c
 you can tell me where I've got it wrong, and when it looks right I read the rest. You'll see what
 that costs before you say yes - it's a few dollars, once.
 
-What you get is a short list every morning on your Follow-Ups screen: twenty people, each with the
+What you get is a short list every morning in the Reconnect box on your Today page: twenty people, each with the
 reason they're there and something specific to pick up on. You open the thread, I draft the
 message, you read it and press send. Nothing ever goes out without you.
 
@@ -113,8 +113,8 @@ messages to people you know, and a draft that doesn't sound like you is worse th
 
 Two things do that. First, **your own Claude key.** I run on your Claude account, not Guy's, so
 the writing is yours and so is the small bill for it. It goes in before I go into your LinkedIn -
-without it there's nothing for me to write with, so your portal won't hand over the extension until
-the key is saved. It takes about fifteen minutes - ask me
+without it there's nothing for me to write with. You can install the extension first, but it won't
+write anything until the key is saved. It takes about fifteen minutes - ask me
 **"how do I set up my Claude key?"** and I'll take you through it, or follow the steps on one page:
 https://knowaguy.com.au/your-claude-key
 
@@ -162,7 +162,7 @@ called *what do you do* - the detail's all in there.
 
 Time for the part everything else has been feeding: real messages to real people.
 
-You start with your Reconnect list. On your Follow-Ups screen in the portal, each person comes
+You start with your Reconnect list. In the Reconnect box on your Today page, each person comes
 with the reason they're there - "agreed to a chat, you never replied" - and one thing to pick up
 on. Click their name, open the message thread and type **/wg**. I read the old conversation and
 draft the message: one specific thing from their side, then a small ask. You read it, change what
@@ -236,7 +236,7 @@ minutes, and nothing quietly slips. Guy reckons this is the single most valuable
 does for you once you're running - the follow-up is where a pile of nice conversations either
 becomes a network, or becomes a list of people you once met.
 
-Under that list on your Follow-Ups screen sits your Reconnect list - twenty more people each
+Below that, on the same Today page, sits your Reconnect list - twenty more people each
 morning, for as long as there are good ones left.
 
 And pick your pace: a number of discovery calls a week you'd actually enjoy. We tune the searches

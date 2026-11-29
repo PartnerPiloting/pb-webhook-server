@@ -91,7 +91,7 @@ Here's the whole thing in order, so you can see where any one piece fits.
    "let's collaborate" note in your words, and waits. Often half or more accept - well above what
    most outreach ever sees. Only the people who accept come through to your database; the rest never
    clutter it.
-5. **Everyone who accepts gets scored** - on headline, About section and posts, against the
+5. **Everyone who accepts gets scored** - on headline, About section and work history, against the
    attributes you've set up. That's the attitude filter.
 6. **Work your new connections in "New connections to welcome" on your Today page.** Each one comes up with their score beside
    them. Skip the low ones. For the high ones, open their profile, decide you want them, and set
@@ -342,7 +342,7 @@ doing the work.
 
 Two practical notes on getting that URL. Do this in **LinkedIn's website, not the phone or desktop
 app** - the app has no address bar, so there's no URL to copy. And once you've pasted your search in,
-click **People** at the top and filter to **2nd** connections before you take the URL, so you're only
+click **People** at the top and filter to **2nd and 3rd** connections (anyone but 1st) before you take the URL, so you're only
 collecting people you can actually send a request to.
 
 One limit to be aware of: **Premium will only let you extract about 1,000 people out of any one
@@ -516,8 +516,8 @@ accept get their profile extracted and pushed through a live pipe into your data
 scored against your attributes. The people who don't accept never reach your database at all.
 
 **The filter sits after the connection, not before it.** Your search decides who gets invited. Your
-scoring decides who gets your real attention. Everyone who accepts shows up on your Thanks for
-Connecting screen with their score beside them - the high scorers get a genuine welcome, the rest
+scoring decides who gets your real attention. Everyone who accepts shows up in "New connections
+to welcome" on your Today page with their score beside them - the high scorers get a genuine welcome, the rest
 can wait. So the search matters - there are topics on who you're looking for and on building it with
 Claude - and so does the scoring, just at a different moment.
 
@@ -532,7 +532,7 @@ in a search first, scored them, and only invited the top scorers - picked on a T
 screen and pasted back into Linked Helper, every week. That weekly step is exactly where people
 stall. I switched to the simple way because it's just as effective with far less to remember. The
 score-first route is still there for a very narrow audience where every request counts, or for
-waking up people you're already connected to - ask me if that's you.
+waking up people you're already connected to - for that, see YOUR RECONNECT LIST.
 
 **Stopped and started.** Every campaign is one or the other, and you can flip any of them at any
 time. Behind them sits the campaign runner, which runs whatever's started - stop the runner and
@@ -596,7 +596,7 @@ your onboarding.
    connection's profile, extracts everything on it, and a live connection - a webhook - updates your
    own leads database in the I Know A Guy system. Nothing to export, nothing to import. The people
    who don't accept never arrive, so your database only holds people who said yes.
-4. **Each new connection gets scored** - on headline, About section and posts, against the
+4. **Each new connection gets scored** - on headline, About section and work history, against the
    attributes you've set up. That's the attitude filter, and it's what puts the promising ones at
    the top of "New connections to welcome" on your Today page.
 
@@ -687,7 +687,9 @@ sort of thing that's silently wrong otherwise. Give it a day or two; people have
 
 Your campaign only ever invites the people in the search you gave it. When they've all been invited, it
 goes quiet - not broken, just empty. Your Monday email tells you when that's coming ("time to top up
-the search"), and topping up is the one job the system asks of you.
+the search") - I switch that email on once your campaign is running, so if you're not getting one,
+tell me. Any day of the week, **show me my campaign numbers** in Claude gives you the same figures.
+Topping up is the one job the system asks of you.
 Ask me "show me how to top up my campaign" any time and you get this page.
 
 **The easy way - give me the link.** Build a fresh search in Sales Navigator or LinkedIn, 2nd and 3rd
@@ -1011,8 +1013,9 @@ Helper licence yet - that decision comes later and there's a separate topic on i
 
 **The machine itself is set and forget.** It runs on its own, restarts itself, backs itself up, and I
 keep an eye on it. Your part is the campaign - we go through it together before it starts, and
-after that you top it up when it's running low so it never runs dry. That's what your link is
-for - see OPEN YOUR LINKED HELPER MACHINE. I'll help you with the campaign for as long as you want
+after that you top it up when it's running low so it never runs dry - you do that from Claude, not
+the machine (see KEEPING YOUR CAMPAIGN FED). Your link is for looking in - see OPEN YOUR LINKED
+HELPER MACHINE. I'll help you with the campaign for as long as you want
 it.
 
 ---
@@ -1021,14 +1024,14 @@ it.
 
 Your Linked Helper machine lives in a data centre, but you can look at it any time. You open it
 from a link, in your web browser, on any computer. There's nothing to install and nothing to keep
-running on your laptop. That's where you top up your campaign when it's running low, or just see
-that it's working.
+running on your laptop. That's where you see that it's working. Topping up doesn't need it - see
+KEEPING YOUR CAMPAIGN FED.
 
 Pictures of every step: https://knowaguy.com.au/open-your-machine
 
 **Getting your link.** When your machine is built I email you the link. From then on, typing
-**open my Linked Helper machine** in a new chat hands it to you, and it's on your My Wingguy page
-too. Bookmark it once it's open. If you haven't had a link from me, your machine isn't ready yet -
+**open my Linked Helper machine** in a new chat hands it to you, and it's on the Setup and help tab of
+your portal too (My Wingguy on an older portal). Bookmark it once it's open. If you haven't had a link from me, your machine isn't ready yet -
 tell me and I'll let you know where it's up to.
 
 **The first time:**
@@ -1047,7 +1050,9 @@ normal - nothing is broken.
   keeps running on the machine, the same as before you looked.
 - Don't close Linked Helper itself, and don't sign out of LinkedIn inside it. If you do by
   accident, don't worry - the machine restarts Linked Helper by itself within about five minutes.
-  A LinkedIn sign-out is the one thing it can't fix on its own, so let me know if that happens.
+  A LinkedIn sign-out is the one thing it can't fix on its own. If it happens, your campaign pauses
+  and I email you: open your machine, sign in to LinkedIn there with your usual email and password
+  (plus the code LinkedIn sends, if it asks), and the campaign picks up where it left off.
 - If I happen to be looking at your machine at the same time, we see the same screen and share
   the mouse. Nothing breaks - one of us just waits.
 
@@ -1059,7 +1064,7 @@ normal - nothing is broken.
   you. Try your other one, or tell me which you'd rather use.
 - **The page says Reconnecting?** In the small hours the machine restarts itself. Leave the tab
   open and it comes back within a few minutes.
-- Still stuck? Text me on 0414 975 509 with a photo of what you're seeing.
+- Still stuck? Email me a screenshot of what you're seeing.
 
 **If you were given an icon on your desktop instead.** That was the earlier way in, and I'm moving
 everyone across to a link, a machine at a time. Until yours is moved the icon still works, as long
@@ -1226,8 +1231,9 @@ the browser extension card. That opens the install page, which walks you through
 about two minutes, and you only do the full set-up once. It's the one place the steps are kept up to
 date, so follow it rather than anything you've seen elsewhere.
 
-**Your Claude key goes in first.** The extension writes with your own Claude key, so if it isn't in
-yet, the install page asks for it before the download. The Claude key topic shows you how.
+**Your Claude key goes in first if you can.** The extension writes with your own Claude key. The
+install page puts the key box first and the download under it - you can install before the key is
+in, it just won't write anything until it is. The Claude key topic shows you how.
 
 **The one step people miss: Developer mode.** On the extensions page there's a switch called
 Developer mode, in the top-right corner. Until it's on, the button you need - Load unpacked - isn't
@@ -1237,8 +1243,7 @@ there. The install page has a little picture of it.
 mode switch is on the left-hand side.
 
 **Updates.** When there's a new version, the browser extension card on the Setup and help tab turns
-amber and says so. Click **Update it**, then open **Updating later** at the bottom of the install page
-and follow its three steps: download the new version, unzip it into the same folder as before
+amber and says so. Click **Update it** and follow the three steps that page shows you: download the new version, unzip it into the same folder as before
 (choose Replace when Windows asks), and press the refresh arrow on the Wingguy card in your extensions
 page. About 30 seconds. Most improvements happen on my side, so you won't need to do this often.
 
@@ -1283,8 +1288,8 @@ It takes about fifteen minutes, most of it Anthropic's website rather than you:
 5. **Create the key inside that workspace.** API keys, then Create key, and name it Wingguy. **Copy
    it the moment it appears** - it's shown once and never again. If you miss it, no drama. Delete it
    and make another.
-6. **Paste it into your Wingguy portal.** Settings, then **Your Claude Key** - or, if you can't see
-   Settings, open **My Wingguy** and you'll find the same box on your setup page. Paste, then **Save
+6. **Paste it into your Wingguy portal.** Settings, then **Your Claude Key** - or it's on the
+   **Setup and help** tab too, headed **Your Claude key** (My Wingguy on an older portal). Paste, then **Save
    key**. It checks the key with Anthropic before saving, so you'll know straight away whether it's
    good.
 
@@ -1322,10 +1327,11 @@ longer than your browser was willing to wait - about one in ten did - and the pa
 though the draft had been written. That's fixed: the panel now starts the draft and comes back for
 it, so a slow one just takes a bit longer instead of failing. To get the fix, open your portal and
 go to the Setup and help tab. If the browser extension card is amber, a new version is ready: click
-**Update it**, then open **Updating later** at the bottom of that page and follow its three steps.
+**Update it** and follow the three steps that page shows you.
 About 30 seconds.
 
-**If it says "The message port closed before a response was received".** That one is your browser
+**If it says "Wingguy lost its link to your browser for a moment"** (on an older version: "The
+message port closed before a response was received"). That one is your browser
 talking, not Wingguy. It means the LinkedIn page lost touch with the extension for a moment - usually
 because the browser put the extension to sleep, or the extension was updated while the page was open.
 Nothing was sent and nothing is lost. Press Send again. If you see it a second time, refresh the
@@ -1669,7 +1675,8 @@ life got in the way. Those people already said yes to you once, and a reply from
 you is far more likely than one from a stranger.
 
 **Two ways to fill it - use either, or both.** Both land in the same list: a small batch each morning,
-on your Follow-Ups screen, under your normal follow-ups.
+in the **Reconnect** box on your Today page (on an older portal, under your follow-ups on the
+Follow-Ups screen).
 
 - **From your old conversations.** Wingguy reads your past LinkedIn chats and brings back the ones
   worth picking up. Each comes with the reason they're there and one thing to pick up on.
@@ -1682,7 +1689,8 @@ bottom of the list - more if there aren't enough old conversations to fill it. N
 **From a search - how.** On LinkedIn, search for the people you want and click **People**. Set
 **Connections** to **1st** only, and add one more filter - a job title, a city. (All of your connections
 with nothing else picked isn't accepted - pick the ones you actually want to talk to.) Copy the address
-from the top of the browser. Then either paste it in the Reconnect section of your Follow-Ups screen, or
+from the top of the browser. Then either paste it in the Reconnect box on your Today page (press **Bring in connections from a
+search**), or
 say **bring these connections into Wingguy** in your Claude with the link. Either way you're asked one
 thing: why you're reaching out to these people, in a sentence - "accountants I'd like to swap referrals
 with". You can add a link to share, like your programme page.
@@ -2029,11 +2037,13 @@ gets lost.
 ## NEW LEADS - PEOPLE YOU'VE MET, AND ADDING SOMEONE BY HAND
 
 Most of your people arrive through Linked Helper. But some of the best ones don't - you meet them on
-a call, someone introduces you, you get chatting at an event. The New Leads screen is how they get
-into your system too, so they get the same prep and follow-up as everyone else.
+a call, someone introduces you, you get chatting at an event. The **Add people** box in Your CRM is how they get
+into your system too (the New Leads screen on an older portal), so they get the same prep and follow-up as everyone else.
 
 **People you've met.** When a recorded call has someone on it who isn't in your system yet, they
-don't vanish. They wait on New Leads, under "People you've met who aren't in Wingguy yet". Click
+don't vanish. They wait in Your CRM - the Add people box shows a line like "3 people from your recorded calls
+aren't in Wingguy yet - review". Click it and they're under "People you've met who aren't in
+Wingguy yet". Click
 **Add** and they become a lead with the call's transcript already attached, so their prep and
 follow-up start from what you actually discussed. **Skip** takes them off the list for good - use it
 for the assistant who came along to take notes, not for someone you're unsure about. When people
@@ -2051,7 +2061,7 @@ with, say *"add her as a lead"*, or open their card and press **Make this contac
 then on Wingguy tracks your conversations with them and reminds you to follow up.
 
 **Possible matches.** Sometimes the same person turns up twice - their work email on one call, their
-personal one on another. New Leads shows them side by side. Choose **Same person - combine**, or
+personal one on another. The same page shows them side by side. Choose **Same person - combine**, or
 **Different people** and it won't ask again. It never combines anyone on a name alone - that's
 always your call.
 

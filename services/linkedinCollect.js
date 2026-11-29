@@ -165,13 +165,13 @@ function buildClientReadyEmail(c) {
   const text = [
     `Hi ${first},`,
     'Good news - your LinkedIn conversations have landed in Wingguy, so you\'re ready for the fun bit.',
-    'Over the years you\'ve had hundreds of good conversations on LinkedIn that simply stopped. Your Reconnect list finds the ones worth picking up and hands you 20 a day on your Follow-Ups screen, each with a suggested message.',
+    'Over the years you\'ve had hundreds of good conversations on LinkedIn that simply stopped. Your Reconnect list finds the ones worth picking up and hands you 20 a day in your portal, each with a suggested message.',
     'To switch it on, open your Claude and type:\n\n    set up my reconnect list',
     'Then Wingguy takes you through it:',
     '1. It asks who you want to hear from again. Take your time here - this description decides the quality of your list for months. Be specific. Something like: "Founders and senior leaders of growing businesses who have had a real conversation with me about the work I do. Not people who only pitched me something, and not anyone who showed no interest." A vague answer gives you a vague list.\n'
       + '2. It shows you 30 of your own conversations, scored. Look at them properly and tell it which ones it\'s got wrong - it learns from that.\n'
       + '3. You say yes twice - once to read all your conversations (it shows you the cost first, usually a few dollars on your own Claude key), and once to choose how many people to bring in.',
-    'That\'s it - your Reconnect section then appears on your Follow-Ups screen with your first 20 people.',
+    'That\'s it - your Reconnect list then appears in your portal with your first 20 people.',
     'It only reads your LinkedIn - it never posts, connects or messages anyone without you pressing send.',
     'If you\'d rather do it together, just reply and we\'ll grab 20 minutes - happy either way.',
     `Cheers,\n${coachFirst}`,
