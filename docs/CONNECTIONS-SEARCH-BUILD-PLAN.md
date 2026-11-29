@@ -214,6 +214,17 @@ land on the right one:
   changed: `disconnects` is not passed to the screen by buildQueue (pre-existing) - so the Disconnect
   button on Reconnect rows never shows; ask Guy before turning it on.
 
+- **Step 4 - /wg: BUILT 29 Nov 2026.** `routes/wingguyRoutes.js attachSearchReason` (by profile address,
+  else the lead record) puts the reason + share link on the profile; `wingguyChat.searchThreadPhase`
+  decides first / nudge / replied by who spoke LAST (an old "thanks!" from years ago is not a yes);
+  `searchReasonLine` makes the reason the small ask; the share-link guard refuses the link in any draft
+  unless the lead spoke last (and then the prompt allows it only on a yes); a search person with no
+  connected date is still an existing connection (no thanks-for-connecting). The established-connection
+  line names the "First message to an existing connection" instruction, falling back to "Reconnecting
+  after a gap" until it exists. Fable review: 7 findings, fixed. NOT covered: /draft-thanks, /draft-reply
+  and the claude.ai connector's drafting never look up the reason (no leak - just no reason-based ask).
+  Instruction text drafted for Guy 29 Nov - NOT saved yet.
+
 ## Build order and checks
 
 1. Link check + search tables + queueing + page/chat fields (server only; testable with no machine).

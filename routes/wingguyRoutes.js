@@ -509,6 +509,26 @@ async function enrichProfileFromPortal(req, profile = {}) {
   }
 }
 
+// Why the coach picked this person, when they came in from a search of the coach's own connections
+// (services/connectionSearches.js, docs/CONNECTIONS-SEARCH-BUILD-PLAN.md step 4), and the link the coach
+// wants shared with the ones who say yes. Underscore keys: never rendered into the profile block -
+// wingguyChat turns them into its own context line and link guard. Never throws.
+async function attachSearchReason(req, profile = {}) {
+  try {
+    if (!req.client || !profile) return profile;
+    const cs = require('../services/connectionSearches');
+    // By profile address first; on the message screen that is often LinkedIn's internal ACoA form, so
+    // fall back to the lead record the Portal match found (review 29 Nov 2026).
+    const why = (profile.profileUrl && await cs.reasonFor(req.client.clientId, profile.profileUrl))
+      || (profile._leadRecordId && await cs.reasonForLead(req.client.clientId, profile._leadRecordId));
+    if (!why || !why.reason) return profile;
+    return { ...profile, _searchReason: why.reason, _shareLink: why.shareLink || '' };
+  } catch (e) {
+    logger.warn(`[Wingguy] search reason lookup failed (non-fatal): ${e.message}`);
+    return profile;
+  }
+}
+
 // The Linked Helper campaign that sent this lead (campaign_name in {Raw Profile Data}), for
 // campaign detection on surfaces that don't run the full enrich (POST /draft-thanks). READ-ONLY and
 // exact profile-URL match only - a name match could hand the draft another person's campaign.
@@ -935,7 +955,7 @@ module.exports = function mountWingguy(app) {
 
       // Enrich the scraped profile with the lead's stored Portal record (About/headline the messaging DOM
       // lacks + CRM-only context: AI assessment, your notes, status, follow-up date, do-not-FUP flag).
-      const enriched = await attachGroupRoster(req, await enrichProfileFromPortal(req, profile));
+      const enriched = await attachSearchReason(req, await attachGroupRoster(req, await enrichProfileFromPortal(req, profile)));
 
       // Detect the campaign from the profile + thread, then get the agent's system prefix from the
       // rules-source seam. Config mode: [voice, agent instructions] + the campaign template embedded

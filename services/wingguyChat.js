@@ -986,13 +986,77 @@ function connectedAgo(days) {
 function establishedConnectionLine(est, leadName = '') {
   if (!est) return '';
   const first = String(leadName || 'the lead').trim().split(/\s+/)[0] || 'the lead';
-  return `⚠ NOT A NEW CONNECTION: ${first} and the coach connected on LinkedIn on ${est.date} - ${connectedAgo(est.days)} - and ${first} has never written to the coach. ` +
+  const when = est.date ? `on ${est.date} - ${connectedAgo(est.days)} -` : 'some time ago (they came from the coach\'s search of their own connections) -';
+  return `⚠ NOT A NEW CONNECTION: ${first} and the coach connected on LinkedIn ${when} and ${first} has never written to the coach. ` +
     `So any instruction to draft a "thanks for connecting" opener does NOT apply here, and neither does the campaign's connection-message wording below. ` +
     `Never thank ${first} for connecting or accepting, never "great to connect", "glad we connected" or "now that we're connected". ` +
-    `Write it the way the "Reconnecting after a gap" instruction says, with one difference: there is no past conversation, so there are no old words or memories to quote. ` +
+    `Write it the way the "First message to an existing connection" instruction says - or, if the coach has none, the "Reconnecting after a gap" instruction, with one difference: there is no past conversation, so there are no old words or memories to quote. ` +
     `The anchor is something current of theirs - a recent post first, else one specific, true thing from their profile. ` +
     `A light touch that it has been a while since you connected is fine; never pretend you have spoken before. Then one small ask. Keep the coach's greeting and sign-off. ` +
-    `In your chat reply to the coach, say in a few words that you wrote it as a first message to an existing connection (connected ${est.date}), not a thanks-for-connecting.`;
+    `In your chat reply to the coach, say in a few words that you wrote it as a first message to an existing connection${est.date ? ` (connected ${est.date})` : ''}, not a thanks-for-connecting.`;
+}
+
+// WHY THE COACH PICKED THIS PERSON (Guy, 27-28 Nov 2026 - docs/CONNECTIONS-SEARCH-BUILD-PLAN.md step 4).
+// Someone brought in from a search of the coach's own connections carries the coach's one-sentence
+// reason ("accountants I'd like to swap referrals with") and maybe a link to share. The reason becomes
+// the small ask at the end of the first message; the link is held back until the person says yes -
+// it never goes in a first message (Guy: a link from someone you haven't heard from in years reads as
+// an advert). There is deliberately no setting to change that.
+
+/**
+ * Where the thread stands for a lead from a search (review 29 Nov 2026 - "ever wrote anything" is not
+ * "said yes": an old "thanks!" from 2021 must not count). 'first' = nothing in the thread, or nobody we
+ * can name spoke last; 'nudge' = the coach spoke last; 'replied' = the LEAD spoke last. Only 'replied'
+ * lets the share link through - and even then only on a yes, judged from what they said. Pure.
+ */
+function searchThreadPhase({ conversation, coachName, leadName }) {
+  const last = lastSpoken(conversation);
+  if (!last) return 'first';
+  const s = normName(last.msg.sender);
+  if (s && s !== 'unknown' && isCoachSender(s, coachName)) return 'nudge';
+  if (s && s !== 'unknown' && senderIs(s, leadName)) return 'replied';
+  return 'first';
+}
+
+/** The context line for a lead from a search. '' when they did not come from one. Pure. */
+function searchReasonLine({ reason, shareLink, leadName, spoken, phase }) {
+  if (!reason) return '';
+  const first = String(leadName || 'the lead').trim().split(/\s+/)[0] || 'the lead';
+  const stage = phase || (spoken ? 'replied' : 'first');
+  if (stage === 'nudge') {
+    return `${first.toUpperCase()} CAME FROM THE COACH'S SEARCH: "${reason}". The coach has already written and ${first} has not answered - this is a follow-up, not a first message. ` +
+      `Keep it short, do not repeat the earlier ask word for word, and still end with one small ask that fits the reason. ` +
+      (shareLink ? `The coach's share link (${shareLink}) must NOT go in - ${first} has not said yes yet.` : '');
+  }
+  if (stage === 'first') {
+    return `WHY THE COACH PICKED ${first.toUpperCase()}: ${first} came from a search of the coach's own connections. The coach's reason, in their words: "${reason}". ` +
+      `End this first message with ONE small ask that fits that reason - an offer to tell ${first} more or to talk about it, never the details themselves and never a pitch. ` +
+      (shareLink
+        ? `The coach has a link to share with the people who say yes (${shareLink}). It must NOT go in this message - not the link, not the address, not "here's a link". It goes in the reply once ${first} says yes. `
+        : '') +
+      `In your chat reply to the coach, say in a few words that the ask came from their search reason.`;
+  }
+  return `${first.toUpperCase()} CAME FROM THE COACH'S SEARCH: "${reason}". ` +
+    `If the coach has NOT yet made an offer about that in this thread (an old exchange from before the search does not count), treat this as the first message for it: answer what ${first} last said if it still needs answering, then end with ONE small ask that fits the reason${shareLink ? ' - and no link' : ''}. ` +
+    (shareLink
+      ? `Only if ${first}'s newest message says yes to the coach's offer - they want the details, the link, to know more - put this link in the reply, once, with a line on what it is: ${shareLink}. If they said anything else, do NOT send the link; answer what they said.`
+      : `There is no link to share - if ${first} wants details, answer in the message or offer a short call.`);
+}
+
+/** Does the draft carry the share link (any spelling of the address)? Returns the hit or null. Pure. */
+function carriesShareLink(draft = '', shareLink = '') {
+  const link = String(shareLink || '').trim();
+  if (!link) return null;
+  // host + path, without the query or fragment (the model may drop them), protocol, www or a trailing /
+  const core = link.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[?#]/)[0].replace(/\/+$/, '');
+  if (!core) return null;
+  const esc = core.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const bareHome = !core.includes('/');
+  // A bare homepage ("example.com") only counts written as a link (http or www) - otherwise it would
+  // catch the coach's own email address or the site in their sign-off. Never inside a longer domain.
+  const lead = bareHome ? '(?:https?:\\/\\/|www\\.)(?:www\\.)?' : '(?:https?:\\/\\/)?(?:www\\.)?';
+  const rx = new RegExp(`(?:^|[^a-z0-9@.\\-])${lead}${esc}(?=$|[/?#\\s)\\].,;:!'"])`, 'i');
+  return rx.test(String(draft || '')) ? link : null;
 }
 
 // The words that give a "thanks for connecting" away. Refused once per turn on an established connection.
@@ -1336,9 +1400,20 @@ async function runWingguyChatTurn({ coach, profile = {}, conversation = [], mess
       : '';
   // An established connection the lead has never written on: the first message is a reconnect, not a
   // thanks-for-connecting (see establishedConnection). Named in the context, guarded on the draft.
-  const established = establishedConnection({ conversation, coachName: coach.clientName, leadName: profile.name, group: profile.group, connectedAt: connectedDateOf(profile) });
-  if (established) console.log(`[Wingguy] established connection: ${profile.name || 'lead'} connected ${established.date} (${established.days} days), never written - drafting a reconnect, not a thanks`);
-  const contextStallLine = [stallLine, establishedConnectionLine(established, profile.name)].filter(Boolean).join('\n\n');
+  let established = establishedConnection({ conversation, coachName: coach.clientName, leadName: profile.name, group: profile.group, connectedAt: connectedDateOf(profile) });
+  // Someone from a search of the coach's OWN connections is an existing connection by definition, even
+  // when no connected date came through - never a "thanks for connecting" (review 29 Nov 2026).
+  if (!established && profile._searchReason && !profile.group && !connectedDateOf(profile)
+      && !leadHasSpoken(conversation, coach.clientName, profile.name)) {
+    established = { days: null, date: null, fromSearch: true };
+  }
+  if (established) console.log(`[Wingguy] established connection: ${profile.name || 'lead'} connected ${established.date || 'earlier (from a search)'}${established.days != null ? ` (${established.days} days)` : ''}, never written - drafting a reconnect, not a thanks`);
+  const fromSearch = !!profile._searchReason && !profile.group;
+  const searchPhase = fromSearch ? searchThreadPhase({ conversation, coachName: coach.clientName, leadName: profile.name }) : null;
+  const searchLine = fromSearch ? searchReasonLine({ reason: profile._searchReason, shareLink: profile._shareLink, leadName: profile.name, phase: searchPhase }) : '';
+  if (searchLine) console.log(`[Wingguy] search reason for ${profile.name || 'lead'} (${searchPhase}): "${profile._searchReason}"${profile._shareLink ? (searchPhase === 'replied' ? ' (link only on a yes)' : ' (link held back)') : ''}`);
+  const contextStallLine = [stallLine, establishedConnectionLine(established, profile.name), searchLine].filter(Boolean).join('\n\n');
+  let shareLinkGuardFired = false; // the share link in a first message: refused once per turn
   let replyOpenerGuardFired = false; // refuses at most ONCE per turn, like the hook guard
   let withdrawnGuardFired = false; // same: once per turn
   let thanksGuardFired = false; // same: once per turn
@@ -1921,15 +1996,28 @@ async function runWingguyChatTurn({ coach, profile = {}, conversation = [], mess
       // Stage-1 opener guard (see STAGE1_BANNED_OPENER above): refuse, explain, let the model redraft.
       // Established connection: a "thanks for connecting" tells someone they connected with years ago
       // that the coach thinks they just met. Refused once, with the reason, so the model redrafts.
+      // The coach's share link waits for a yes: never in a first message to someone from a search.
+      if (fromSearch && searchPhase !== 'replied' && profile._shareLink && !shareLinkGuardFired) {
+        const hit = carriesShareLink(draft, profile._shareLink);
+        if (hit) {
+          shareLinkGuardFired = true;
+          const first = String(profile.name || 'the lead').trim().split(/\s+/)[0];
+          console.warn(`WINGGUY-SHARE-LINK-GUARD refused the share link in a first message for ${coach.clientId} → ${profile.name || 'lead'}`);
+          return {
+            ok: false,
+            error: `REJECTED - draft NOT set. It carries the coach's share link (${hit}), but ${first} has not said yes to anything yet${searchPhase === 'nudge' ? ' - the coach wrote last and is still waiting for an answer' : ''}. The link goes in the reply once ${first} says yes. Redraft without the link: end with one small ask that fits the coach's reason instead (an offer to tell them more). Then call propose_message again.`,
+          };
+        }
+      }
       if (established && !thanksGuardFired) {
         const thanks = thanksForConnectingPhrase(draft);
         if (thanks) {
           thanksGuardFired = true;
           const first = String(profile.name || 'the lead').trim().split(/\s+/)[0];
-          console.warn(`WINGGUY-ESTABLISHED-GUARD refused "${thanks}" for ${coach.clientId} → ${profile.name || 'lead'} (connected ${established.date})`);
+          console.warn(`WINGGUY-ESTABLISHED-GUARD refused "${thanks}" for ${coach.clientId} → ${profile.name || 'lead'} (connected ${established.date || 'earlier - from a search'})`);
           return {
             ok: false,
-            error: `REJECTED - draft NOT set. It says "${thanks}", but ${first} connected with the coach on ${established.date} - ${connectedAgo(established.days)}. This is a first message to an EXISTING connection, not a new one. Redraft as a reconnect: greeting, one anchor that is current (a recent post first, else one specific true thing from their profile), at most a light touch that it has been a while since you connected, then one small ask. No thanks for connecting or accepting. Then call propose_message again.`,
+            error: `REJECTED - draft NOT set. It says "${thanks}", but ${first} connected with the coach ${established.date ? `on ${established.date} - ${connectedAgo(established.days)}` : 'some time ago (from the coach\'s search of their own connections)'}. This is a first message to an EXISTING connection, not a new one. Redraft as a reconnect: greeting, one anchor that is current (a recent post first, else one specific true thing from their profile), at most a light touch that it has been a while since you connected, then one small ask. No thanks for connecting or accepting. Then call propose_message again.`,
           };
         }
       }
@@ -2035,4 +2123,4 @@ async function runWingguyChatTurn({ coach, profile = {}, conversation = [], mess
   return { ok: true, reply: clocked.reply, draft: draftOut, booked: bookedEvent, enrichContact, messages: convo, model: MODEL_ID };
 }
 
-module.exports = { runWingguyChatTurn, trimHistoryForModel, restoreSignoffLayout, meetingRaisedInThread, coachAskedForTimes, withInviteLine, loadFixedLines, coachSpokeLast, unansweredTimesOffer, replyStyleOpener, withdrawnAcceptance, leadBlamingLine, summariseEventsForPanel, AGENT_TOOLS, inLunch, chooseSignoff, getVoiceIdentity, whoIsWhoBlock, wrongWayGreeting, leadHasSpoken, coachHasAskedToMeet, bannedStage1Opener, isHandshakeOnly, detectLeadBookingLink, detectLeadBookingLinkResolved,linkBookingPromise, linkBookedDraftProblem, priorLeadLinkRead, coachSlotLine, scrubSameClockClaims, chosenSlotFromReply, slotCandidates, coachClockReply, buildContext, jobLocationOffer, leadClockLine, cvTallyHook, connectedDateOf, establishedConnection, establishedConnectionLine, thanksForConnectingPhrase, ESTABLISHED_CONNECTION_DAYS };
+module.exports = { runWingguyChatTurn, trimHistoryForModel, restoreSignoffLayout, meetingRaisedInThread, coachAskedForTimes, withInviteLine, loadFixedLines, coachSpokeLast, unansweredTimesOffer, replyStyleOpener, withdrawnAcceptance, leadBlamingLine, summariseEventsForPanel, AGENT_TOOLS, inLunch, chooseSignoff, getVoiceIdentity, whoIsWhoBlock, wrongWayGreeting, leadHasSpoken, coachHasAskedToMeet, bannedStage1Opener, isHandshakeOnly, detectLeadBookingLink, detectLeadBookingLinkResolved,linkBookingPromise, linkBookedDraftProblem, priorLeadLinkRead, coachSlotLine, scrubSameClockClaims, chosenSlotFromReply, slotCandidates, coachClockReply, buildContext, jobLocationOffer, leadClockLine, cvTallyHook, connectedDateOf, establishedConnection, establishedConnectionLine, thanksForConnectingPhrase, ESTABLISHED_CONNECTION_DAYS, searchReasonLine, carriesShareLink, searchThreadPhase };

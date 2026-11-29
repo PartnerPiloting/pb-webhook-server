@@ -245,6 +245,19 @@ async function reportFromMachine(clientId, searchId, body = {}, { deps = {} } = 
   return { ok: true, status, added };
 }
 
+/** Same as reasonFor, by the lead's Airtable record id (filled in when the Reconnect list matched them). */
+async function reasonForLead(clientId, leadRecId, { deps = {} } = {}) {
+  if (!clientId || !leadRecId) return null;
+  const pool = await db(deps);
+  if (!pool) return null;
+  const r = await pool.query(
+    `SELECT s.search_id, s.reason, s.share_link FROM connection_search_people p
+       JOIN connection_searches s ON s.search_id = p.search_id AND s.client_id = p.client_id
+      WHERE p.client_id = $1 AND p.lead_rec_id = $2 LIMIT 1`, [String(clientId), String(leadRecId)]);
+  const row = r.rows[0];
+  return row ? { searchId: row.search_id, reason: row.reason, shareLink: row.share_link || '' } : null;
+}
+
 /** Offboarding plan: how many searches and people are held for this client (0 = nothing to do). */
 async function countFor(clientId, { deps = {} } = {}) {
   const pool = await db(deps);
@@ -312,6 +325,6 @@ function describeSearch(s) {
 }
 
 module.exports = {
-  enabledFor, countFor, takeForMachine, reportFromMachine, cleanReason, cleanShareLink, saveSearch, listFor, recordPeople, reasonFor, forgetClient,
+  enabledFor, countFor, reasonForLead, takeForMachine, reportFromMachine, cleanReason, cleanShareLink, saveSearch, listFor, recordPeople, reasonFor, forgetClient,
   requestSearch, describeSearch, ensureSchema, REASON_MAX,
 };
