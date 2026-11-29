@@ -267,6 +267,36 @@ const STEVE = { clientId: 'Steve-Nelson', clientName: 'Steve Nelson' };
     const { portion } = rq.pickPortion([...srch, ...convo], { todayIso: TODAY, number: 2 });
     assert.deepStrictEqual(portion.map((p) => p.person_key), ['c1', 'search:high']);
   });
+  const convoN = (n) => Array.from({ length: n }, (_, i) => ({ person_key: `c${i}`, warmth: 4, ending: 'other', quietDays: 100 + i, lead: { 'AI Score': 50 } }));
+  const searchN = (n) => rq.eligibleSearch(Array.from({ length: n }, (_, i) => row(`s${i}`, { lead_rec_id: `rec_s${i}`, lead: lead({ 'AI Score': 90 - i }) })), { todayIso: TODAY });
+  await check('5 of 20 places go to search people, at the BOTTOM, when lots of conversation people wait', () => {
+    const { portion, waiting } = rq.pickDay(convoN(1000), searchN(160), { todayIso: TODAY, number: 20 });
+    assert.strictEqual(portion.length, 20);
+    assert.deepStrictEqual(portion.map((p) => p.kind === 'search'), [...Array(15).fill(false), ...Array(5).fill(true)]);
+    assert.strictEqual(waiting, 985 + 155);
+  });
+  await check('only 2 search people waiting = 2 places for them, 18 for conversations', () => {
+    const { portion } = rq.pickDay(convoN(100), searchN(2), { todayIso: TODAY, number: 20 });
+    assert.strictEqual(portion.filter((p) => p.kind === 'search').length, 2);
+    assert.strictEqual(portion.length, 20);
+  });
+  await check('few conversation people left = search people take the spare places (Steve: all 20)', () => {
+    assert.strictEqual(rq.pickDay(convoN(3), searchN(160), { todayIso: TODAY, number: 20 }).portion.filter((p) => p.kind === 'search').length, 17);
+    assert.strictEqual(rq.pickDay([], searchN(160), { todayIso: TODAY, number: 20 }).portion.length, 20);
+  });
+  await check('no searches = exactly as before', () => {
+    const { portion } = rq.pickDay(convoN(100), [], { todayIso: TODAY, number: 20 });
+    assert.strictEqual(portion.length, 20);
+  });
+  await check('"Show more" goes to conversation people while any wait, then to search people', () => {
+    const shown = (arr) => arr.map((p) => ({ ...p, shown_on: TODAY }));
+    const c = shown(convoN(15)).concat(convoN(30).slice(15));
+    const s = shown(searchN(5)).concat(searchN(20).slice(5));
+    const a = rq.pickDay(c, s, { todayIso: TODAY, number: 20, more: 10 });
+    assert.strictEqual(a.stamp.filter((k) => k.startsWith('c')).length, 10);
+    const b = rq.pickDay(shown(convoN(15)), s, { todayIso: TODAY, number: 20, more: 10 });
+    assert.strictEqual(b.stamp.filter((k) => k.startsWith('search:')).length, 10);
+  });
   await check('the chat note names search people with their reason', () => {
     const note = rq.reconnectNote({ enabled: true, waiting: 0, items: [rq.toItem(rq.eligibleSearch([row('priya-p')], { todayIso: TODAY })[0], TODAY)] });
     assert.ok(/From your search/.test(note) && /why they picked them: Accountants/.test(note), note);

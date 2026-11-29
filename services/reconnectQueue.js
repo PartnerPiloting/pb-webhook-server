@@ -39,7 +39,11 @@ const LEADS_CACHE_MS = 5 * 60 * 1000;
 const NEVER_SHOWN = new Set(['declined', 'their_pitch']);
 const SEARCH_PREFIX = 'search:';
 const SEARCH_CHIP = 'From your search';
-const SEARCH_LOOKUPS_PER_BUILD = 120;   // search people matched to their lead per queue load (Airtable calls)
+const SEARCH_LOOKUPS_PER_BUILD = 120;
+// Places kept for search people in each day's list (Guy, 29 Nov 2026): with 1,000+ conversation people
+// waiting, "search people fill what is left" meant a search made today showed in ~50 days. They sit at
+// the BOTTOM of the day's list - the people you've talked to get your first minutes.
+const SEARCH_PLACES = 5;   // search people matched to their lead per queue load (Airtable calls)
 
 // Order within one warmth score: who is most owed a message first.
 const ENDING_RANK = {
@@ -138,6 +142,20 @@ function pickPortion(pool, { todayIso, number = DEFAULT_DAILY, more = 0 } = {}) 
   const want = today.length ? more : Math.max(0, number) + more;
   const added = queue.slice(0, want);
   return { portion: [...today, ...added], stamp: added.map((p) => p.person_key), waiting: queue.length - added.length };
+}
+
+/**
+ * The day's list from both pools: up to SEARCH_PLACES for search people (fewer if fewer are waiting,
+ * and conversation people take any place search people leave), conversation people first, search
+ * people at the bottom. Each pool keeps its own "no reshuffle through the day" - pickPortion per pool.
+ * "Show more" goes to conversation people while any wait, then to search people. Pure.
+ */
+function pickDay(convoPool, searchPool, { todayIso, number = DEFAULT_DAILY, more = 0, places = SEARCH_PLACES } = {}) {
+  const searchTarget = Math.min(places, searchPool.length, Math.max(0, number));
+  const c = pickPortion(convoPool, { todayIso, number: Math.max(0, number - searchTarget), more });
+  const convoShort = Math.max(0, (number - searchTarget) - c.portion.length);   // places conversation people could not fill
+  const s = pickPortion(searchPool, { todayIso, number: searchTarget + convoShort, more: c.waiting > 0 ? 0 : more });
+  return { portion: [...c.portion, ...s.portion], stamp: [...c.stamp, ...s.stamp], waiting: c.waiting + s.waiting };
 }
 
 /**
@@ -420,8 +438,7 @@ async function buildReconnect(tenantId, liveItems = [], { more = 0, nowMs = Date
     // brings them back under a second key (review 28 Nov 2026).
     const takenRecIds = new Set([...(liveItems || []).map((it) => it.recId), ...people.map((p) => p.lead_rec_id)].filter(Boolean));
     const fromSearches = eligibleSearch(searchRows, { todayIso, nowMs, clientEmails, clientNames, takenRecIds });
-    const poolNow = [...convoNow, ...fromSearches];
-    const { portion, stamp, waiting } = pickPortion(poolNow, { todayIso, number, more });
+    const { portion, stamp, waiting } = pickDay(convoNow, fromSearches, { todayIso, number, more });
     await stampShown(db, tenantId, stamp, todayIso);
 
     return {
@@ -532,6 +549,6 @@ function reconnectNote(rc) {
 
 module.exports = {
   buildReconnect, reconnectAction, personFor, reconnectNote, disconnectsOn,
-  eligible, eligibleSearch, rank, pickPortion, splitOwnership, toItem, newestNoteMs, todayIn, SEARCH_PREFIX, SEARCH_CHIP,
+  eligible, eligibleSearch, rank, pickPortion, pickDay, SEARCH_PLACES, splitOwnership, toItem, newestNoteMs, todayIn, SEARCH_PREFIX, SEARCH_CHIP,
   ensureSchema, _setPool, _getPool: getPool, QUIET_DAYS, MORE_STEP, ENDING_CHIP,
 };

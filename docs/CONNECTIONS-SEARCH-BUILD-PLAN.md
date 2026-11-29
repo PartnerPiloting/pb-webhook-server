@@ -232,7 +232,13 @@ land on the right one:
   most ~5 a day, like the nightly own-connections run (Rick, Alex, Julian, Guy McPhee). The page and
   email must quote the machine's real number, not 25. Check Steve's licence first - only a trial is
   on record.
-- Search people only fill what the day's conversation people leave (no fixed share).
+- Search people only fill what the day's conversation people leave (no fixed share). CHANGED 29 Nov 2026
+  (Guy): 5 of the day's places are kept for search people, at the BOTTOM of the list - with 1,051
+  conversation people waiting, leftovers-only meant a search showed in about 50 days.
+  (`reconnectQueue.pickDay`, SEARCH_PLACES = 5.)
+- Disconnect (Guy, 29 Nov 2026): only for someone near LinkedIn's 30,000 limit, so it is the BULK
+  Disconnects section (pre-ticked list, one Approve, its own switch) - no per-row button. The row button
+  stays off (buildQueue never passes `disconnects`); it never shows on search rows either.
 - NO "link in the first message" switch in v1 - every first message waits for a yes; the client can
   still add the link to a draft by hand. Drop `link_first` from the tables, tool and page above.
 
