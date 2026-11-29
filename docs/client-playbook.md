@@ -1263,6 +1263,10 @@ drops out of your Claude until you do), and open your new portal link once in th
 for LinkedIn. Lost the link altogether? The portal's front page has a **Lost your link? Email Guy**
 button.
 
+**Where am I up to?** Your portal's Setup and help tab has a map of the eight things that make up
+your setup, with a count such as "5 of 8 in place". Or ask Claude **am I set up?** and it tells you
+what's done and what's next. When all eight are in place, the page says you are fully set up.
+
 ---
 
 ## THE BROWSER EXTENSION - GETTING WINGGUY INTO LINKEDIN
@@ -2467,6 +2471,10 @@ Sarah, here's what the two of you talked about on the 14th, here's the email - w
 it, tweak anything that isn't quite how you'd say it, and say yes. Then she drops off the list. Ten
 minutes of your morning and the week's follow-up is done.
 
+**List looking out of date?** Wingguy works your follow-up list out overnight. If you've done a lot
+since this morning and the list hasn't caught up, say **refresh my follow-ups**. It works it out
+again in the background - give it two or three minutes, then ask to see your follow-ups.
+
 **The same list is in your portal.** On your Today page, "Waiting on you" is everyone who wrote
 last - it's your turn. "Worth picking up again" is good conversations that went quiet. Click **Ask**
 on anyone to see where things stand, then **Draft** (it reads **Card** when there's no draft ready
@@ -2641,6 +2649,11 @@ leads". **Export All to CSV** downloads whoever the screen is showing. With no s
 filters, that's all your leads. Narrow it first - by tag, campaign, priority or connection - and you
 get just those people. This file carries more on each lead: their score, status, the date you
 connected, your next follow-up date, and everything Linked Helper collected from their profile.
+
+**Just the emails, phones or LinkedIn links.** The same "Export matching leads" row has three more
+buttons: **Export Emails**, **Export Phones** and **Export LinkedIn URLs**. Each gives you that one
+thing for whoever the screen is showing, so narrow the list first. You can copy them straight to
+your clipboard - handy for pasting a set of addresses into an email.
 
 **Which to use.** Want your whole address book out? Export everyone. Building an invite list or a
 mail merge from a set of leads? Export All to CSV.

@@ -314,7 +314,8 @@
       "phrase": "refresh my follow-ups",
       "tool": "wingguy_prepare_brief",
       "where": [
-        "services/wingguyFollowupBrief.js"
+        "services/wingguyFollowupBrief.js",
+        "docs/client-playbook.md"
       ]
     },
     {
@@ -535,7 +536,8 @@
       "phrase": "am I set up?",
       "tool": "wingguy_get_started",
       "where": [
-        "content/wingguy-capabilities.json"
+        "content/wingguy-capabilities.json",
+        "docs/client-playbook.md"
       ]
     }
   ],
