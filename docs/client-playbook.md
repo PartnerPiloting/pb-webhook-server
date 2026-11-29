@@ -1669,8 +1669,8 @@ on your Follow-Ups screen, under your normal follow-ups.
 - **From a search.** You pick people you're already connected to by who they are - say, accountants
   in Brisbane - whether you've ever spoken or not. Each comes with your reason for picking them.
 
-People from your old conversations come first; search people fill the rest of the day's places. Nobody
-shows up twice.
+People from your old conversations come first. Search people get the last five places of the day, at the
+bottom of the list - more if there aren't enough old conversations to fill it. Nobody shows up twice.
 
 **From a search - how.** On LinkedIn, search for the people you want and click **People**. Set
 **Connections** to **1st** only, and add one more filter - a job title, a city. (All of your connections
