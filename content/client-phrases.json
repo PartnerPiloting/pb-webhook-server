@@ -268,7 +268,8 @@
       "phrase": "put this file on my machine",
       "tool": "wingguy_send_file_to_machine",
       "where": [
-        "content/site/open-your-machine.html"
+        "content/site/open-your-machine.html",
+        "docs/client-playbook.md"
       ]
     },
     {

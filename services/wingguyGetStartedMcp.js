@@ -454,6 +454,11 @@ const MATCH_STOPWORDS = new Set(['what', 'about', 'your', 'you', 'the', 'and', '
 // exists to prevent. (Bare "connection" is deliberately NOT a key - "my connection sent me a
 // text" is not about the invite note.)
 const TOPIC_ALIASES = [
+  // Roland, 12 Oct 2026: "How do I get a CSV I exported from a Linked Helper campaign off the machine and onto my
+  // own computer?" - and the other way, a file onto the machine. Section "Getting a file on or off your machine"
+  // in OPEN YOUR LINKED HELPER MACHINE (Guy, 29 Nov 2026). FIRST: it must beat the portal-export alias below,
+  // which fences "machine" out but would otherwise never see this question.
+  [[/\b(files?|csv|exports?|exported|backups?|lhd2)\b/, /\b(machine|vps|server)\b/, /\b(off|onto|on to|to my|from my|get|move|copy|download\w*|upload\w*|put|arrive\w*)\b/], 'OPEN YOUR LINKED HELPER MACHINE'],
   // Matthew, 13 Oct 2026: "Which Settings section or field in the portal edits the scoring Purpose row (the text
   // the scorer reads first)?" - the "What's the overall purpose of your scoring?" box at the top of Configure
   // Profile Scoring, written up in YOUR SCORING ATTRIBUTES ("Start with your purpose", Guy, 29 Nov 2026).

@@ -1056,6 +1056,19 @@ normal - nothing is broken.
 - If I happen to be looking at your machine at the same time, we see the same screen and share
   the mouse. Nothing breaks - one of us just waits.
 
+**Getting a file on or off your machine.** You'll rarely need to. The jobs that used to mean opening
+the machine are done from Claude now. To top up, say **top up my campaign with this search** and paste
+the link. To see how a campaign is going, say **show me my campaign numbers**. To change the note, days
+or pace, say **show me my campaign settings**. And everyone who's accepted is already in Wingguy -
+**Export everyone** in Your CRM gives you a better spreadsheet than Linked Helper's.
+
+- **If you do need a file off it** (say, Linked Helper's own export of people who haven't connected
+  yet): open your machine, open the **Firefox** web browser on its desktop, go to your Google Drive or
+  OneDrive, sign in and upload the file from the Downloads folder. Sign out of Firefox when you're done.
+- **To put a file onto it:** put it in Google Drive, OneDrive or Dropbox, share it so anyone with the
+  link can view it, and say **put this file on my machine** with the link. A minute later, ask **did my
+  file arrive?**
+
 **If it doesn't open:**
 
 - **No code in your inbox?** Check junk first. Some work email systems block it - tell me and I'll
