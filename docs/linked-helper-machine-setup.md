@@ -911,7 +911,11 @@ it on for a client without Guy saying so.
 
 - Script: `scripts/linked-helper/lh-own-connections.py` (its header has the full why and what was
   proven). Recipes: `campaigns/05-my-connections-holding.json` (collect only, stays paused) and
-  `campaigns/06-my-own-connections.json` (visit, then webhook, 00:00-02:15).
+  `campaigns/06-my-own-connections.json` (visit, then webhook, 00:30-02:15 - after the 00:05 read, so a
+  queue left from the night before can never keep the runner busy and make the read give up; about 16
+  visits fit, so keep `OWN_CONNECTIONS_MAX` under that. A machine built before 29 Nov 2026 has the old
+  00:00 start: `lh-campaigns.py hours <id> 00:30-02:15 --action-type VisitAndExtract` and
+  `... 00:30-02:25 --action-type SendPersonToWebhook`).
 - Switch on: copy the script and the two recipes to `/usr/local/share/linked-helper/campaigns/`,
   add `OWN_CONNECTIONS_SINCE=<YYYY-MM-DD>` (and optionally `OWN_CONNECTIONS_MAX=8`) to
   `/etc/linked-helper-machine.conf`, and add `/etc/cron.d/lh-own-connections`:

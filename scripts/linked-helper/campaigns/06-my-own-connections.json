@@ -6,6 +6,10 @@
     "people lh-own-connections.py put there: connected on or after the switch-on date and in no",
     "other campaign, at most 8 a night. Runs just after midnight so it never competes with the",
     "invitation campaign and is finished before the 02:30 backup. Times are the MACHINE'S local time.",
+    "It starts at 00:30, NOT 00:00: lh-own-connections.py reads My Connections at 00:05 and needs the",
+    "runner free. With a 00:00 start, people left over from the night before were being visited at",
+    "00:05, the read waited 20 minutes and gave up (Roland Illyes, 29 Nov 2026). About 16 visits fit",
+    "in 00:30-02:15 (8, a 30 minute pause, 8) - keep OWN_CONNECTIONS_MAX under that or the queue grows.",
     "{{WEBHOOK_URL}} is filled from /etc/linked-helper-machine.conf (CLIENT_ID or LH_WEBHOOK_URL).",
     "NOT part of the default build - lh-own-connections.py builds it on a machine that is switched on"
   ],
@@ -18,7 +22,7 @@
       "actionSettings": {},
       "coolDownMinutes": 30,
       "maxActionResultsPerIteration": 8,
-      "workingHours": { "days": "all", "windows": [["00:00", "02:15"]] }
+      "workingHours": { "days": "all", "windows": [["00:30", "02:15"]] }
     },
     {
       "name": "",
@@ -49,7 +53,7 @@
       },
       "coolDownMinutes": 1,
       "maxActionResultsPerIteration": 8,
-      "workingHours": { "days": "all", "windows": [["00:00", "02:25"]] }
+      "workingHours": { "days": "all", "windows": [["00:30", "02:25"]] }
     }
   ]
 }
