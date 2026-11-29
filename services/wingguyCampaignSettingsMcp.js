@@ -119,6 +119,7 @@ async function runSettings(args = {}, tenant = TENANT) {
   let payload;
   let summary;
   let preview;
+  let follow = null;   // hours only: the pace change that keeps the week's total where it was
   if (action === 'message') {
     const sp = settings.pickMessageStep(camp, args.step);
     if (sp.error) return { text: who + sp.error, isError: true };
@@ -173,10 +174,50 @@ async function runSettings(args = {}, tenant = TENANT) {
     kind = 'hours';
     payload = { hours: h.spec, step_ids: steps.map((s) => s.id) };
     summary = `Working hours to ${h.words}`;
+    // THE WEEK TOTAL STAYS PUT (Guy, 29 Nov 2026): "run on Saturdays too" used to move the days and
+    // leave the bunch size alone, so 20 a day Mon-Fri (100) became 20 a day Mon-Sat (120) - over
+    // LinkedIn's limit with nothing said. Now the invite step's pace is re-planned for the new hours
+    // so the week comes to what it was (never over the limit), and both go to the machine together.
+    const p = settings.paceOf(camp);
+    let weekNow = '';
+    let weekNew = '';
+    let keepLine = null;
+    if (p && p.week !== null && steps.some((s) => s.id === p.step.id)) {
+      const asIs = settings.walkWeek({ hours: h.spec, batch: p.batch, waitMin: p.waitMin });
+      const target = Math.min(p.week, settings.WEEKLY_LIMIT);
+      let after = { ...asIs, batch: p.batch, waitMin: p.waitMin };
+      // Only when the new hours would MOVE the total. A campaign that was already over the limit
+      // and stays exactly where it was is not quietly cut here - the preview says so instead.
+      if (asIs.week !== p.week && asIs.week !== target) {
+        const othersWeek = (snap.campaigns || []).filter((x) => x.id !== camp.id && !x.paused)
+          .map(settings.paceOf).filter((x) => x && x.week !== null).reduce((a, x) => a + x.week, 0);
+        const plan = settings.planPace(target, h.spec, othersWeek, p.week);
+        if (!plan.ok && asIs.week > target) return { text: `${who}Not changed - with those days and times it would send about ${asIs.week} a week, and I couldn't bring that back to ${target}: ${plan.problem}.`, isError: true };
+        const better = plan.ok && (asIs.week > target || plan.week > asIs.week);
+        if (better && (plan.batch !== p.batch || plan.waitMin !== p.waitMin)) {
+          after = plan;
+          // Which goes first: whichever leaves the smaller number going out in the minutes between
+          // the two (adding a day -> smaller bunches first; dropping a day -> the days first).
+          const paceFirstWeek = settings.walkWeek({ hours: p.step.hours, batch: plan.batch, waitMin: plan.waitMin }).week;
+          follow = {
+            kind: 'pace', paceFirst: paceFirstWeek < asIs.week,
+            payload: { step_id: p.step.id, batch: plan.batch, wait_ms: plan.waitMin * 60000 },
+            summary: `About ${plan.week} invitations a week, to go with the new days and times`,
+          };
+          keepLine = target < p.week
+            ? `LinkedIn allows about ${settings.WEEKLY_LIMIT} a week, so I'll set how many go out each day to fit - you don't need to work anything out.`
+            : `Your week stays at about the same total - I'll change how many go out each day to fit the new days. You don't need to work anything out.`;
+        }
+      }
+      weekNow = ` - about ${settings.aDay(p)} a day, about ${p.week} a week`;
+      weekNew = ` - about ${settings.aDay(after)} a day, about ${after.week} a week`;
+      if (!follow && after.week > settings.WEEKLY_LIMIT) keepLine = `That is over LinkedIn's limit of about ${settings.WEEKLY_LIMIT} a week, as it is now - say "send 100 a week" to bring it down.`;
+    }
     preview = [
       `${who}Here's the change to the working hours of "${camp.name}" (${tzName} time):`,
-      `NOW: ${nowWords}`,
-      `NEW: ${h.words}`,
+      `NOW: ${nowWords}${weekNow}`,
+      `NEW: ${h.words}${weekNew}`,
+      keepLine,
       steps.length > 1 ? `It applies to the invitation and the ${steps.length - 1} follow-up message${steps.length > 2 ? 's' : ''} together, so they keep in step.` : null,
       /Sydney|Melbourne|Hobart|Canberra|Adelaide|Currie|Broken_Hill|Auckland/i.test(String(snap.tz || c.timezone || ''))
         ? 'One thing to know: Linked Helper keeps hours on a fixed clock, so when daylight saving starts or ends they shift by an hour - ask me to set them again then.' : null,
@@ -189,11 +230,23 @@ async function runSettings(args = {}, tenant = TENANT) {
     return { text: [...preview, staleNote.trim()].filter(Boolean).join('\n\n') };
   }
   try {
-    await store.request({ clientId: c.clientId, kind, campaignId: camp.id, campaignName: camp.name, payload, summary, requestedBy: tenant });
+    const base = { clientId: c.clientId, campaignId: camp.id, campaignName: camp.name, requestedBy: tenant };
+    if (!follow) {
+      await store.request({ ...base, kind, payload, summary });
+    } else {
+      // Two changes, one after the other. The second names the first (`after`), so the store drops
+      // it if the first does not go through - never half of a days-and-pace change in the unsafe order.
+      const one = { kind, payload, summary };
+      const two = { kind: follow.kind, payload: follow.payload, summary: follow.summary };
+      const [first, second] = follow.paceFirst ? [two, one] : [one, two];
+      const q = await store.request({ ...base, ...first });
+      await store.request({ ...base, ...second, payload: { ...second.payload, after: q.changeId }, alongside: true });
+    }
   } catch (e) {
     return { text: `Couldn't queue the change: ${e.message}`, isError: true };
   }
-  return { text: `${who}Sent. ${summary} for "${camp.name}" is with the Linked Helper machine - it picks it up within about five minutes, then pauses the campaign, makes the change, checks it took, and ${camp.paused ? 'leaves the campaign paused as it was' : 'starts the campaign again'}. Ask me "did my change go through?" in a few minutes to check. If it doesn't go through, you'll get an email saying why.${staleNote}` };
+  const both = follow ? ' It goes through as two changes a few minutes apart - the days and times, and how many go out each day.' : '';
+  return { text: `${who}Sent. ${summary} for "${camp.name}" is with the Linked Helper machine - it picks it up within about five minutes, then pauses the campaign, makes the change, checks it took, and ${camp.paused ? 'leaves the campaign paused as it was' : 'starts the campaign again'}.${both} Ask me "did my change go through?" in a few minutes to check. If it doesn't go through, you'll get an email saying why.${staleNote}` };
 }
 
 /** Email the client (cc the coach) when a change did not go through. Called by the machine route. */
@@ -229,6 +282,7 @@ async function emailFailure(clientId, row, deps = {}) {
 const DESCRIPTION =
   "See and change what a Linked Helper campaign does - the MESSAGE it sends (the invitation note, or the message after someone accepts), the DAYS AND TIMES it runs, and HOW MANY invitations a week it sends - without opening the Linked Helper machine. The door for \"show me my campaign settings\", \"show me my campaign message\", \"what does my invite say?\", \"change my message\", \"tweak my connection note\", \"what are my working hours?\", \"change my hours to 8 till 6\", \"run on Saturdays too\", \"how many am I sending?\", \"slow it down\", \"send 50 a week\", \"did my change go through?\". " +
   "action: 'show' (default) = every campaign's days, times, how many a day and a week, and its message, from the machine's latest report, with a one-line total against LinkedIn's limit of about 100 a week - show it as it reads, then ask if they'd like to change any of it; 'message' = a new message for one step (pass the WHOLE new message as message, with names written {firstName} exactly as shown); 'hours' = new days and times (hours = a list of {days, from, to} in the person's own local time, 24-hour clock: days is 'weekdays', 'weekends', 'all' or a list like ['mon','tue']); 'pace' = how many a week (per_week, a number up to 100 - Wingguy works out the bunch size and wait itself, never ask them for those); 'status' = what happened to the latest change. " +
+  "A change to the days or times KEEPS THE WEEK'S TOTAL where it was (and never over about 100): the tool works out the new number a day itself and shows it in the NOW / NEW - so for \"run on Saturdays too\" just call 'hours'; never ask the person for a number or a bunch size, and never follow it with a separate 'pace' call unless they ask for a different total. " +
   "ALWAYS PREVIEW FIRST: call 'message' or 'hours' WITHOUT confirm, show the person the NOW / NEW it returns, and only after they say yes call again with exactly the same arguments plus confirm:true. Never pass confirm:true on the first call or on your own judgement. " +
   "Help them write the message if they ask - keep their voice, keep {firstName}. The tool refuses a message that is too long for LinkedIn, uses a name placeholder Linked Helper won't fill, or uses one of their banned words - pass the reason on and offer a fix. The machine pauses the campaign, changes it, checks it took, and starts it again only if it was running. " +
   "Only works for a machine Wingguy looks after; someone running Linked Helper on their own computer is told so. No client named = the caller's own campaigns; a coach can name one of their own clients. Never tell anyone to open the machine to do this, never go to Airtable.";

@@ -140,12 +140,17 @@ function rowOut(r) {
   };
 }
 
-/** Leave a change for the machine. Any live change of theirs is replaced. */
-async function request({ clientId, kind, campaignId, campaignName, payload, summary, requestedBy }) {
+/**
+ * Leave a change for the machine. Any live change of theirs is replaced - unless `alongside`,
+ * the second half of a days-and-pace pair (29 Nov 2026), which queues behind the first. That
+ * half carries payload.after = the first one's id; if the first fails, reportFromMachine fails
+ * it too, so the machine never makes half of the pair.
+ */
+async function request({ clientId, kind, campaignId, campaignName, payload, summary, requestedBy, alongside = false }) {
   if (!getPool()) throw new Error('no database configured - changes cannot be queued');
   const id = newId();
   await withClient(async (c) => {
-    await c.query(
+    if (!alongside) await c.query(
       `UPDATE lh_campaign_setting_changes SET status = 'replaced', finished_at = now()
         WHERE client_id = $1 AND status = 'queued'`, [String(clientId)]);
     await c.query(
@@ -206,6 +211,14 @@ async function reportFromMachine(clientId, changeId, body) {
           WHERE client_id = $1 AND change_id = $2 AND status = 'applying' RETURNING *`,
         [String(clientId), String(changeId || ''), result.ok ? 'done' : 'failed', JSON.stringify(result)]);
       if (rows.length) log.info(`LH-SETTINGS ${clientId} ${changeId} -> ${result.ok ? 'done' : `failed: ${result.error}`}`);
+      if (rows.length && !result.ok) {
+        // The other half of a days-and-pace pair is not made on its own.
+        await c.query(
+          `UPDATE lh_campaign_setting_changes SET status = 'failed', finished_at = now(),
+                  result = jsonb_build_object('ok', false, 'error', 'the first part of this change did not go through, so this part was not made')
+            WHERE client_id = $1 AND status = 'queued' AND payload->>'after' = $2`,
+          [String(clientId), String(changeId || '')]);
+      }
       return rowOut(rows[0]);
     });
   } catch (e) {

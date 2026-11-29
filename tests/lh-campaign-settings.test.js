@@ -233,6 +233,61 @@ check('no campaign named and two campaigns with messages -> asks which', async (
   assert.ok(r.text.includes('HEQS Builder Leads'), r.text);
 });
 
+// ---- a days change keeps the week's total (Guy, 29 Nov 2026: "run on Saturdays too" went to 120)
+
+/** HEQS at 10 at a time, twice a day, Mon-Fri 9-5 = 20 a day, 100 a week - a normal client. */
+async function at100(fn) {
+  const step = SNAP.campaigns[0].steps[0];
+  const was = { batch: step.batch, wait_ms: step.wait_ms };
+  Object.assign(step, { batch: 10, wait_ms: 241 * 60000 });
+  queued.length = 0;
+  try { await fn(); } finally { Object.assign(step, was); }
+}
+const MON_SAT = [{ days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'], from: '09:00', to: '17:00' }];
+
+check('adding Saturday keeps the week at about 100 - fewer a day, shown in the preview', () => at100(async () => {
+  const r = await tool.runSettings({ action: 'hours', campaign: 'HEQS', hours: MON_SAT }, 'Alex-Solti');
+  assert.ok(r.text.includes('NOW: Mon-Fri 9am-5pm - about 20 a day, about 100 a week'), r.text);
+  assert.ok(r.text.includes('NEW: Mon-Sat 9am-5pm - about 16 a day, about 96 a week'), r.text);
+  assert.ok(r.text.includes('Your week stays at about the same total'), r.text);
+  assert.strictEqual(queued.length, 0);
+}));
+
+check('adding Saturday queues the smaller bunches FIRST, then the days - never over 100 in between', () => at100(async () => {
+  const r = await tool.runSettings({ action: 'hours', campaign: 'HEQS', hours: MON_SAT, confirm: true }, 'Alex-Solti');
+  assert.ok(r.text.includes('two changes'), r.text);
+  assert.strictEqual(queued.length, 2);
+  assert.strictEqual(queued[0].kind, 'pace');
+  assert.ok(!queued[0].alongside);
+  assert.strictEqual(queued[1].kind, 'hours');
+  assert.strictEqual(queued[1].alongside, true);
+  assert.strictEqual(queued[1].payload.after, 'sX');
+  const H = { days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'], windows: [['09:00', '17:00']] };
+  const wk = s.walkWeek({ hours: H, batch: queued[0].payload.batch, waitMin: queued[0].payload.wait_ms / 60000 }).week;
+  assert.ok(wk <= 100 && wk >= 90, `week ${wk}`);
+}));
+
+check('dropping Friday moves the days FIRST, then the bigger bunches - total back to 100', () => at100(async () => {
+  await tool.runSettings({ action: 'hours', campaign: 'HEQS', hours: [{ days: ['mon', 'tue', 'wed', 'thu'], from: '09:00', to: '17:00' }], confirm: true }, 'Alex-Solti');
+  assert.strictEqual(queued.length, 2);
+  assert.strictEqual(queued[0].kind, 'hours');
+  assert.strictEqual(queued[1].kind, 'pace');
+  assert.strictEqual(queued[1].payload.after, 'sX');
+  const H = { days: ['mon', 'tue', 'wed', 'thu'], windows: [['09:00', '17:00']] };
+  assert.strictEqual(s.walkWeek({ hours: H, batch: queued[1].payload.batch, waitMin: queued[1].payload.wait_ms / 60000 }).week, 100);
+}));
+
+check('longer hours that would fit an extra bunch a day are held to the same week', () => at100(async () => {
+  const r = await tool.runSettings({ action: 'hours', campaign: 'HEQS', hours: [{ days: 'weekdays', from: '08:00', to: '18:00' }] }, 'Alex-Solti');
+  assert.ok(/NEW: Mon-Fri 8am-6pm - about 20 a day, about 100 a week/.test(r.text), r.text);
+}));
+
+check('a days change that leaves the total alone is still one change', () => at100(async () => {
+  await tool.runSettings({ action: 'hours', campaign: 'HEQS', hours: [{ days: 'weekdays', from: '09:00', to: '16:30' }], confirm: true }, 'Alex-Solti');
+  assert.strictEqual(queued.length, 1);
+  assert.strictEqual(queued[0].kind, 'hours');
+}));
+
 chain.then(() => {
   if (failures) { console.error(`\n${failures} failed`); process.exit(1); }
   console.log('\nall passed');
