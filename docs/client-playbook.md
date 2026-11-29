@@ -1703,6 +1703,18 @@ the old conversation and drafts the message: one specific thing from their side,
 Read it, change what you like, press send. About a minute each. Not someone you want a conversation
 with? Skip them for 90 days, or choose Never.
 
+**How the messages are written - and changing them.** /wg follows one of three instructions, depending
+on where things stand with the person:
+
+1. **Reconnecting after a gap** - you've talked before and it went quiet.
+2. **First message to an existing connection** - you've been connected a while and never really spoken
+   (this is the one for people from a search). Never a "thanks for connecting".
+3. **Warm, then quiet** - they replied warmly, no call happened, and it went quiet.
+
+To see the wording, say **show me my reconnect messages** in your Claude. To change one, say what you'd
+like different - "make the second one more casual". Your version replaces the standard one for you
+alone, and "reset it to standard" puts it back.
+
 **Haven't had the link from me yet?** Email me and I'll send it.
 
 **If it's your email that needs reconnecting** - your mailbox says "Disconnected account" - that's a
