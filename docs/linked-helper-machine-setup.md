@@ -921,6 +921,8 @@ it on for a client without Guy saying so.
   `/etc/linked-helper-machine.conf`, and add `/etc/cron.d/lh-own-connections`:
   `5 0 * * *` the script, and `*/20 * * * *` the script with `--recover`. The script builds both
   campaigns itself on its first run.
+- **In the same install, switch on `lh-visit-retry.py`** (the section "A failed profile visit gets
+  another go", below) - a visit that fails is otherwise never tried again and nobody is told.
 - Look before it acts: `lh-own-connections.py --dry-run` lists who would go tonight and touches nothing.
 - Log: `/var/log/lh-own-connections.log`. State: `/var/lib/lh-own-connections.json`.
 - During the read (about three minutes) it holds the other running campaigns and then stops and
@@ -962,7 +964,11 @@ it on for a client without Guy saying so.
   those stay light until /wg is opened on them (the extension reads the About section and scores).
 - Not on a cloud Linked Helper account: the script reads the machine's database, which is empty there.
 
-## A failed profile visit gets another go (Guy's machine only, since 29 Nov 2026)
+## A failed profile visit gets another go (Guy's + Roland's machines, since 29 Nov 2026)
+
+**It goes on WITH the feature (Guy, 29 Nov 2026).** Any machine that gets "My own connections" or
+"Connections from your searches" gets this script in the same install - never the feature without it.
+On a machine with neither campaign it has nothing to do, so it is not installed there.
 
 What it does: when Linked Helper fails to open someone's profile in "My own connections" or
 "Connections from your searches", the person is put back in the queue half an hour later and tried
@@ -998,7 +1004,10 @@ How it works:
   names, once. Nothing is stored on the server.
 - Tries are counted from Linked Helper's own record (it keeps every attempt), so a lost state file
   gives nobody extra goes.
-- To switch a machine on: copy the script beside `lh-campaigns.py`, add `VISIT_RETRY=on` to
+- UNPROVEN LIVE at 29 Nov: no visit has failed since it went on, so putting one named person back and
+  the half-hour hold have only been dry-run. At the first real failure read `/var/log/lh-visit-retry.log`
+  and check the line "queue X -> Y" grew by exactly the number retried.
+- To switch a machine on: copy the script to `/usr/local/share/linked-helper/campaigns/`, add `VISIT_RETRY=on` to
   `/etc/linked-helper-machine.conf`, and add `/etc/cron.d/lh-visit-retry`:
   `*/5 * * * * root python3 /usr/local/share/linked-helper/campaigns/lh-visit-retry.py >> /var/log/lh-visit-retry.log 2>&1`
 - Look before it acts: `lh-visit-retry.py --dry-run` says what it would do and touches nothing (it
