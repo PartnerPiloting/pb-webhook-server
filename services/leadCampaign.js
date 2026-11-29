@@ -60,7 +60,9 @@ const recentShortcut = (clientId) => RECENT_SHORTCUT.includes('*') || RECENT_SHO
  * collection is switched on on their machine - never before, or the sentence is a false promise.
  */
 // Roland-Illyes: collection installed on his machine 26 Nov 2026 (first client; Guy said start with Roland).
-const OWN_CONNECTIONS_ARRIVE = ['Guy-Wilson', 'Roland-Illyes'];
+// Sam-Noble, Matthew-Bulat, Rick-Wong, Alex-Solti, Julian-Davis: installed 29 Nov 2026 (Guy: "go ahead with
+// these six"). Guy-McPhee was the sixth - his machine did not answer that day, so he is NOT here yet.
+const OWN_CONNECTIONS_ARRIVE = ['Guy-Wilson', 'Roland-Illyes', 'Sam-Noble', 'Matthew-Bulat', 'Rick-Wong', 'Alex-Solti', 'Julian-Davis'];
 const ownConnectionsArrive = (clientId) => OWN_CONNECTIONS_ARRIVE.includes('*') || OWN_CONNECTIONS_ARRIVE.includes(String(clientId || ''));
 
 /**
