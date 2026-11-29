@@ -62,6 +62,37 @@ async function findExistingLeadByUrl(airtableBase, url) {
     }).firstPage();
 }
 
+// OTHER ADDRESSES FOR THE SAME PERSON (Guy, 30 Nov 2026). A LinkedIn member can have more than one
+// /in/ address: the one LinkedIn made up for them (tom-wilson-2162a6ab) and a custom one they chose
+// later (tom--wilson). The old one still opens the profile, so it is what a contact, an old email
+// signature or a hand-added lead usually holds. Linked Helper reports the CURRENT one as profile_url
+// and lists the others as public_id_2, public_id_3... On 29 Nov Tom Wilson's overnight fill-in
+// arrived under his custom address, found no lead with that address, and bred a second Tom Wilson
+// while the lead Guy had promoted stayed empty. So when the main address finds nobody, the other
+// addresses Linked Helper sent for this same person are tried before a new lead is made.
+function otherLinkedinSlugs(raw = {}, mainUrl = '') {
+    const main = canonicalLinkedinSlug(mainUrl);
+    const out = [];
+    const add = (v) => {
+        if (typeof v !== 'string' || !v.trim()) return;
+        const slug = canonicalLinkedinSlug(/linkedin\.com/i.test(v) ? v : `https://www.linkedin.com/in/${v.trim()}/`);
+        if (slug && slug !== main && !out.includes(slug)) out.push(slug);
+    };
+    if (raw && typeof raw === 'object') {
+        add(raw.public_id);
+        for (const k of Object.keys(raw).filter((x) => /^public_id_\d+$/.test(x)).sort((x, y) => Number(x.slice(10)) - Number(y.slice(10)))) add(raw[k]);
+    }
+    return out.slice(0, 5);
+}
+
+async function findExistingLeadByOtherAddress(airtableBase, raw, mainUrl) {
+    for (const slug of otherLinkedinSlugs(raw, mainUrl)) {
+        const found = await findExistingLeadByUrl(airtableBase, `https://www.linkedin.com/in/${slug}/`);
+        if (found.length) return { records: found, slug };
+    }
+    return { records: [], slug: null };
+}
+
 /**
  * Should an EXISTING lead be queued for scoring because its first-ever profile is arriving now?
  * Yes only when: the caller passed no scoring status, the record has never had a profile, the record
@@ -226,6 +257,16 @@ async function upsertLead(
     if (exclude_details_val !== null) fields[LEAD_FIELDS.EXCLUDE_DETAILS] = exclude_details_val;
 
     let existing = await findExistingLeadByUrl(airtableBase, finalUrl);
+    if (!existing.length) {
+        const other = await findExistingLeadByOtherAddress(airtableBase, originalLeadData, finalUrl).catch((e) => {
+            logger.warn(`leadService/upsertLead: other-address lookup failed (${e.message}) - carrying on`);
+            return { records: [] };
+        });
+        if (other.records.length) {
+            existing = other.records;
+            logger.info(`leadService/upsertLead: ${finalUrl} is lead ${existing[0].id} under its other LinkedIn address (${other.slug}) - updating that lead, not making a second one`);
+        }
+    }
 
     // SKELETON COVER (2026-09-04, see services/skeletonLeads.js). A person the coach MET can be
     // filed with a name + email and NO LinkedIn URL. The URL lookup above cannot see such a
@@ -406,6 +447,8 @@ async function trackLeadProcessingMetrics(runId, clientId, metrics) {
 module.exports = {
     upsertLead,
     findExistingLeadByUrl,
+    otherLinkedinSlugs,
+    findExistingLeadByOtherAddress,
     neverProfiledWantsScoring,
     trackLeadProcessingMetrics
 };
