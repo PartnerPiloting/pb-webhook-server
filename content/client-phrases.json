@@ -100,9 +100,8 @@
       "phrase": "is my Linked Helper licence OK?",
       "tool": "wingguy_learn",
       "topic": "LINKED HELPER - THE TRIAL",
-      "where": [
-        "docs/client-playbook.md"
-      ],
+      "note": "No longer printed anywhere (30 Nov 2026: Claude cannot check a licence, so Learning now says 'email me'). Kept so a client who still types it lands on the trial topic.",
+      "where": [],
       "near_misses": [
         {
           "text": "my linked helper licence expires in 1 day",
