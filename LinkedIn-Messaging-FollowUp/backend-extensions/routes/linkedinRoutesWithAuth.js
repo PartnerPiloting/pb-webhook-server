@@ -1193,6 +1193,7 @@ router.get('/leads/by-linkedin-url', async (req, res) => {
 const { parseConversation } = require('../../../utils/messageParser');
 const { updateSection, getSection, getSectionsSummary, addManualNote, setTags, getTags, parseNotesIntoSections, rebuildNotesFromSections, mergeAndSortMessages } = require('../../../utils/notesSectionManager');
 const { evaluateReconnectAutoCease } = require('../../../services/reconnectAutoCease');
+const { shouldAutoTickThanks } = require('../../../utils/thanksAutoTick');
 
 /**
  * GET /api/linkedin/leads/lookup
@@ -2923,6 +2924,21 @@ router.patch('/leads/:id/quick-update', async (req, res) => {
     const updatedLead = updatedRecords[0];
     
     logger.info(`LinkedIn Routes: Quick update successful for lead ${leadId}`);
+
+    // A welcome message sent from LinkedIn ticks the person off "New connections to welcome"
+    // (utils/thanksAutoTick.js - Dean Hobin, 30 Nov 2026). Only a proven send to a recent, untouched
+    // connection. Beside the save, never part of it: a base without the field just logs and moves on.
+    const thanksTick = shouldAutoTickThanks({
+      section,
+      sendProven: typeof req.body.sendProven === 'boolean' ? req.body.sendProven : null,
+      dateConnected: currentLead.fields['Date Connected'],
+      thanksStatus: currentLead.fields['Thanks Status'],
+    });
+    if (thanksTick.tick) {
+      airtableBase('Leads').update(leadId, { 'Thanks Status': 'Messaged' }, { typecast: true })
+        .then(() => logger.info(`LinkedIn Routes: ticked ${leadId} Messaged on send (${req.client.clientId})`))
+        .catch((e) => logger.warn(`LinkedIn Routes: Messaged tick failed for ${leadId} (non-fatal): ${e.message}`));
+    }
 
     // The server's own reading of what the extension saw, compared with the extension's answer
     // (step 1 of moving the reading here - a shadow: it runs beside the save, after it, and can
