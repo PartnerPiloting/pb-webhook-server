@@ -367,12 +367,17 @@
       "slug": "your-meetings",
       "eyebrow": "Wingguy Learning",
       "title": "The meetings themselves",
-      "dek": "Getting ready, the first meeting, the second, and the introductions that follow.",
+      "dek": "Getting ready, the frame of mind to walk in with, the first meeting, the second, and the introductions that follow.",
       "topics": [
         {
           "title": "BEFORE EVERY CALL",
           "heading": "Before every call",
           "sub": "Wingguy briefs you, and reminds you what was said last time"
+        },
+        {
+          "title": "NETWORKING WITHOUT AN AGENDA",
+          "heading": "Networking without an agenda",
+          "sub": "No pressure, and why you start before you need it"
         },
         {
           "title": "THE FIRST MEETING",
@@ -388,6 +393,11 @@
           "title": "THE INNER CIRCLE",
           "heading": "The inner circle",
           "sub": "Who's in it and how it works"
+        },
+        {
+          "title": "RECOMMENDING WINGGUY",
+          "heading": "Recommending Wingguy",
+          "sub": "Who to send my way, and what's in it for you"
         },
         {
           "title": "MAKING INTRODUCTIONS",

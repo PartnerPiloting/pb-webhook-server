@@ -600,6 +600,22 @@ const TOPIC_ALIASES = [
   // Linked Helper's own words for the pacing settings, which that topic explains: "bunch size", "timeout between bunches"
   [[/\bbunch(es)?\b/], 'A SECOND LINKED HELPER CAMPAIGN'],
   [[/\b(second|2nd|another|two|multiple|several)\b/, /\bcampaigns?\b/], 'A SECOND LINKED HELPER CAMPAIGN'],
+  // RECOMMENDING WINGGUY (Guy, 30 Nov 2026). Nobody types the title: they ask "how do I refer someone to Guy",
+  // "what do I get for referring someone", "is there a referral discount", "someone I met wants Wingguy".
+  // Before this topic those landed on NEW LEADS, WINGGUY LEARNING or nothing. LAST on purpose - every older
+  // alias still wins. "recommend ... wingguy" is ordered so "what does Wingguy recommend for X" is left alone;
+  // "how do I get more referrals" (the networking kind) is left alone too - it needs a rate/discount word.
+  [[/\b(recommend\w*|refer|refers|referr\w*)\b[\s\S]*\b(wingguy|guy)\b/], 'RECOMMENDING WINGGUY'],
+  [[/\btell\w*\b[\s\S]*\b(friend|friends|others|someone|people|colleague)\b[\s\S]*\bwingguy\b/], 'RECOMMENDING WINGGUY'],
+  [[/\bintroduc\w*\b[\s\S]*\bto guy\b/], 'RECOMMENDING WINGGUY'],
+  [[/\b(he|she|they|someone|friend|colleague|client|contact|person)\b[\s\S]*\b(wants?|interested in|keen on|ask(ed|ing) about)\b[\s\S]*\bwingguy\b/], 'RECOMMENDING WINGGUY'],
+  [[/\b(refer|refers|referr\w*)\b/, /\b(discount|fee|rate|reward|cheaper|price|cost|credit|three|someone)\b/], 'RECOMMENDING WINGGUY'],
+  [[/^(?![\s\S]*\b(acceptance|reply|response)\b)/, /\b(lower|reduced|cheaper)\b/, /\b(rate|fee|price)\b/], 'RECOMMENDING WINGGUY'],
+  // NETWORKING WITHOUT AN AGENDA (Guy, 30 Nov 2026): "I get nervous on calls" landed on PHONE CALLS, "should I
+  // pitch on a call" on BEFORE EVERY CALL. "elevator pitch" is fenced out - that is WHAT DO YOU DO.
+  [[/^(?![\s\S]*\belevator\b)/, /\b(nervous|nerves|anxious|awkward|pitch|pitching|salesy|agenda)\b/], 'NETWORKING WITHOUT AN AGENDA'],
+  [[/\bsell(ing)?\b/, /\b(call|calls|meeting|meetings|zoom)\b/], 'NETWORKING WITHOUT AN AGENDA'],
+  [[/\bbefore (i|you|we) need\b/], 'NETWORKING WITHOUT AN AGENDA'],
 ];
 
 function findPlaybookTopic(topics, query) {

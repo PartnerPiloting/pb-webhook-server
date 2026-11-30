@@ -2804,3 +2804,74 @@ of these, and each one points somewhere:
 can hold - even one - and stick with it for a month. Steady beats bursts every time. Ask:
 *"help me choose my pace"*
 
+---
+
+## NETWORKING WITHOUT AN AGENDA - NO PRESSURE, AND WHY YOU START BEFORE YOU NEED IT
+
+Most of the nerves around networking come from one thing: needing something out of the call. Take
+the need away and the nerves go with it.
+
+**Why people suddenly get serious about their network.** Usually it's change. A new direction. A
+role coming to an end. An idea that needs a different kind of person around it. Change has always
+been with us, but it's coming faster now, and AI is a big part of that.
+
+**The best time to build your network is before you need it.** Pressure comes from need, and need
+comes from leaving it late. Start while nothing is riding on it and every call is just a
+conversation. And if you have left it late - most of us have - start anyway, and leave the need at
+the door. People can feel an agenda from the first minute.
+
+**What no agenda means on a call.** You're not there to sell, to pitch, or to ask for anything.
+You're there to find out who they are, what they're working on, and who they're in front of. If
+something useful comes of it - an introduction you can make, an idea worth passing on - good. If
+not, you've met someone interesting. It doesn't mean turning up with no purpose, and it doesn't mean
+hiding what you do. They'll ask, and you answer plainly. It means nothing has to happen for the
+half hour to have been worth it.
+
+**It takes the pressure off them too.** Most people join a call with a stranger braced for a pitch.
+When none comes, they relax - and that's when you find out what they're really like. Nobody
+recommends the person who pitched them. They recommend the one who listened.
+
+**And you're not working it out alone.** A lot of capable people are uneasy about what AI is doing
+to their work. It's a good deal less frightening among people who understand it and are happy to
+help you understand it. Those are the people you're meeting - people who'll help you make sense of
+what's changing, as well as help you make the right connections.
+
+**Your move.** Before your next call, decide there is nothing you need out of it. Then notice how
+different it feels. For how the half hour itself runs, ask:
+*"how does a first meeting actually go?"*
+
+---
+
+## RECOMMENDING WINGGUY - WHO TO SEND MY WAY, AND WHAT'S IN IT FOR YOU
+
+You never have to sell Wingguy to anyone, and I'd rather you didn't try. Here's what works instead.
+
+**One condition first.** Only do this if it's working for you. A recommendation you don't mean is
+worse than none - for them, for me, and for your name.
+
+**Who to listen for.** Not everyone you meet. The one to listen for is the person who'd like to be
+building their own network more deliberately - who hears what you're doing and leans in. Someone
+who only wants more clients by Friday isn't it. Someone who enjoys connecting people is.
+
+**One question finds them.** Somewhere in a call, ask: "How does most of your work come about? Would
+you agree it's mostly by recommendation?" Nearly everyone says yes. The ones who then want to talk
+about how they could make more of it happen are the ones I'd love to meet.
+
+**Show them, in your own words.** Tell them what it's done for you - the thing that made you sit up
+when you first saw it. Share your screen for a minute if that's easier. What you say about it
+counts for far more than anything I could say.
+
+**Then introduce us.** Say it on the call - "I know a guy" - and get their yes. Afterwards, let
+Wingguy draft the introduction. Say something like:
+*"introduce Sarah to Guy - she'd like to build her network the way I'm building mine"*
+
+**What happens next.** I take it from there, at their pace, the same way it went for you. And I hand
+them back - the topics on the second meeting and the inner circle explain how you two end up
+working alongside each other.
+
+**What's in it for you.** Two things. The first is the one that matters most: everyone who builds
+this way and knows you is one more person likely to recommend you. The second is your own cost.
+While three people you introduced are paying clients, your monthly fee drops to a fraction of the
+usual, and it stays there for as long as the three do. Ask me any time where you're up to.
+
+**Your move.** On your next few calls, ask the question, and just listen to the answer.

@@ -15,6 +15,79 @@
   ],
   "phrases": [
     {
+      "phrase": "how do I network without an agenda?",
+      "tool": "wingguy_learn",
+      "topic": "NETWORKING WITHOUT AN AGENDA",
+      "note": "Guy, 30 Nov 2026: the front-door question for the no-agenda topic. The aliases carry the other ways people ask (nervous, pitch, sell on a call, before I need it).",
+      "where": [],
+      "near_misses": [
+        {
+          "text": "I get nervous on calls",
+          "not": "PHONE CALLS",
+          "expect": "NETWORKING WITHOUT AN AGENDA"
+        },
+        {
+          "text": "should I pitch on a call",
+          "not": "BEFORE EVERY CALL",
+          "expect": "NETWORKING WITHOUT AN AGENDA"
+        },
+        {
+          "text": "help me with my elevator pitch",
+          "not": "NETWORKING WITHOUT AN AGENDA"
+        },
+        {
+          "text": "what do I do before a call",
+          "not": "NETWORKING WITHOUT AN AGENDA",
+          "expect": "BEFORE EVERY CALL"
+        }
+      ]
+    },
+    {
+      "phrase": "how do I recommend Wingguy?",
+      "tool": "wingguy_learn",
+      "topic": "RECOMMENDING WINGGUY",
+      "note": "Guy, 30 Nov 2026: the front-door question for recommending Wingguy. Title words alone sent it to WINGGUY LEARNING, so the aliases carry it.",
+      "where": [],
+      "near_misses": [
+        {
+          "text": "what do I get for referring someone",
+          "not": "NEW LEADS",
+          "expect": "RECOMMENDING WINGGUY"
+        },
+        {
+          "text": "is there a referral discount",
+          "not": "YOUR BILLING",
+          "expect": "RECOMMENDING WINGGUY"
+        },
+        {
+          "text": "how do I get more referrals",
+          "not": "RECOMMENDING WINGGUY"
+        },
+        {
+          "text": "what is wingguy learning",
+          "not": "RECOMMENDING WINGGUY",
+          "expect": "WINGGUY LEARNING"
+        },
+        {
+          "text": "what does Wingguy recommend for my acceptance rate",
+          "not": "RECOMMENDING WINGGUY"
+        },
+        {
+          "text": "I want Wingguy to write shorter messages",
+          "not": "RECOMMENDING WINGGUY"
+        }
+      ]
+    },
+    {
+      "phrase": "how does a first meeting actually go?",
+      "tool": "wingguy_learn",
+      "topic": "THE FIRST MEETING",
+      "note": "Guy, 30 Nov 2026: the question the no-agenda topic ends on.",
+      "where": [
+        "docs/client-playbook.md"
+      ]
+    },
+    {
       "phrase": "how can I get better results?",
       "tool": "wingguy_learn",
       "topic": "GETTING BETTER RESULTS",
