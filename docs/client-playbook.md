@@ -1810,10 +1810,11 @@ ask me.)
 1. I send you a link and you connect your LinkedIn. Two minutes. It only lets Wingguy read - it never
    posts, connects or sends anything - and it switches itself off after a month.
 2. Your conversations arrive by themselves, the most recent first. A big inbox takes a few days.
-3. On our next call, say **set up my reconnect list**. You tell Wingguy, in your own words, who you'd
-   like to hear from again and who you wouldn't. It scores thirty of your real conversations so you
-   can tell it where it's wrong, and when it looks right it reads the rest. You see what that costs
-   before you say yes - a few dollars, once, on your Claude key.
+3. Say **set up my reconnect list**. You tell Wingguy, in your own words, who you'd like to hear
+   from again and who you wouldn't. It scores thirty of your real conversations so you can tell it
+   where it's wrong, and when it looks right it reads the rest. You see what that costs before you
+   say yes - a few dollars, once, on your Claude key. If you'd rather do it together, reply to my
+   email and we'll do it on a call.
 
 **Working the list.** Click the person's name, open the message thread and type **/wg**. Wingguy reads
 the old conversation and drafts the message: one specific thing from their side, then a small ask.
