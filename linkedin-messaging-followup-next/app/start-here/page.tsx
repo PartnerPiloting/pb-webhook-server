@@ -197,14 +197,20 @@ const WhatWingguyCanDo: React.FC = () => {
 
       <Band tone="blue" num="3" title="Screens here" how="the tabs that matter day to day.">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {[
+          {(todayLayout ? [
+            // The three-tab layout (Layout.js todayNav): name the tabs this client can actually see.
+            { name: 'Today', href: '/today', what: "your day, top to bottom - new connections to welcome, then your follow-ups with drafts ready" },
+            { name: 'Your CRM', href: '/leads', what: 'everyone you know - search a name or paste a LinkedIn URL, and add people you met on calls' },
+            { name: 'Setup and help', href: '/setup', what: 'how it all works, and your own setup' },
+            { name: 'Your scoring rules', href: '/settings', what: 'what makes a lead worth your time - every new lead is scored against them, yours to tune (under Settings, top right)' },
+          ] : [
             // Queues first, levers last - the top three are things waiting for you.
             { name: 'Thanks for Connecting', href: '/thanks-for-connecting', what: "who's new, best first - welcome them properly" },
             { name: 'Follow-Ups', href: '/followups', what: 'sorted overnight, drafts ready' },
             { name: 'New Leads', href: '/new-leads', what: 'people you met on calls, waiting with the transcript' },
             { name: 'Lead Search & Update', href: '/', what: 'search a name or paste a LinkedIn URL - their whole story, every detail fixable' },
             { name: 'Your scoring rules', href: '/settings', what: 'what makes a lead worth your time - every new lead is scored against them, yours to tune (under Settings)' },
-          ].map((s) => (
+          ]).map((s) => (
             <a key={s.name} href={buildAuthUrl(s.href)} className="block rounded-lg border border-gray-200 px-3.5 py-3 hover:border-blue-100 hover:bg-blue-50">
               <span className="text-[15px] font-semibold text-blue-700">{s.name}</span>
               <span className="mt-0.5 block text-[13px] text-gray-600">{s.what}</span>
@@ -231,7 +237,7 @@ const WhatWingguyCanDo: React.FC = () => {
       >
         <Tick tone="amber"><strong className="font-semibold text-gray-900">The prep</strong> knows what you both said last time - not just who the meeting is with</Tick>
         <Tick tone="amber"><strong className="font-semibold text-gray-900">The follow-up draft</strong> picks up what they actually said on the call - it reads like you wrote it ten minutes after hanging up</Tick>
-        <Tick tone="amber"><strong className="font-semibold text-gray-900">Someone you met on a call</strong> lands on New Leads by themselves, transcript attached</Tick>
+        <Tick tone="amber"><strong className="font-semibold text-gray-900">Someone you met on a call</strong> {todayLayout ? 'waits for you in Your CRM' : 'lands on New Leads'} by themselves, transcript attached</Tick>
         <p className="mt-2.5 text-[15px] font-semibold text-gray-900">The more calls you record, the sharper all of the above gets - and the less typing you do.</p>
       </Band>
 
