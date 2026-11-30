@@ -199,12 +199,25 @@ function trialEndFor(firstActionAt, reading) {
  */
 function licenceStep({ licence, client = {}, now = Date.now() } = {}) {
   const out = { fields: {}, lapseAlert: false, lapseCleared: false, reading: null };
+  const stored = ms(client.licenceEnds);
   const r = licenceFromLine(licence, now);
-  if (!r) return out; // screen not up this cycle, or an older watchdog - nothing changes
+  if (!r) {
+    // No reading this cycle. Usually that is harmless (Linked Helper briefly closed, an older
+    // watchdog) - but a licence that has run out is exactly what STOPS Linked Helper opening
+    // ("No free licenses"), so no reading ever comes again. WHY (Guy, 30 Nov 2026): Joshua
+    // Tunstall's trial ended 13 Nov, the screen's last word was "expires in 0 days", Linked Helper
+    // never opened again and nobody was told for 17 days. So the end date already on the row
+    // decides by itself once it is LAPSE_GRACE_DAYS gone: told once, cleared by a live reading.
+    const told = ms(client.licenceLapsedAlerted);
+    if (stored !== null && now - stored > LAPSE_GRACE_DAYS * DAY && told === null) {
+      out.lapseAlert = true;
+      out.fields[FIELDS.licenceLapsed] = iso(now);
+    }
+    return out;
+  }
   out.reading = r;
   const day = new Date(r.readAt).toISOString().slice(0, 10);
   out.fields[FIELDS.licence] = `${r.line} (read ${day})`;
-  const stored = ms(client.licenceEnds);
   // Only move the date when it really changed - "in 3 days" read every five minutes drifts by minutes.
   if (r.endsAt && (stored === null || Math.abs(r.endsAt - stored) > 1.5 * DAY)) out.fields[FIELDS.licenceEnds] = iso(r.endsAt);
   // A far-off end date is a paid licence: the purchase is proven, so the row says so by itself.
@@ -452,6 +465,11 @@ function lapsedCoachLine({ clientName, line, endsAt, accountId, timeZone, self =
   const who = self ? 'Your' : `${clientName}'s`;
   const ended = endsAt ? ` The licence on the row ended about ${dayWords(endsAt, timeZone)}.` : '';
   const acct = accountId ? ` (account ${accountId})` : '';
+  if (!line) {
+    // No reading: Linked Helper has not opened since the end date (see licenceStep).
+    const when = endsAt ? `ended about ${dayWords(endsAt, timeZone)}` : 'ended';
+    return `${who} Linked Helper licence ${when} and Linked Helper has not opened on the machine since, so the campaign has almost certainly stopped sending. That is what an unpaid licence looks like: Linked Helper says "No free licenses" and will not start. If a licence was bought, it is most likely on a different Linked Helper account from the one the machine signs in to${acct}: check linkedhelper.com/member/accounts with them. If none was bought, the buying page is ${LICENCE_PAGE}.`;
+  }
   return `${who} Linked Helper licence does not look active - the machine's own screen says "${line}", so the campaign has stopped sending.${ended} If a licence was bought, it is most likely on a different Linked Helper account from the one the machine signs in to${acct}: check linkedhelper.com/member/accounts with them. If none was bought, the buying page is ${LICENCE_PAGE}.`;
 }
 
@@ -461,13 +479,13 @@ async function sendLicenceLapsedAlert({ client, reading, deps = {} }) {
   const self = !client.coach;
   const name = client.clientName || client.clientId;
   const text = lapsedCoachLine({
-    clientName: name, line: reading.line, endsAt: client.lhLicenceEnds,
+    clientName: name, line: reading ? reading.line : null, endsAt: client.lhLicenceEnds,
     accountId: client.lhAccountId, timeZone: (coach && coach.timezone) || client.timezone, self,
   });
   try {
     const send = deps.sendAlertEmail || require('./emailNotificationService').sendAlertEmail;
     await send(`${self ? 'Your' : `${name}'s`} Linked Helper licence is not active`, htmlFrom(text), null, { text });
-    log.warn(`LH-LICENCE ${client.clientId} not active: "${reading.line}" - coach emailed`);
+    log.warn(`LH-LICENCE ${client.clientId} not active: ${reading ? `"${reading.line}"` : 'no reading since the end date'} - coach emailed`);
     return { ok: true };
   } catch (e) {
     log.warn(`LH-LICENCE ${client.clientId} not-active alert failed: ${e.message}`);

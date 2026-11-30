@@ -617,6 +617,35 @@ check('the end date passed 2+ days ago and the screen shows no new one - told; w
   assert.equal(w.licenceStep({ licence: lic('Licence: something new'), client: { licenceEnds: daysAgo(1) }, now: NOW }).lapseAlert, false);
 });
 
+check('no reading at all once the end date is 2+ days gone - told anyway (Josh, 13-30 Nov 2026)', () => {
+  // A dead licence stops Linked Helper opening, so the screen is never read again.
+  const s = w.licenceStep({ licence: {}, client: { licenceEnds: daysAgo(3) }, now: NOW });
+  assert.equal(s.lapseAlert, true);
+  assert.equal(s.reading, null);
+  assert.equal(s.fields[F.licenceLapsed], new Date(NOW).toISOString());
+  assert.equal(s.fields[F.licence], undefined); // the last line read stays on the row
+  // within the grace, already told, or no end date on the row: nothing
+  assert.equal(w.licenceStep({ licence: {}, client: { licenceEnds: daysAgo(1) }, now: NOW }).lapseAlert, false);
+  assert.equal(w.licenceStep({ licence: {}, client: { licenceEnds: daysAgo(3), licenceLapsedAlerted: daysAgo(1) }, now: NOW }).lapseAlert, false);
+  assert.deepEqual(w.licenceStep({ licence: null, now: NOW }).fields, {});
+  // an end date still ahead with Linked Helper closed is no alarm
+  assert.equal(w.licenceStep({ licence: {}, client: { licenceEnds: new Date(NOW + 30 * DAY).toISOString() }, now: NOW }).lapseAlert, false);
+});
+
+check('the no-reading alert says Linked Helper has not opened since, and still sends', async () => {
+  const line = w.lapsedCoachLine({ clientName: 'Josh', line: null, endsAt: daysAgo(17), accountId: 592649, timeZone: 'Australia/Sydney' });
+  assert.match(line, /has not opened on the machine since/);
+  assert.match(line, /No free licenses/);
+  assert.match(line, /account 592649/);
+  assert.doesNotMatch(line, /undefined|null/);
+  const sent = [];
+  const r = await w.sendLicenceLapsedAlert({ client: { clientId: 'Joshua-Tunstall', clientName: 'Josh', coach: 'Guy', lhLicenceEnds: daysAgo(17) }, reading: null,
+    deps: { sendAlertEmail: async (subject, html, _x, opts) => { sent.push({ subject, text: opts.text }); }, getClientById: async () => null } });
+  assert.equal(r.ok, true);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /Linked Helper licence is not active/);
+});
+
 check('the bought licence switched on - no alert, and a lapse already told is cleared', () => {
   const s = w.licenceStep({ licence: lic('Standard license expires in 12 months'), client: { licenceEnds: daysAgo(3), licenceBought: '2026-10-01' }, now: NOW });
   assert.equal(s.lapseAlert, false);
