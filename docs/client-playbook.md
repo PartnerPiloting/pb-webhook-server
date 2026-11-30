@@ -1192,7 +1192,9 @@ rather park it than replace it. The limit is deliberate: every attribute is more
 on every single profile, and there's a point past which you're paying for precision you'll never use.
 
 And a practical note on timing: **scoring runs once a day**, so people who arrive overnight get their
-scores the following day. Nothing's broken if a new lead shows up unscored.
+scores the following day. Nothing's broken if a new lead shows up unscored. Want it sooner? Open
+**New connections to welcome** and refresh the page a minute later - the newest people will have
+their scores.
 
 ---
 
