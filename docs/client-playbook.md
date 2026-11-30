@@ -1875,10 +1875,9 @@ you pick the one you mean.
 carry across every campaign. A campaign instruction should be the one or two things that change for
 that crowd: what you lead with, what you're curious about, what you'd mention. Keep it short.
 
-**How to tell it's working.** When /wg writes the draft, the label at the top of the Wingguy window
-shows which campaign it used - your campaign's name, or "General" when it's on your normal
-instructions. If it says General for someone you know came from that campaign, ask "what campaigns do I
-have?" and check that one shows as having its own instructions.
+**How to tell it's working.** Ask "what campaigns do I have?" and check that each campaign shows as
+having its own instructions. Then try /wg on someone you know came from that campaign, and see that
+the draft leads with what you asked for.
 
 One thing it doesn't do yet: the quick reply to someone who's already written back uses your normal
 instructions. By then the conversation matters more than the campaign anyway.
