@@ -2758,3 +2758,49 @@ don't start again somewhere else - tell me first.
 a day you'll take, and tick **A firm limit** if you never want to be offered more than that.
 
 Whenever you want this again, ask Claude **what are the limits?**
+
+---
+
+## GETTING BETTER RESULTS - WHY IT'S WORTH DECIDING TO BECOME A BETTER NETWORKER
+
+Will you get better results if you become a better networker? Almost certainly yes.
+
+Work only comes to us two ways. Someone recommends us, or we pay to be seen - and paying to be seen
+gets expensive fast. Good ideas don't sell themselves either, yet most people polish the idea first
+and leave this part till last. So I reckon it's worth - dare I say essential - deciding to get good
+at the other one.
+
+**It takes work, and then it builds.** Until other people start recommending you, every result
+comes from your own effort. That stretch is the hard part, and it's where most people stop. The
+reaching out is done for you. The conversations are yours - a steady number each week, kept up over
+a long stretch. It's small at first. Then one person starts recommending you, and from there they're
+working for you when you're not in the room. It won't happen overnight, but it does build.
+
+**The conversations are the easy part.** The best time to build your network is before you need it.
+Start then, and there's nothing you have to get out of any one call - no agenda, nothing to sell, so
+nothing to be nervous about. You're just being interested in someone. And people recommend the ones
+who were never selling to them.
+
+**What you're heading for.** Picture ten people who really like you and what you do, all keen
+network builders, all coming across people they'd send your way. That's what the big picture topic
+means by network building not being a solo sport. You don't need ten yet. You need the next one. And
+you never walk into a call looking for them - they turn up as a result of good conversations, never
+as the aim of one.
+
+**So here's my question, and it's worth a proper answer: why would others recommend you?**
+
+Have a go at answering it - out loud, or typed into your Claude chat. Most answers land near one
+of these, and each one points somewhere:
+
+- **"Because I do good work."** I'm sure you do - but only someone who knows you well can say it for
+  you. So the real question is who gets to know you that well. Ask:
+  *"where do most networkers fall down in the second meeting?"*
+- **"Because I recommend them."** Then you're already playing it the right way round. Ask:
+  *"what makes an introduction land?"*
+- **"I'm not sure they would."** Or you're not sure they know what you do. That's honest, and
+  it's a good place to start. Ask: *"how do I answer when someone asks what I do?"*
+
+**One thing to decide today.** How many conversations a week will you give this? Pick a number you
+can hold - even one - and stick with it for a month. Steady beats bursts every time. Ask:
+*"help me choose my pace"*
+

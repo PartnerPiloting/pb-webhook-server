@@ -15,6 +15,64 @@
   ],
   "phrases": [
     {
+      "phrase": "how can I get better results?",
+      "tool": "wingguy_learn",
+      "topic": "GETTING BETTER RESULTS",
+      "note": "The question the GETTING BETTER RESULTS topic was written to answer (Guy, 27-30 Nov 2026). Not yet in a repo doc or email.",
+      "where": [],
+      "near_misses": [
+        {
+          "text": "how do I get better results",
+          "expect": "GETTING BETTER RESULTS"
+        },
+        {
+          "text": "how do I get better at writing my thank you message",
+          "not": "GETTING BETTER RESULTS"
+        },
+        {
+          "text": "is my acceptance rate any good",
+          "not": "GETTING BETTER RESULTS",
+          "expect": "YOUR ACCEPTANCE RATE"
+        }
+      ]
+    },
+    {
+      "phrase": "where do most networkers fall down in the second meeting?",
+      "tool": "wingguy_learn",
+      "topic": "THE SECOND MEETING",
+      "note": "In the GETTING BETTER RESULTS topic (30 Nov 2026) - one of the four questions that topic tells the reader to ask next.",
+      "where": [
+        "docs/client-playbook.md"
+      ]
+    },
+    {
+      "phrase": "what makes an introduction land?",
+      "tool": "wingguy_learn",
+      "topic": "MAKING INTRODUCTIONS",
+      "note": "In the GETTING BETTER RESULTS topic (30 Nov 2026) - one of the four questions that topic tells the reader to ask next.",
+      "where": [
+        "docs/client-playbook.md"
+      ]
+    },
+    {
+      "phrase": "how do I answer when someone asks what I do?",
+      "tool": "wingguy_learn",
+      "topic": "WHAT DO YOU DO",
+      "note": "In the GETTING BETTER RESULTS topic (30 Nov 2026) - one of the four questions that topic tells the reader to ask next.",
+      "where": [
+        "docs/client-playbook.md"
+      ]
+    },
+    {
+      "phrase": "help me choose my pace",
+      "tool": "wingguy_learn",
+      "topic": "YOUR PACE",
+      "note": "In the GETTING BETTER RESULTS topic (30 Nov 2026) - one of the four questions that topic tells the reader to ask next.",
+      "where": [
+        "docs/client-playbook.md"
+      ]
+    },
+    {
       "phrase": "name my last recording",
       "tool": "wingguy_name_recording",
       "where": [
