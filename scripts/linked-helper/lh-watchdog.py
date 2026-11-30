@@ -34,9 +34,11 @@ Config: /etc/linked-helper-machine.conf (written by setup-ubuntu-vps.sh).
 Status: PROVEN - running on every machine since 1 Sep 2026.
 """
 import asyncio
+import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -259,6 +261,70 @@ def clear_hold_off():
         os.remove(HOLD_OFF_FILE)
     except OSError:
         pass
+
+
+# SLOW RETRY (Guy, 30 Nov 2026). When Linked Helper will not open at all - Joshua Tunstall's
+# licence ran out on 13 Nov and his launcher said "No free licenses" - restarting it every five
+# minutes achieves nothing, and each start leaves ~32 Chromium temp folders in /tmp (a 2 GB
+# tmpfs). By early afternoon /tmp was full and the desktop session crashed to the login screen,
+# every day. So after FAILED_STARTS_BEFORE_SLOW starts in a row that never reach an instance
+# window, try only once every SLOW_RETRY_S. Nobody has to remember to undo anything: the first
+# start that works (licence bought, or Linked Helper opened by hand) clears the count and the
+# five-minute rhythm is back. The report still goes every cycle, so the machine never looks dead.
+FAILED_STARTS_FILE = os.path.expanduser("~/.cache/lh-watchdog-failed-starts.json")  # runs as lh
+FAILED_STARTS_BEFORE_SLOW = 3
+SLOW_RETRY_S = 3600
+
+
+def failed_starts():
+    try:
+        with open(FAILED_STARTS_FILE) as f:
+            d = json.load(f)
+        return int(d.get("count", 0)), float(d.get("last_try", 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0, 0.0
+
+
+def note_failed_start(now=None):
+    count, _ = failed_starts()
+    try:
+        os.makedirs(os.path.dirname(FAILED_STARTS_FILE), exist_ok=True)
+        with open(FAILED_STARTS_FILE, "w") as f:
+            json.dump({"count": count + 1, "last_try": now or time.time()}, f)
+    except OSError:
+        pass
+
+
+def clear_failed_starts():
+    try:
+        os.remove(FAILED_STARTS_FILE)
+    except OSError:
+        pass
+
+
+def slow_retry_wait(now=None):
+    """Seconds still to wait before the next start, or 0 to start now."""
+    count, last = failed_starts()
+    if count < FAILED_STARTS_BEFORE_SLOW:
+        return 0
+    left = SLOW_RETRY_S - ((now or time.time()) - last)
+    return max(0, int(left))
+
+
+def clear_lh_temp(min_age_s=60):
+    """The temp folders a killed Linked Helper leaves behind. Only called straight after the
+    pkill, so nothing of Linked Helper's is still using them; the age guard is belt and braces."""
+    cutoff = time.time() - min_age_s
+    removed = 0
+    for pat in ("/tmp/.org.chromium.Chromium.*", "/tmp/scoped_dir*"):
+        for p in glob.glob(pat):
+            try:
+                if os.path.getmtime(p) < cutoff:
+                    shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
+                    removed += 1
+            except OSError:
+                pass
+    return removed
 
 
 def start_lh(conf):
@@ -615,6 +681,7 @@ def main():
 
     if health["state"] != "NOT OPEN":
         clear_hold_off()
+        clear_failed_starts()
     elif not accounts:
         # Nobody has ever signed in here. Keep the Launcher up for them and wait - see the header.
         if not lh_pids():
@@ -629,15 +696,23 @@ def main():
     elif someone_is_watching() and hold_off():
         health["state"] = "NOT OPEN - IN USE"
         print("no instance window, but someone is on the screen - holding off")
+    elif slow_retry_wait():
+        # Kept as "NOT OPEN" so the server reads the machine exactly as before; the action says why.
+        actions.append("retry-hourly")
+        print(f"Linked Helper has failed to open {failed_starts()[0]} times in a row - "
+              f"next try in {slow_retry_wait() // 60} min")
 
     # Decide from the WINDOW, not from process presence: stray child processes
     # with no instance window used to leave the watchdog doing nothing at all.
-    if health["state"] == "NOT OPEN":
+    if health["state"] == "NOT OPEN" and "retry-hourly" not in actions:
         clear_hold_off()
         actions.append("started-lh")
         print("no Linked Helper instance window - starting it")
         subprocess.run("pkill -f '[l]inked-helper' || true", shell=True)
         time.sleep(5)
+        gone = clear_lh_temp()
+        if gone:
+            print(f"cleared {gone} temp folders left by earlier starts")
         start_lh(conf)
         # Poll until it settles rather than guessing a fixed wait - the app
         # shows "Initializing..."/"Loading..." for a while, and a fixed 60s
@@ -648,6 +723,10 @@ def main():
             if health["state"] in ("IDLE", "RUNNING"):
                 break
         print(f"health after start: {health}")
+        if health["state"] == "NOT OPEN":
+            note_failed_start()
+        else:
+            clear_failed_starts()
 
     if health["state"] == "IDLE":
         ws_url = find_ui_page()

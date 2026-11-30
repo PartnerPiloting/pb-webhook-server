@@ -355,6 +355,24 @@ from a probe.** They are @electron/remote proxies; enumerating them raised "An o
 cloned" in the main process, a modal error box appeared, DevTools hung and the instance exited
 (Guy's box, 11 Sep 2026). The watchdog's normal path recovered it, LinkedIn stayed logged in.
 
+### When Linked Helper will not open: slow retry, no pausing needed (since 30 Nov 2026)
+
+**What it does:** if the watchdog starts Linked Helper 3 times in a row and no instance window appears, it
+stops trying every 5 minutes and tries once an hour instead. The first start that works clears the count, and
+the 5-minute rhythm is back by itself. Before every start it clears the Chromium temp folders earlier starts
+left in `/tmp` (`.org.chromium.Chromium.*`, `scoped_dir*`). The report still goes every cycle; the status
+shows `did: retry-hourly` while it waits. State: `~lh/.cache/lh-watchdog-failed-starts.json`.
+
+**Why:** Joshua Tunstall's licence ran out on 13 Nov 2026 ("No free licenses" on the launcher). The
+watchdog restarted Linked Helper every 5 minutes, and each start left about 32 temp folders in `/tmp`, a
+2 GB tmpfs. By about 1:30pm `/tmp` was full and the desktop crashed to the login screen, every day. Before
+this, the only fix was pausing the watchdog by hand, and nothing would remind anyone to turn it back on.
+Now **do not pause a machine just because Linked Helper will not open** - leave the watchdog running. When
+the licence is bought, the next hourly try opens it, and the licence alert sends its all-clear.
+
+Rolled out by file copy on 30 Nov 2026 to Guy, Roland, Alex, Julian, Matthew, Rick, Sam, Steve and Josh (old
+copy at `/usr/local/bin/lh-watchdog.py.before-slow-retry`). Guy McPhee's machine was offline.
+
 ### Every campaign withdraws unanswered invitations after 30 days (since 30 Nov 2026)
 
 **What it does:** in each campaign's "check who's already accepted invitations" step, Linked Helper can
