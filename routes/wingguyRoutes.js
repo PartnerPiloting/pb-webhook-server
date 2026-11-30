@@ -40,6 +40,7 @@ const { runWingguyChatTurn } = require('../services/wingguyChat');
 const wingguyLeads = require('../services/wingguyLeads');
 const wingguyIdentity = require('../services/wingguyIdentity');
 const chatJobs = require('../services/wingguyChatJobStore');
+const { correctGroupPrimary } = require('../services/wingguyGroupPrimary');
 const panelErrors = require('../services/wingguyPanelErrorStore');
 const clientService = require('../services/clientService');
 const { canonicalLinkedinSlug, slugPrefilterFormula, findExactSlugMatch } = require('../utils/linkedinCanonical');
@@ -955,7 +956,20 @@ module.exports = function mountWingguy(app) {
 
       // Enrich the scraped profile with the lead's stored Portal record (About/headline the messaging DOM
       // lacks + CRM-only context: AI assessment, your notes, status, follow-up date, do-not-FUP flag).
-      const enriched = await attachSearchReason(req, await attachGroupRoster(req, await enrichProfileFromPortal(req, profile)));
+      //
+      // GROUP threads first (Jonathan Kidd, 1 Dec 2026): the browser said "replying to Roland" in a
+      // chat where Jon had spoken last, so Roland's email and Roland's clock went into a "Hi Jon"
+      // draft. The conversation says who is being answered; when it disagrees with the browser, the
+      // turn is pointed at that person before any record is read (services/wingguyGroupPrimary.js).
+      const primary = correctGroupPrimary({ profile, conversation, coachName: coach.clientName });
+      if (profile && profile.group) {
+        const said = [...new Set((Array.isArray(conversation) ? conversation : []).map((m) => String((m && m.sender) || '').trim()).filter(Boolean))];
+        logger.info(`[Wingguy] group thread as sent: title=${JSON.stringify(String(profile.group.title || '').slice(0, 160))} people=${JSON.stringify((profile.group.participants || []).map((p) => p && p.name))} replyingTo=${JSON.stringify(profile.name || '')} speakers=${JSON.stringify(said)}`);
+      }
+      if (primary.corrected) {
+        logger.warn(`[Wingguy] group thread: browser said replying to "${primary.was}", but "${primary.profile.name}" spoke last - turn re-pointed at ${primary.profile.name}${primary.profile.profileUrl ? '' : ' (no profile link sent)'}`);
+      }
+      const enriched = await attachSearchReason(req, await attachGroupRoster(req, await enrichProfileFromPortal(req, primary.profile)));
 
       // Detect the campaign from the profile + thread, then get the agent's system prefix from the
       // rules-source seam. Config mode: [voice, agent instructions] + the campaign template embedded
@@ -981,7 +995,9 @@ module.exports = function mountWingguy(app) {
         // (Szymon Zurek, 2026-07-21: booked to his old gmail minutes after the email was changed to his
         // work address). Fall back to the panel value, then empty, so a lead with no CRM match still
         // works and the "no email on file" path (Mary Anne, 2026-07-03) is preserved.
-        leadEmail: (enriched && enriched._leadEmail) || leadEmail || '',
+        // A re-pointed group turn never takes the panel's address: the panel looked it up for the
+        // person the browser named, which is exactly the person this turn is NOT going to.
+        leadEmail: (enriched && enriched._leadEmail) || (primary.corrected ? '' : leadEmail) || '',
         // CRM write seam for update_lead_email: the lead's base + the record id the enrich step matched.
         airtableBaseId: req.client && req.client.airtableBaseId,
         leadRecordId: enriched && enriched._leadRecordId,
