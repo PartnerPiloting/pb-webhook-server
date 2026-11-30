@@ -304,7 +304,7 @@ check('quiet emails: one per kind, each with its own fix', () => {
   assert.match(off.text, /https:\/\/alex\.example\.com/);
   const empty = w.quietClientEmail({ ...base, kind: 'empty' });
   assert.equal(empty.subject, 'Your campaign has run out of people');
-  assert.match(empty.text, /Help me with my first campaign/);
+  assert.match(empty.text, /top up my campaign with this search/);
   const paused = w.quietClientEmail({ ...base, kind: 'paused' });
   assert.equal(paused.subject, 'Your campaign is paused');
   assert.match(paused.text, /paused it on purpose/);
@@ -475,7 +475,7 @@ check('the exhausted email: run out of fresh people, a fresh search, signed (I k
   assert.equal(m.subject, 'Your campaign has run out of fresh people');
   assert.match(m.text, /since Saturday 3 October/);
   assert.match(m.text, /invited before or is already one of your connections/);
-  assert.match(m.text, /Help me with my first campaign/);
+  assert.match(m.text, /top up my campaign with this search/);
   assert.match(m.text, /Cheers,\n\(I know a\) Guy$/);
   assert.ok(!/[–—]/.test(m.subject + m.text));
   assert.match(w.quietCoachLine({ clientName: 'Sam Noble', kind: 'exhausted', lastInviteAt: daysAgo(5), waiting: 1835, now: NOW }), /^Sam Noble's campaign has run out of fresh people/);

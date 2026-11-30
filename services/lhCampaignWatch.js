@@ -520,14 +520,14 @@ function quietClientEmail({ clientFirstName, clientName, coachName, kind, lastIn
     subject = 'Your campaign has run out of fresh people';
     body = [
       `Your campaign is still running, but it hasn't been able to send an invitation since ${day} - everyone it's reaching has either been invited before or is already one of your connections.`,
-      'To keep it going, it needs a fresh search: in Claude, type "Help me with my first campaign" and it walks you through it.',
+      'To keep it going, give it a fresh search. Build one in Sales Navigator or LinkedIn (2nd and 3rd degree connections only), copy the address from the address bar, then in Claude type "top up my campaign with this search" and paste the link. Wingguy does the rest and emails you when it is done.',
       "Or reply and we'll do it together.",
     ];
   } else if (kind === 'empty') {
     subject = 'Your campaign has run out of people';
     body = [
       `Your campaign has invited everyone in your search - the last invitation went out on ${day}.`,
-      'To keep it going, top up your search: in Claude, type "Help me with my first campaign" and it walks you through it.',
+      'To keep it going, give it a fresh search. Build one in Sales Navigator or LinkedIn (2nd and 3rd degree connections only), copy the address from the address bar, then in Claude type "top up my campaign with this search" and paste the link. Wingguy does the rest and emails you when it is done.',
       'Or reply and we\'ll do it together.',
     ];
   } else if (kind === 'paused') {

@@ -34,6 +34,7 @@
       "where": [
         "docs/client-playbook.md",
         "services/lhWeeklyCampaignReport.js",
+        "services/lhCampaignWatch.js",
         "content/site/how-campaigns-work.html",
         "content/site/pick-your-people.html",
         "content/site/top-up.html"
