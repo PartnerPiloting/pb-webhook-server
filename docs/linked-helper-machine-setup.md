@@ -355,6 +355,29 @@ from a probe.** They are @electron/remote proxies; enumerating them raised "An o
 cloned" in the main process, a modal error box appeared, DevTools hung and the instance exited
 (Guy's box, 11 Sep 2026). The watchdog's normal path recovered it, LinkedIn stayed logged in.
 
+### Every campaign withdraws unanswered invitations after 30 days (since 30 Nov 2026)
+
+**What it does:** in each campaign's "check who's already accepted invitations" step, Linked Helper can
+withdraw any invitation nobody has answered after a set age. It must be ON, at 30 days. LinkedIn stops
+new invitations going out once about 1,500 are left pending, and a campaign then looks alive (people
+waiting) while sending nothing. Linked Helper asks about this when a campaign is built and suggests 30 days.
+
+**Why it is enforced, not just set:** recipe 03 had it OFF (`launchAutoCancelInvites: false`), so on
+30 Nov 2026 it was off on every live client campaign except two TOP SCORERS clones. A clone copies its
+original, and a client can build a campaign in Linked Helper itself. Recipe 03 now has it on, and so
+does every machine's morning check:
+
+- `/etc/cron.d/lh-ensure-withdraw` runs `lh-settings.py ensure-withdraw` at 06:45 local time. It switches
+  the setting on in every campaign that is not archived. A running campaign is paused for the change
+  and started again, and a paused one stays paused. Log: `/var/log/lh-ensure-withdraw.log`.
+- Installed by `setup-ubuntu-vps.sh` and `update-lh-machine.sh`.
+- By hand: `lh-settings.py ensure-withdraw --check` lists campaigns with it off and changes nothing.
+  Without `--check` it switches them on.
+- A campaign's own age setting (`cancelInvitesOlderThan`, in ms) is kept; a missing one becomes 30 days.
+- Rolled out by hand on 30 Nov 2026 to Guy, Roland, Alex, Julian, Matthew, Rick, Sam and Steve (17
+  campaigns switched on). NOT done: Guy McPhee (machine offline) and Joshua Tunstall (cloud Linked Helper,
+  which we cannot reach - set it in his campaigns by hand).
+
 ### Campaign top-ups from a search link (PROVEN 5 Nov 2026, Guy's machine)
 
 A client hands their Claude (or the top-up page linked from the Monday numbers email) a LinkedIn or

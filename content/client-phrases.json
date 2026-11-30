@@ -68,6 +68,19 @@
       ]
     },
     {
+      "phrase": "what are the limits?",
+      "tool": "wingguy_learn",
+      "topic": "YOUR LIMITS",
+      "where": [
+        "docs/client-playbook.md"
+      ],
+      "near_misses": [
+        { "text": "wingguy what are the limits", "expect": "YOUR LIMITS" },
+        { "text": "how many connection requests can I send a week", "expect": "YOUR LIMITS" },
+        { "text": "what is the monthly spend limit on my Claude key", "not": "YOUR LIMITS" }
+      ]
+    },
+    {
       "phrase": "show me how to top up my campaign",
       "tool": "wingguy_learn",
       "topic": "KEEPING YOUR CAMPAIGN FED",

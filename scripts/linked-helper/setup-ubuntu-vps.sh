@@ -359,6 +359,9 @@ install -m 755 "$SRC_DIR/lh-campaigns.py" /usr/local/bin/lh-campaigns.py
 install -m 755 "$SRC_DIR/lh-topup.py" /usr/local/bin/lh-topup.py
 # Campaign message + working hours from Claude (7 Nov 2026) - run by the same clipboard agent.
 install -m 755 "$SRC_DIR/lh-settings.py" /usr/local/bin/lh-settings.py
+# Every campaign withdraws invitations unanswered after 30 days - checked each morning, so a
+# campaign built, cloned or imported later is switched on too (Guy, 30 Nov 2026).
+echo "45 6 * * * root /usr/local/bin/lh-settings.py ensure-withdraw >> /var/log/lh-ensure-withdraw.log 2>&1" > /etc/cron.d/lh-ensure-withdraw
 install -m 755 "$SRC_DIR/lh-build-campaigns.sh" /usr/local/bin/lh-build-campaigns.sh
 install -d -m 755 /usr/local/share/linked-helper/campaigns
 install -m 644 "$SRC_DIR"/campaigns/*.json /usr/local/share/linked-helper/campaigns/

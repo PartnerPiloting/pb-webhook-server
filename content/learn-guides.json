@@ -244,6 +244,11 @@
               "caption": "The panel Add to opens. 4 the campaign you're moving them to, 5 its Queue, 6 + Add."
             }
           ]
+        },
+        {
+          "title": "YOUR LIMITS",
+          "heading": "Your limits",
+          "sub": "How many connection requests, visits and messages you can send"
         }
       ]
     },

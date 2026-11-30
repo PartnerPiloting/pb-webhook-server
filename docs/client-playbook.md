@@ -653,7 +653,8 @@ until it has people in it, so nothing happens before we've done that. Here's wha
    we rewrite it together in your words. Keep it an offer, not a pitch - something like "I'm
    building a network of people who only recommend others they trust. Looking at your profile, I
    think you'd be easy to recommend."
-2. **Check who accepted.** Anyone who hasn't accepted simply drops out.
+2. **Check who accepted.** Anyone who hasn't accepted simply drops out, and once a request has gone
+   30 days without an answer it's withdrawn, so unanswered ones never pile up. Leave that on.
 3. **Visit and extract.** For the ones who accepted, it visits their profile properly - so they see
    you've viewed them - and pulls off their headline, About section and posts. And because they're
    now a first-level connection, it picks up their email address as well.
@@ -2702,3 +2703,58 @@ pace possible rather than aspirational.
 
 What's left for you is the part only you can do: turning up, being interested in someone, having a
 good conversation, and booking the follow-up.
+
+## YOUR LIMITS - HOW MANY CONNECTION REQUESTS, VISITS AND MESSAGES LINKEDIN AND LINKED HELPER ALLOW
+
+There are limits on how much you can do on LinkedIn in a day and in a week. Some are LinkedIn's own,
+some are Linked Helper keeping you looking human. Your campaign is already set well inside all of
+them, so this is mostly here so nothing surprises you. The one thing to take away: **when a limit is
+reached, things wait - they don't break.** Nothing is lost, and it carries on by itself.
+
+**The ones that matter week to week**
+
+- **About 100 connection requests a week.** That's LinkedIn's, and it's per LinkedIn account - so if
+  you run two Linked Helper campaigns they share the 100, they don't get 100 each.
+- **About 150 actions a day in total.** That's Linked Helper's guide, and it counts everything -
+  profile visits, messages, follows - including what you do by hand. Thanking 20 to 30 new
+  connections a day sits comfortably inside it, with your campaign running alongside.
+- **About 50 invitations a day** at most, inside that 150.
+- **20 people a day handed across to your database** on the Standard licence (Pro has no limit). The
+  one campaign we run lands well under 20 a day.
+
+**The ones you'll meet when you're collecting a search**
+
+- **About 1,000 people out of any one search** on Premium, about 2,500 on Sales Navigator. Bigger
+  than that, narrow it - by city, by industry - and run it as several searches.
+- **About 95 search pages a day** - roughly 950 people. When collecting stops with "Out of 'Load
+  LinkedIn search results' credits", that's this limit. Press Collect again the next day and it picks
+  up where it left off. Don't raise it in Settings.
+
+**The ones that only bite if something's gone quiet**
+
+- **Unanswered connection requests are tidied up for you.** LinkedIn doesn't like a big pile of
+  requests nobody has answered - once you're up around 1,500 it can stop new ones going out
+  altogether. So your campaign withdraws any request that's gone 30 days without an answer. The
+  person isn't told, and you can't ask them again for about three weeks - which is fine, because
+  someone who ignored you for a month wasn't going to say yes. Leave that setting on.
+- **30,000 connections is LinkedIn's ceiling.** Almost nobody gets near it. If you do, your Reconnect
+  list is where you'd tidy up.
+
+**How the clock works.** There's no midnight reset. Each action frees up 24 hours after it happened, so
+a limit reached at 3 in the afternoon starts easing at 3 the next afternoon, a few at a time.
+
+**A brand-new or long-quiet LinkedIn account starts slower.** Linked Helper's advice is to ease in -
+something like 10 to 15 requests a day at first, building up over a month or two. If that's you, say
+so and we'll set your campaign to match.
+
+**On a free LinkedIn account, notes are rationed.** Free accounts only get a handful of connection
+requests with a note each month, and the note is shorter. The note is the whole point of our
+approach, which is one reason we use a paid subscription.
+
+**If LinkedIn ever restricts your account,** it's usually lifted within about a week. Don't panic and
+don't start again somewhere else - tell me first.
+
+**Your meetings have a limit too, and it's yours.** In your booking hours you choose how many meetings
+a day you'll take, and tick **A firm limit** if you never want to be offered more than that.
+
+Whenever you want this again, ask Claude **what are the limits?**

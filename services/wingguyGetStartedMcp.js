@@ -454,6 +454,10 @@ const MATCH_STOPWORDS = new Set(['what', 'about', 'your', 'you', 'the', 'and', '
 // exists to prevent. (Bare "connection" is deliberately NOT a key - "my connection sent me a
 // text" is not about the invite note.)
 const TOPIC_ALIASES = [
+  // Guy, 30 Nov 2026: "wingguy what are the limits" landed on WINGGUY LEARNING (a one-word tie) and there
+  // was no limits topic at all. YOUR LIMITS gathers LinkedIn's and Linked Helper's limits in one place.
+  // Spend, key, credit and recorder limits belong to their own topics, so they are fenced out.
+  [[/^(?![\s\S]*\b(spend\w*|anthropic|claude key|api key|credits? balance|zoom|fathom|free plan|meetings? a day)\b)/, /\b(limits?|caps?|maximum|max|quotas?)\b/], 'YOUR LIMITS'],
   // Learning review, 29 Nov 2026: billing had no topic at all, so every invoice or card question went
   // to Guy. YOUR BILLING AND INVOICES - the title words catch "billing" and "invoices"; these catch the
   // ways people actually ask (my card, a failed payment, a receipt, the bookkeeper's copy).

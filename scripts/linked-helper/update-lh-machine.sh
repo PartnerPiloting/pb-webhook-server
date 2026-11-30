@@ -68,6 +68,9 @@ install -m 755 "$SRC_DIR/lh-campaigns.py" /usr/local/bin/lh-campaigns.py
 install -m 755 "$SRC_DIR/lh-topup.py" /usr/local/bin/lh-topup.py
 # Campaign message + working hours from Claude (7 Nov 2026) - run by the same clipboard agent.
 install -m 755 "$SRC_DIR/lh-settings.py" /usr/local/bin/lh-settings.py
+# Every campaign withdraws invitations unanswered after 30 days - checked each morning, so a
+# campaign built, cloned or imported later is switched on too (Guy, 30 Nov 2026).
+echo "45 6 * * * root /usr/local/bin/lh-settings.py ensure-withdraw >> /var/log/lh-ensure-withdraw.log 2>&1" > /etc/cron.d/lh-ensure-withdraw
 # Guy's own machine (the first build, 1 Sep 2026) predates the clipboard agent and never had the
 # service - the top-ups ride on that agent, so a machine without the unit gets it here.
 if [ ! -f /etc/systemd/system/lh-clipboard.service ]; then

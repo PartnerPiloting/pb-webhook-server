@@ -116,7 +116,7 @@
         "checkUntil": "PreviouslyFound",
         "cancelInvitesOlderThan": 2592000000,
         "launchAutoAcceptInvites": false,
-        "launchAutoCancelInvites": false
+        "launchAutoCancelInvites": true
       },
       "coolDownMinutes": 60,
       "maxActionResultsPerIteration": -1,

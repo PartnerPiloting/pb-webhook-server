@@ -25,7 +25,10 @@ hours go in and come out in the machine's local time, converted with lh-campaign
 
 Commands (each prints one JSON line; exit 0 = ok):
   snapshot              every live campaign: steps, message text nodes, hours in local time
-  apply <job.json>      make one change: {"kind":"message"|"hours", "campaign_id", ...}
+  apply <job.json>      make one change: {"kind":"message"|"hours"|"pace"|"withdraw", "campaign_id", ...}
+  ensure-withdraw [--check]
+                        switch on "withdraw invitations unanswered after 30 days" in every campaign
+                        that is not archived (daily, /etc/cron.d/lh-ensure-withdraw); --check only lists
 """
 import datetime as dt
 import hashlib
@@ -189,22 +192,64 @@ def change_hours(lhc, c, li, d, job):
     return {"ok": True, "changed": done, "hours": hours, "offset_min": off}
 
 
-def cmd_apply(path):
-    with open(path, encoding="utf-8") as f:
-        job = json.load(f)
+WITHDRAW_AFTER_MS = 30 * 24 * 3600 * 1000   # Linked Helper's own default, and Guy's
+
+
+def withdraw_steps_off(d):
+    """The campaign's "check who's already accepted" steps that are NOT withdrawing old invitations."""
+    out = []
+    for a in d["actions"]:
+        if a.get("actionType") != "FilterContactsOutOfMyNetwork":
+            continue
+        s = a.get("actionSettings") if isinstance(a.get("actionSettings"), dict) else {}
+        if s.get("launchAutoCancelInvites") is not True:
+            out.append(a)
+    return out
+
+
+def change_withdraw(lhc, c, li, d, job):
+    """Switch on "withdraw invitations nobody has answered after 30 days" in the check-accepted step.
+
+    WHY (Guy, 30 Nov 2026): a pile of unanswered invitations - about 1,500 - and LinkedIn stops new
+    ones going out. Linked Helper asks about this when a campaign is built and suggests 30 days, but
+    the recipe every client's machine was built from (03) had it OFF, so on 30 Nov it was off on
+    every live client campaign but two. The age already set is kept; a missing one becomes 30 days.
+    """
+    steps = withdraw_steps_off(d)
+    if not steps:
+        return {"ok": True, "changed": [], "note": "already on (or the campaign has no check-accepted step)"}
+    done = []
+    for step in steps:
+        s = dict(step.get("actionSettings") or {})
+        s["launchAutoCancelInvites"] = True
+        s["cancelInvitesOlderThan"] = s.get("cancelInvitesOlderThan") or WITHDRAW_AFTER_MS
+        config = {"actionType": step["actionType"], "overridePlatform": step.get("overridePlatform"),
+                  "actionSettings": s, "coolDown": step.get("coolDown"),
+                  "maxActionResultsPerIteration": step.get("maxActionResultsPerIteration")}
+        r = lhc.live_call(c, "people.actions.createActionVersion", [{"actionId": step["id"], "config": config, "liAccount": li}])
+        if not r.get("ok"):
+            return {"ok": False, "changed": done, "error": "Linked Helper refused the change: " + str(r.get("error"))[:300]}
+        done.append(step["id"])
+    time.sleep(2)
+    with lhc.db(c) as con:
+        still = [a["id"] for a in withdraw_steps_off(lhc.campaign_detail(con, d["id"]))]
+    if still:
+        return {"ok": False, "changed": [x for x in done if x not in still],
+                "error": "Linked Helper took the change but these steps still show it off: %s" % still}
+    return {"ok": True, "changed": done}
+
+
+def run_change(lhc, c, job):
+    """Make one change, pausing a running campaign around it and starting it again after."""
     kind = job.get("kind")
-    if kind not in ("message", "hours", "pace"):
-        print(json.dumps({"ok": False, "error": "unknown change %r" % kind}))
-        return 1
-    lhc = load_campaigns_module()
-    c = lhc.conf()
+    if kind not in CHANGES:
+        return {"ok": False, "error": "unknown change %r" % kind}
     cid = int(job["campaign_id"])
     with lhc.db(c) as con:
         li, _who = lhc.li_account_db_id(con, c)
         d = lhc.campaign_detail(con, cid)
     if d["is_archived"]:
-        print(json.dumps({"ok": False, "error": "that campaign has been archived"}))
-        return 1
+        return {"ok": False, "error": "that campaign has been archived"}
     was_running = not bool(d["is_paused"])
     paused_by_us = False
     out = {"ok": False}
@@ -212,11 +257,10 @@ def cmd_apply(path):
         if was_running:
             p = lhc.live_call(c, "campaigns.setCampaignPaused", [cid, True, li])
             if not p.get("ok"):
-                print(json.dumps({"ok": False, "error": "could not pause the campaign to make the change: " + str(p.get("error"))[:200]}))
-                return 1
+                return {"ok": False, "error": "could not pause the campaign to make the change: " + str(p.get("error"))[:200]}
             paused_by_us = True
             time.sleep(2)
-        out = {"message": change_message, "hours": change_hours, "pace": change_pace}[kind](lhc, c, li, d, job)
+        out = CHANGES[kind](lhc, c, li, d, job)
     finally:
         if paused_by_us:
             r = lhc.live_call(c, "campaigns.setCampaignPaused", [cid, False, li])
@@ -229,17 +273,59 @@ def cmd_apply(path):
                 out["error"] = (out.get("error") + "; " if out.get("error") else "") + \
                     "the campaign is PAUSED and could not be started again: " + str(r.get("error"))[:120]
     out.update(kind=kind, campaign_id=cid, campaign_name=d["name"], was_running=was_running)
+    return out
+
+
+CHANGES = {"message": change_message, "hours": change_hours, "pace": change_pace, "withdraw": change_withdraw}
+
+
+def cmd_apply(path):
+    with open(path, encoding="utf-8") as f:
+        job = json.load(f)
+    lhc = load_campaigns_module()
+    out = run_change(lhc, lhc.conf(), job)
     print(json.dumps(out))
     return 0 if out.get("ok") else 1
 
 
+def cmd_ensure_withdraw(check_only=False):
+    """Every campaign that is not archived withdraws invitations unanswered after 30 days.
+
+    Run daily from /etc/cron.d/lh-ensure-withdraw, so a campaign built, cloned or imported later -
+    by us, by the client, or by Linked Helper's own defaults - is switched on by the next morning.
+    """
+    lhc = load_campaigns_module()
+    c = lhc.conf()
+    with lhc.db(c) as con:
+        todo = []
+        for r in lhc.campaign_rows(con):
+            if r["is_archived"]:
+                continue
+            d = lhc.campaign_detail(con, r["id"])
+            if withdraw_steps_off(d):
+                todo.append({"id": d["id"], "name": d["name"], "paused": bool(d["is_paused"])})
+    if check_only or not todo:
+        print(json.dumps({"ok": True, "off": todo, "checked_only": check_only}))
+        return 0
+    results = []
+    for t in todo:
+        out = run_change(lhc, c, {"kind": "withdraw", "campaign_id": t["id"]})
+        results.append({"id": t["id"], "name": t["name"], "ok": bool(out.get("ok")),
+                        "error": out.get("error"), "restarted": out.get("restarted")})
+    ok = all(x["ok"] for x in results)
+    print(json.dumps({"ok": ok, "switched_on": results}))
+    return 0 if ok else 1
+
+
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ("snapshot", "apply"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("snapshot", "apply", "ensure-withdraw"):
         print(__doc__)
         return 2
     try:
         if sys.argv[1] == "snapshot":
             return cmd_snapshot()
+        if sys.argv[1] == "ensure-withdraw":
+            return cmd_ensure_withdraw(check_only="--check" in sys.argv[2:])
         return cmd_apply(sys.argv[2])
     except Exception as e:  # one JSON line, always - the agent parses stdout
         print(json.dumps({"ok": False, "error": str(e)[:400]}))
