@@ -220,8 +220,11 @@
         { "name": "Reconnect", "what": "a few people you haven't talked to in a long while." }
       ],
       "picture2": { "src": "/assets/journey-followups-example.png", "alt": "An example follow-ups list with made-up names - Priya Menon, Tom Hallett and Grace Okafor - each with a status, a one-line reason, and Draft, Done, Park and Drop buttons." },
+      "more": [
+        "Every line says, in one sentence, what Wingguy would do and why."
+      ],
       "situations": {
-        "heading": "Every line says in one sentence what Wingguy would do and why. You choose",
+        "heading": "You choose",
         "items": [
           { "when": "Draft", "does": "read it, tweak it, send it." },
           { "when": "Done", "does": "it's dealt with." },
