@@ -106,6 +106,8 @@ const ALL = ['bne', 'syd', 'mel', 'per', 'adl', 'sin'];
     await sw.runSupplierWatch({ store, fetchImpl: w.fetchImpl, sendEmail: async (...a) => sent.push(a) });
     const r = await sw.runSupplierWatch({ store, fetchImpl: w.fetchImpl, dryRun: true, sendEmail: async (...a) => sent.push(a) });
     assert.strictEqual(sent.length, 0); assert.strictEqual(r.changes.length, 1);
+    const fresh = await sw.runSupplierWatch({ store: sw.memoryStore(), fetchImpl: world().fetchImpl, dryRun: true });
+    assert.ok(/OVH/.test(fresh.sendTo) && fresh.current['ovh.stock'] === 'in stock', 'a dry run on an empty store still says what is true now');
     await sw.runSupplierWatch({ store, fetchImpl: w.fetchImpl, sendEmail: async (...a) => sent.push(a) });
     assert.strictEqual(sent.length, 1, 'the real pass after a dry run still emails');
   });

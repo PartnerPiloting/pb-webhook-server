@@ -209,7 +209,8 @@ async function runSupplierWatch(deps = {}) {
   }
 
   const held = await store.all();
-  const current = Object.fromEntries(Object.entries(held).filter(([k]) => !k.startsWith('unreadable.') && !k.startsWith('screen.')).map(([k, v]) => [k, v.value]));
+  // What is true right now: the reading just taken, over the last-known value for anything unreadable this pass.
+  const current = { ...Object.fromEntries(Object.entries(held).filter(([k]) => !k.startsWith('unreadable.') && !k.startsWith('screen.')).map(([k, v]) => [k, v.value])), ...facts };
   let emailed = false; let emailError = null;
   if (lines.length && !deps.dryRun) {
     try {
