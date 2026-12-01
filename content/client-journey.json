@@ -73,10 +73,37 @@
       "name": "Your key and your voice",
       "line": "So what Wingguy writes sounds like you.",
       "when": "Between sessions one and two",
-      "intro": "Two small pieces of homework. Both need to be in place before Wingguy writes a single word for you, because a draft that does not sound like you is worse than no draft.",
-      "happens": "Wingguy runs on your own Claude account, so you add a key for it. Then you fill in a short page about how you write and what you do.",
-      "yourPart": "Follow one email to set up your key. Then the essentials on the My Wingguy page, and a few voice pieces with a live example as you type.",
-      "walkAway": "Messages that start out sounding like you, and a bill for the writing that is yours and small."
+      "intro": "Two pieces of homework, about 25 minutes between them. Both need to be in place before Wingguy writes a word for you, because a draft that does not sound like you is worse than no draft.",
+      "happens": "You add a Claude key - separate from your Claude subscription - which powers the drafting inside LinkedIn and your overnight follow-ups. Then you fill in a short page about how you write and what you do.",
+      "yourPart": "Set up your key on Anthropic's site and paste it into your portal (about fifteen minutes). Then fill in Tell Wingguy about you (about ten minutes).",
+      "walkAway": "Messages that start out sounding like you, and a bill for the writing that is yours and small.",
+      "sections": [
+        {
+          "heading": "1 · Your Claude key - what it is, and why you need one",
+          "paragraphs": [
+            "You already pay for Claude - that's your subscription, and it's what you chat with. But some of Wingguy's work happens away from your chat, on my servers. When you type /wg inside LinkedIn, the message is drafted there. And overnight, it goes through your follow-ups and gets replies ready. A subscription only works inside Claude itself, so that work runs on a key instead."
+          ],
+          "compare": {
+            "cols": ["", "Your Claude subscription", "Your Claude key"],
+            "rows": [
+              ["Powers", "Chatting in Claude - including everything you ask Wingguy", "Drafting inside LinkedIn, and your overnight follow-ups"],
+              ["Where", "claude.ai", "Anthropic's developer site, the Claude Console - same company, separate login"],
+              ["How you pay", "Your monthly plan", "Pay as you go, from a little credit you add"],
+              ["Cost", "Your plan", "For most people, a few dollars a month - never more than the limit you set"]
+            ]
+          },
+          "after": "Why it's yours, not mine: the bill is small, it's yours, and it sits under a ceiling you choose. Leave any time and you switch it off in ten seconds.",
+          "link": { "href": "/your-claude-key", "label": "Set up your key, step by step →", "sub": "With pictures of every screen - about fifteen minutes" }
+        },
+        {
+          "heading": "2 · Your voice - Tell Wingguy about you",
+          "paragraphs": [
+            "One page in your portal, about ten minutes, once. Fill in your name, your sign-off, what you do and your meeting room, then a few lines about how you write. As you type, it shows a live example of a message written your way."
+          ],
+          "picture": { "src": "/assets/voice-1-setup.png", "alt": "The Tell Wingguy about you page in the portal: The essentials, with boxes for your first name and how you sign off a message." },
+          "link": { "href": "https://portal.knowaguy.com.au/my-wingguy/setup", "label": "Open Tell Wingguy about you →", "sub": "Not opened your portal on this computer yet? Use the login link in my welcome email first" }
+        }
+      ]
     },
     {
       "key": "linkedin",

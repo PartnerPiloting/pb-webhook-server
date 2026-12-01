@@ -19,7 +19,9 @@ journey.stops.forEach((s, i) => {
   });
   check(`stop ${i + 1} "${s.key}" carries its words`, () => {
     // The page shows the long form of "happens" where a stop has one; the portal keeps the sentence.
-    for (const f of ['name', 'line', 'intro', s.happensSteps ? null : 'happens', 'yourPart', 'walkAway'].filter(Boolean)) {
+    // A stop told in sections shows them in place of "happens" and "your part".
+    for (const sec of (s.sections || [])) for (const p of (sec.paragraphs || [])) assert.ok(html.includes(esc(p)), `missing section text: ${sec.heading}`);
+    for (const f of ['name', 'line', 'intro', (s.happensSteps || s.sections) ? null : 'happens', s.sections ? null : 'yourPart', 'walkAway'].filter(Boolean)) {
       if (s[f]) assert.ok(html.includes(esc(s[f])), `missing ${f}`);
     }
     for (const st of ((s.happensSteps || {}).steps || [])) assert.ok(html.includes(esc(st.text)), `missing step: ${st.text}`);

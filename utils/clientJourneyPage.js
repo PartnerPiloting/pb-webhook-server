@@ -75,6 +75,14 @@ const STYLE = `<style>
   .why-h { font-size: 17px; color: var(--ink-deep); }
   .shot { display: block; max-width: 100%; height: auto; margin: .2rem 0 1rem; border: 1px solid #d6cfc2; border-radius: 6px; background: #fff; }
   .boxes { margin: 0 0 1.1rem; padding-left: 1.2rem; }
+  .sec { margin: 1.2rem 0 1.4rem; }
+  .sec h3 { font-size: 19px; line-height: 1.3; margin: 0 0 .5rem; color: var(--ink-deep); font-weight: 400; }
+  .op-body .sec p { font-size: 16px; line-height: 1.6; }
+  .cmp-wrap { overflow-x: auto; margin: .3rem 0 1rem; }
+  .cmp { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; background: #fff; }
+  .cmp th, .cmp td { border: 1px solid var(--rule); padding: 8px 10px; text-align: left; vertical-align: top; }
+  .cmp tr:first-child th { background: var(--cream); font-weight: 700; color: var(--ink-deep); }
+  .cmp th[scope="row"] { font-weight: 700; color: var(--ink-mid); width: 22%; }
   .hsteps, .hitems { margin: .2rem 0 .6rem; padding-left: 1.3rem; }
   .hsteps li, .hitems li { font-size: 16px; line-height: 1.6; margin: 0 0 .5rem; }
   .shot-step { max-width: min(340px, 100%); margin: .5rem 0 .3rem; }
@@ -153,11 +161,38 @@ ${h.then ? `<p>${esc(h.then)}</p>` : ''}
 ${items ? `<ul class="hitems">\n${items}\n</ul>` : ''}`;
 }
 
+// A stop told in its own sections (stop 3, the Claude key and the voice page, 1 Dec 2026): each has a
+// heading, paragraphs, an optional side-by-side comparison, an optional picture and a button. The
+// sections replace "What happens" and "Your part" on the page; the portal keeps those sentences.
+function renderSections(stop) {
+  if (!Array.isArray(stop.sections) || !stop.sections.length) return '';
+  return stop.sections.map((s) => {
+    const paras = (s.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('\n');
+    let table = '';
+    if (s.compare) {
+      const head = `<tr>${s.compare.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>`;
+      const rows = s.compare.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('\n');
+      table = `<div class="cmp-wrap"><table class="cmp">\n${head}\n${rows}\n</table></div>`;
+    }
+    const pic = s.picture ? `<img class="shot" src="${esc(s.picture.src)}" alt="${esc(s.picture.alt || '')}">` : '';
+    const after = s.after ? `<p class="why-line">${esc(s.after)}</p>` : '';
+    const link = s.link ? `<p class="howto"><a href="${esc(s.link.href)}"${/^https?:/.test(s.link.href) ? ' target="_blank" rel="noopener"' : ''}><span class="howto-l">${esc(s.link.label)}</span>${s.link.sub ? `<span class="howto-s">${esc(s.link.sub)}</span>` : ''}</a></p>` : '';
+    return `  <div class="sec">
+  <h3>${esc(s.heading)}</h3>
+${paras}
+${table}
+${pic}
+${after}
+${link}
+  </div>`;
+  }).join('\n');
+}
+
 function renderStop(stop, n, why) {
-  const how = HOW_TO[stop.key];
+  const how = stop.sections ? null : HOW_TO[stop.key];
   const parts = [
-    ['What happens', stop.happens, stop.happensSteps],
-    ['Your part', stop.yourPart],
+    ['What happens', stop.sections ? null : stop.happens, stop.happensSteps],
+    ['Your part', stop.sections ? null : stop.yourPart],
     ['What you walk away with', stop.walkAway],
   ].filter(([, t]) => t)
     .map(([h, t, steps]) => `<div class="part"><p class="part-h">${esc(h)}</p>${steps ? renderSteps(steps) : `<p>${esc(t)}</p>`}</div>`).join('\n');
@@ -170,6 +205,7 @@ ${renderPicture(stop)}
 ${renderBoxes(stop)}
 ${stop.why ? `  <p class="why-line" id="why-${esc(stop.key)}-first"><b>Why ${esc(stop.name)} comes first:</b> ${esc(stop.why)}</p>` : ''}
 ${renderExamples(stop)}
+${renderSections(stop)}
   <div class="parts">
 ${parts}
   </div>
