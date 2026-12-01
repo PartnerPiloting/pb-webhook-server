@@ -1,0 +1,31 @@
+<style>
+  .rf { background:#fff; border:1px solid #e5e7eb; border-radius:8px; padding:14px 16px; max-width:440px; margin:0 auto; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-size:13px; color:#374151; }
+  .rf label { display:block; font-weight:600; font-size:12.5px; margin:0 0 5px; }
+  .rf-sel { border:1px solid #d1d5db; border-radius:7px; overflow:hidden; }
+  .rf-sel span { display:flex; align-items:center; padding:7px 10px; border-top:1px solid #f3f4f6; }
+  .rf-sel span:first-child { border-top:0; color:#9ca3af; }
+  .rf-sel span.on { background:#2563eb; color:#fff; font-weight:600; }
+  .rf-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:16px; padding-top:12px; border-top:1px solid #e5e7eb; }
+  .rf-row em { font-style:normal; font-weight:600; font-size:12.5px; margin-right:4px; }
+  .rf-btn { display:inline-block; padding:4px 9px; border:1px solid #d1d5db; border-radius:6px; font-size:11.5px; color:#6b7280; }
+  .rf-btn.go { color:#111827; font-weight:600; }
+  .rf .mk { outline:2px solid #e5484d; outline-offset:2px; }
+  .rf b.n { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:#e5484d; color:#fff; font-size:11px; font-weight:700; margin-left:auto; padding:0; }
+  .rf-btn + b.n { margin-left:4px; }
+</style>
+<div class="rf">
+  <label>Connected/Not Connected</label>
+  <div class="rf-sel">
+    <span>All</span>
+    <span>Connected</span>
+    <span>Not connected</span>
+    <span class="on mk">They've replied<b class="n">1</b></span>
+  </div>
+  <div class="rf-row">
+    <em>Export matching leads:</em>
+    <span class="rf-btn">Export Emails…</span>
+    <span class="rf-btn">Export Phones…</span>
+    <span class="rf-btn">Export LinkedIn URLs…</span>
+    <span class="rf-btn go mk">Export All to CSV</span><b class="n">2</b>
+  </div>
+</div>

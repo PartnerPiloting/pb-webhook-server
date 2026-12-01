@@ -505,6 +505,11 @@
               "after": "Everyone, in one file",
               "name": "export-file",
               "caption": "The file from Export everyone. The first two columns let you sort or filter to just the people you want."
+            },
+            {
+              "after": "A working list of leads",
+              "name": "replied-filter",
+              "caption": "Just the people you have had a conversation with: in Your CRM, choose They've replied (1), then press Export All to CSV (2)."
             }
           ]
         }
