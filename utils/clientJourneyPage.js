@@ -75,6 +75,9 @@ const STYLE = `<style>
   .why-h { font-size: 17px; color: var(--ink-deep); }
   .shot { display: block; max-width: 100%; height: auto; margin: .2rem 0 1rem; border: 1px solid #d6cfc2; border-radius: 6px; background: #fff; }
   .boxes { margin: 0 0 1.1rem; padding-left: 1.2rem; }
+  .hsteps, .hitems { margin: .2rem 0 .6rem; padding-left: 1.3rem; }
+  .hsteps li, .hitems li { font-size: 16px; line-height: 1.6; margin: 0 0 .5rem; }
+  .shot-step { max-width: 340px; margin: .5rem 0 .3rem; }
   .boxes li { font-size: 16px; line-height: 1.55; margin: 0 0 .45rem; }
   .op-body .why-line { padding: 12px 16px; background: var(--cream); border-left: 3px solid var(--gold); border-radius: 0; font-size: 16px; line-height: 1.6; }
   .says { list-style: none; margin: 0 0 1.2rem; padding: 0; }
@@ -135,14 +138,28 @@ ${items}
   </ul>`;
 }
 
+// The long form of "What happens" for the public page (Reconnect's LinkedIn link, 1 Dec 2026): a
+// lead line, numbered steps (a step may carry a picture), then what follows. The portal keeps the
+// one-sentence "happens" - it shows text only.
+function renderSteps(h) {
+  const steps = (h.steps || []).map((s) => `<li>${esc(s.text)}${s.picture ? `<img class="shot shot-step" src="${esc(s.picture.src)}" alt="${esc(s.picture.alt || '')}">` : ''}</li>`).join('\n');
+  const items = (h.items || []).map((i) => `<li><b>${esc(i.name)}</b> - ${esc(i.what)}</li>`).join('\n');
+  return `${h.lead ? `<p>${esc(h.lead)}</p>` : ''}
+<ol class="hsteps">
+${steps}
+</ol>
+${h.then ? `<p>${esc(h.then)}</p>` : ''}
+${items ? `<ul class="hitems">\n${items}\n</ul>` : ''}`;
+}
+
 function renderStop(stop, n, why) {
   const how = HOW_TO[stop.key];
   const parts = [
-    ['What happens', stop.happens],
+    ['What happens', stop.happens, stop.happensSteps],
     ['Your part', stop.yourPart],
     ['What you walk away with', stop.walkAway],
   ].filter(([, t]) => t)
-    .map(([h, t]) => `<div class="part"><p class="part-h">${esc(h)}</p><p>${esc(t)}</p></div>`).join('\n');
+    .map(([h, t, steps]) => `<div class="part"><p class="part-h">${esc(h)}</p>${steps ? renderSteps(steps) : `<p>${esc(t)}</p>`}</div>`).join('\n');
   return `<section class="stop" id="${esc(stop.key)}">
   <p class="stop-eb">Stop ${n} · ${esc(stop.when)}</p>
   <h2>${esc(stop.name)}</h2>

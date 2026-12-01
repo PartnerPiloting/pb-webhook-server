@@ -51,7 +51,20 @@
         { "name": "Reconnect", "what": "people you haven't talked to in a long while, a few each day." }
       ],
       "why": "You already have hundreds of LinkedIn connections, and many of them are conversations that simply stopped. Someone said \"happy to chat\", or sent a booking link, or asked you to try them after their trip - and life moved on. Those people already know you, so a message from you is welcome, not cold. There's nothing to build first, and you're in real conversations within days.",
-      "happens": "You connect your LinkedIn with one click, on our first call. Wingguy then reads back through your old conversations - it takes a day or so - and works out how each one ended and how worth picking up it is.",
+      "happens": "On our first call you connect your LinkedIn through a link I give you. Wingguy then brings across every conversation and every connection - it takes a day or so - reads how each conversation ended, and saves your connections as contacts.",
+      "happensSteps": {
+        "lead": "On our first call I give you a link. It starts account.unipile.com/... - Unipile is the service Wingguy uses to read your LinkedIn safely.",
+        "steps": [
+          { "text": "Click it, and a box like this opens:", "picture": { "src": "/assets/journey-linkedin-signin.png", "alt": "A box titled Sign in to LinkedIn, with Credentials chosen, empty Email and Password fields, and a Login button." } },
+          { "text": "Type your LinkedIn email and password, and click Login. LinkedIn may send you a code to check it's really you - type that in too. Your password goes to Unipile and LinkedIn, not to me." },
+          { "text": "That's it. Wingguy now brings across your LinkedIn - every conversation and every connection. It takes a day or so." }
+        ],
+        "then": "Then two things happen:",
+        "items": [
+          { "name": "Your conversations", "what": "Wingguy reads how each one ended and how worth picking up it is. That's what your Reconnect list is built from." },
+          { "name": "Your connections", "what": "everyone is saved as a contact in Wingguy, so you can look anyone up - in your CRM, or just by asking your Claude \"who is Sarah and what's her email?\"" }
+        ]
+      },
       "yourPart": "In session two, open your Claude and say \"set up my reconnect list\". It asks who you most want to hear from, shows you a sample of people it would pick, and you say yes twice.",
       "walkAway": "A few people each morning in the Reconnect box on Today, each with the reason they're there and something to mention. Open one on LinkedIn, type /wg, and the message is drafted for you."
     },

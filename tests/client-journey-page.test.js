@@ -18,9 +18,12 @@ journey.stops.forEach((s, i) => {
     assert.ok(html.includes(`href="#${s.key}"`), 'no map link');
   });
   check(`stop ${i + 1} "${s.key}" carries its words`, () => {
-    for (const f of ['name', 'line', 'intro', 'happens', 'yourPart', 'walkAway']) {
+    // The page shows the long form of "happens" where a stop has one; the portal keeps the sentence.
+    for (const f of ['name', 'line', 'intro', s.happensSteps ? null : 'happens', 'yourPart', 'walkAway'].filter(Boolean)) {
       if (s[f]) assert.ok(html.includes(esc(s[f])), `missing ${f}`);
     }
+    for (const st of ((s.happensSteps || {}).steps || [])) assert.ok(html.includes(esc(st.text)), `missing step: ${st.text}`);
+    for (const it of ((s.happensSteps || {}).items || [])) assert.ok(html.includes(esc(it.what)), `missing item: ${it.name}`);
   });
 });
 check('stops appear in journey order', () => {
@@ -46,6 +49,11 @@ check('every "you\'ll find yourself saying" sentence is a registered client phra
 check('every stop picture is a real file on the site, and every box is listed', () => {
   const fs = require('fs'); const path = require('path');
   journey.stops.forEach((s) => {
+    for (const st of ((s.happensSteps || {}).steps || [])) {
+      if (!st.picture) continue;
+      assert.ok(fs.existsSync(path.join(__dirname, '..', 'content', 'site', st.picture.src)), `missing ${st.picture.src}`);
+      assert.ok(html.includes(`src="${st.picture.src}"`), `${s.key} step picture not on the page`);
+    }
     if (s.picture) {
       assert.ok(fs.existsSync(path.join(__dirname, '..', 'content', 'site', s.picture.src)), `missing ${s.picture.src}`);
       assert.ok(html.includes(`src="${s.picture.src}"`), `${s.key} picture not on the page`);
@@ -56,7 +64,7 @@ check('every stop picture is a real file on the site, and every box is listed', 
 check('a phrase a stop tells the client to say is a registered client phrase', () => {
   const registered = JSON.stringify(require('../content/client-phrases.json')).toLowerCase();
   journey.stops.forEach((s) => {
-    for (const m of JSON.stringify(s).matchAll(/say \\"([^\\]+)\\"/gi)) {
+    for (const m of JSON.stringify(s).matchAll(/(?:say|asking your Claude) \\"([^\\]+)\\"/gi)) {
       assert.ok(registered.includes(`"phrase":"${m[1].toLowerCase()}"`), `${s.key}: "${m[1]}" is not in content/client-phrases.json`);
     }
   });
