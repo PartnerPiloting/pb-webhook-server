@@ -1350,19 +1350,25 @@ limit you set.
 
 It takes about fifteen minutes, most of it Anthropic's website rather than you:
 
-1. **Go to console.anthropic.com** and sign in, or create the account if it's your first visit.
-   It's a different login from claude.ai, even if it's the same email - and the site now calls
-   itself **Claude Platform**, so don't worry when that's what you see.
-2. **Add a little credit.** Billing, in the left-hand menu, then add a payment method and a small
-   starting credit. US$5 is plenty. This is the part people trip on - your subscription doesn't
+1. **Go to platform.claude.com** and sign in, or create the account if it's your first visit.
+   It's a different login from claude.ai, even if it's the same email. The site calls itself the
+   **Claude Console** - you may also see Claude Platform or the Anthropic Console. Same place.
+2. **Add a little credit.** **Spending & usage** in the left-hand menu, then **Billing**, then
+   **Buy credits**. Add a payment method and a small starting credit - US$5 is plenty. This is the part people trip on - your subscription doesn't
    cover it. It's pay-as-you-go.
-3. **Create a workspace called Wingguy.** A workspace is just a walled-off compartment. It matters
-   because of the next step.
-4. **Set a monthly spend limit on that workspace** - say US$20. Because it sits on the workspace
+3. **Create a workspace called Wingguy.** **Settings** (bottom left, under your name), then
+   **Workspaces**, then **Create workspace**. A workspace is just a walled-off compartment. It
+   matters because of the next step.
+4. **Set a monthly spend limit on that workspace.** **Spending & usage**, then **Spend limits** -
+   under **Workspace limits**, pick Wingguy and click **Set limit**. Say US$20. Because it sits on the workspace
    rather than your whole account, it's a hard ceiling on what Wingguy can ever cost you. **Don't
    skip this one.**
-5. **Create the key inside that workspace.** API keys, then Create key, and name it Wingguy. **Copy
-   it the moment it appears** - it's shown once and never again. If you miss it, no drama. Delete it
+5. **Create the key inside that workspace.** **Keys**, then **Create key**. Claude first asks where
+   your code runs - choose **Somewhere else**. Name it **Wingguy**, set **Expires** to **Never**, and
+   set the scope to the Wingguy workspace. **The expiry matters** - Claude sets new keys to stop
+   after 30 days, and Wingguy would go quiet a month later. Claude shows a warning about long-lived
+   keys; that's fine here, because the key only goes into your portal and the spend limit caps it.
+   **Copy it the moment it appears** - it's shown once and never again. If you miss it, no drama. Delete it
    and make another.
 6. **Paste it into your Wingguy portal.** Settings, then **Your Claude Key** - or it's on the
    **Setup and help** tab too, headed **Your Claude key** (My Wingguy on an older portal). Paste, then **Save
@@ -1377,6 +1383,10 @@ go into your own portal.
 
 **If it says the key didn't work,** the usual reason is step 2 - a real key on an account with no
 credit yet. Add the credit, then paste the same key again.
+
+**If Wingguy stops drafting a few weeks after you set it up,** the key has probably expired - it was
+made with the 30-day setting rather than Never. Make a new one with Expires set to Never and paste it
+into the same box.
 
 **If your card is declined at step 2,** it's almost always your bank, not Anthropic - the charge is
 in US dollars, and Australian banks often block the first overseas online payment. Check your banking
@@ -1416,7 +1426,7 @@ LinkedIn page and type **/wg** again - that reconnects the two, and it's the who
 **If it still fails, check your Claude key.** Wingguy writes your drafts on your own Anthropic
 account. If the monthly spend limit you set has been reached, or the credit has run out, Anthropic
 turns the request away. Usually the panel tells you so in plain words, but if it doesn't, sign in at
-console.anthropic.com and look at Billing. The Claude key topic shows you where everything is.
+platform.claude.com and look at Spending & usage. The Claude key topic shows you where everything is.
 
 **Still stuck? Tell me.** Email me a screenshot of the panel and roughly what time it happened, and I
 can see exactly what went wrong from my end.

@@ -927,16 +927,18 @@ we're done."
 **The steps in the email** (write them one per line, in this order - the console shifts its layout occasionally, so
 these are the *concepts*; the labels may sit a click away):
 
-1. Goes to **console.anthropic.com** and signs in (or creates an account - this is separate from
+1. Goes to **platform.claude.com** (the Claude Console) and signs in (or creates an account - this is separate from
    their claude.ai login, even if it's the same email).
-2. **Adds a little credit / a payment method** under Billing. This is the part people trip on: the
+2. **Adds a little credit / a payment method** under Spending & usage → Billing → Buy credits. This is the part people trip on: the
    API is pay-as-you-go and needs its own funding - a claude.ai Pro subscription does NOT cover it.
    A small starting credit is plenty.
 3. Creates a **Workspace** (call it "Wingguy"). A workspace is just a walled-off compartment - it's
    what lets the spend cap apply to us alone and not touch the rest of their account.
 4. **Sets a monthly spend limit on that workspace** - the safety number, their choice. This is the
    step that makes the whole thing safe; don't let them skip it.
-5. Creates an **API key** inside that workspace, and copies it. **It's shown once** - if they click
+5. Creates an **API key** inside that workspace - Keys → Create key → **Somewhere else**, name
+   Wingguy, **Expires: Never** (the console defaults to 30 days since late 2026; a 30-day key
+   silently stops drafting a month later), scope = the Wingguy workspace - and copies it. **It's shown once** - if they click
    away before copying, they just make a new one.
 6. **Pastes it into their portal** - Settings -> **Your Claude Key** -> paste -> Save key. Wingguy
    tests it with Anthropic before saving (catching the classic trap: a real key on an account with

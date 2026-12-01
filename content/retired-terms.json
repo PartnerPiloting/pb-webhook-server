@@ -21,7 +21,8 @@
     { "term": "Acer", "retired": "2026-09-10", "was": "Guy's Acer laptop, the August 2026 test bed for the Windows method", "now": "Guy's own VPS, built 1 Sep 2026" },
     { "term": "Aspire", "retired": "2026-09-10", "was": "the Acer Aspire 3 named in Claude's memory as the machine", "now": "a Binary Lane VPS" },
     { "term": "spare laptop", "retired": "2026-09-10", "was": "the machine a client was asked to find", "now": "the client buys a VPS in ten minutes" },
-    { "term": "OVH", "retired": "2026-09-09", "was": "the first VPS provider (Guy's own machine, 1 Sep 2026)", "now": "Binary Lane, from the first client build 9 Sep 2026" }
+    { "term": "OVH", "retired": "2026-09-09", "was": "the first VPS provider (Guy's own machine, 1 Sep 2026)", "now": "Binary Lane, from the first client build 9 Sep 2026" },
+    { "term": "console.anthropic.com", "retired": "2026-12-01", "was": "the address the Claude key steps sent clients to, with no word about key expiry", "now": "platform.claude.com (the Claude Console): Create key asks 'Where does your code run?' (Somewhere else) and keys default to a 30-day expiry, so the steps say Expires: Never" }
   ],
   "client_facing": [
     "docs/client-playbook.md",

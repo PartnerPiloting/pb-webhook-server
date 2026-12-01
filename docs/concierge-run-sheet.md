@@ -79,12 +79,12 @@ Proves: 11
 Why: Some of Wingguy's work happens on Guy's servers while {{first}} is asleep - the overnight follow-ups, the LinkedIn drafting. That runs on a key that belongs to {{first}}, with a monthly cap {{first}} chooses. Worst case in the whole world is a bill the size of the cap.
 
 Do:
-- Guy: open console.anthropic.com and create the account with {{first}}'s email. It's separate from the Claude login even if it's the same address.
+- Guy: open platform.claude.com and create the account with {{first}}'s email. It's separate from the Claude login even if it's the same address.
 - {{first}}: type a password for it.
-- Guy: go to Billing, add a payment method.
+- Guy: go to Spending & usage → Billing, add a payment method.
 - {{first}}: type the card details. A small starting credit is plenty - it's pay as you go.
 - Guy: create a workspace called Wingguy, and set a monthly spend limit on it. Ask {{first}} for the number. Don't skip this - it's what makes the whole thing safe.
-- Guy: create an API key inside that workspace. It's shown once. Paste it straight into your chat with Claude: "store this key for {{first}}". Claude puts it on the record and confirms it masked.
+- Guy: create an API key inside that workspace: Keys → Create key → Somewhere else, name it Wingguy, Expires: Never (the console defaults to 30 days - a 30-day key stops drafting a month later), scope the Wingguy workspace. It's shown once. Paste it straight into your chat with Claude: "store this key for {{first}}". Claude puts it on the record and confirms it masked.
 - Guy: then, and only then, switch Followup Brief to Yes on the record.
 
 Worked when: Claude confirms the key is stored, and the record line below says DONE.
