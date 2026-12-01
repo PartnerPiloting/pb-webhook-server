@@ -417,6 +417,21 @@ module.exports = function mountMarketingSite(app) {
       noindex: true,
     }));
   });
+  // The eight-stop client journey, one anchor per stop (#claude, #reconnect ...) so a welcome email can
+  // link each stop. GENERATED on each request from content/client-journey.json - the same file the
+  // portal's journey map draws from (utils/clientJourneyPage.js). Sent by link, so noindex.
+  router.get('/your-first-weeks', (req, res) => {
+    const journeyPage = require('../utils/clientJourneyPage');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    try {
+      return res.end(fullPage(journeyPage.renderPage(), req.get('host'), { ...journeyPage.pageMeta(), noindex: true }));
+    } catch (err) {
+      logger.error(`[site] your-first-weeks failed: ${err && err.message}`);
+      res.status(500);
+      return res.end(fullPage('<div style="max-width:34rem;margin:4rem auto;padding:0 1.25rem;font-family:Georgia,serif;font-size:1.1rem;line-height:1.6;color:#2c2823"><p>That page didn\'t load. Ask your Claude "where are we up to?" instead.</p></div>', req.get('host'), { title: 'Your first weeks - I Know A Guy', description: '', noindex: true }));
+    }
+  });
   // Wingguy Learning guides: several Learning topics on one page, with pictures (Guy, 26 Nov 2026).
   // GENERATED on each request from docs/client-playbook.md - the same words wingguy_learn serves -
   // by utils/learnGuides.js, so there is one copy of the method. Sent by link, so noindex.

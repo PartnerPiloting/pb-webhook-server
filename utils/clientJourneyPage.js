@@ -1,0 +1,162 @@
+// knowaguy.com.au/your-first-weeks - the eight-stop client journey as a public page (1 Dec 2026).
+//
+// GENERATED on each request from content/client-journey.json, the same file the portal's journey map
+// draws from (services/clientJourney.js), so the page and the portal can never say different things.
+// Each stop has its own anchor (#claude, #reconnect, #voice ...) - the KEY from the JSON, which never
+// changes once clients have seen it - so an email can link one stop at a time.
+//
+// Why it exists: the portal shows the journey only inside a client's own login, folded away, opened
+// by clicking a stop. A welcome email had nothing to link to. Guy, 1 Dec 2026 (Courtney Ives'
+// welcome): "links to the whole roadmap - what Wingguy joins your Claude means, what Reconnect
+// means, and what we'll be doing."
+//
+// Shell: the same editorial one-pager look as /connect-wingguy and /your-claude-key.
+
+const fs = require('fs');
+const path = require('path');
+
+const JOURNEY_FILE = path.join(__dirname, '..', 'content', 'client-journey.json');
+
+// Where a stop has a public step-by-step page of its own, the stop points to it. Only pages a
+// client can open without logging in - portal links would need their token.
+const HOW_TO = {
+  claude: { href: '/connect-wingguy', label: 'Doing it on your own: connecting Wingguy to your Claude' },
+  voice: { href: '/your-claude-key', label: 'Doing it on your own: setting up your Claude key' },
+};
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function loadJourney() {
+  return JSON.parse(fs.readFileSync(JOURNEY_FILE, 'utf8'));
+}
+
+const STYLE = `<style>
+  :root {
+    color-scheme: light;
+    --ground: #e9e2d3; --card: #fbf9f3; --ink: #2c2823; --ink-deep: #221f1a; --ink-soft: #6f6558;
+    --ink-mid: #4a423a; --rule: #e2dccd; --dark: #211d18; --gold: #c49a5e; --gold-ink: #9a6a2f; --cream: #f3ede1;
+  }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--ground); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; -webkit-font-smoothing: antialiased; }
+  .op-page { padding: 28px 16px 52px; }
+  .op { max-width: 640px; margin: 0 auto 22px; background: var(--card); border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.10); }
+  .op-mast { background: var(--dark); padding: 34px 40px 30px; }
+  .op-eb { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px; }
+  .op-wm { font-size: 30px; margin: 0; font-weight: 400; }
+  .op-wm a { color: var(--cream); text-decoration: none; }
+  .op-c { padding: 34px 40px 8px; }
+  .op-t { font-size: 28px; line-height: 1.25; margin: 0 0 12px; color: var(--ink-deep); font-weight: 400; text-wrap: balance; }
+  .op-dek { font-style: italic; color: var(--ink-soft); font-size: 18px; line-height: 1.5; margin: 0 0 20px; text-wrap: balance; }
+  .op-r { border: 0; border-top: 1px solid var(--rule); margin: 0 0 22px; }
+  .op-body p { font-size: 17px; line-height: 1.66; margin: 0 0 1.15rem; }
+  .op-body a { color: var(--gold-ink); }
+  .op-body a:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
+  .map { list-style: none; margin: 0 0 1.6rem; padding: 0; counter-reset: stop; border-top: 1px solid var(--rule); }
+  .map li { counter-increment: stop; border-bottom: 1px solid var(--rule); }
+  .map a { display: flex; gap: 12px; align-items: baseline; padding: 10px 2px; text-decoration: none; color: var(--ink); }
+  .map a::before { content: counter(stop); min-width: 1.4em; color: var(--gold-ink); font-size: 15px; }
+  .map a:hover .map-name { text-decoration: underline; }
+  .map-name { font-size: 17px; }
+  .map-when { margin-left: auto; font-size: 13px; font-style: italic; color: var(--ink-soft); white-space: nowrap; padding-left: 10px; }
+  .stop { scroll-margin-top: 16px; padding-top: 1.4rem; margin-top: 1rem; border-top: 1px solid var(--rule); }
+  .stop-eb { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold-ink); margin: 0 0 6px; }
+  .stop h2 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; color: var(--ink-deep); font-weight: 400; }
+  .op-body .stop-line { font-style: italic; color: var(--ink-soft); font-size: 17px; margin: 0 0 .9rem; }
+  .parts { margin: 0 0 1rem; padding: 4px 0 0; }
+  .part { margin: 0 0 .8rem; padding-left: 14px; border-left: 3px solid var(--rule); }
+  .part-h { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 2px; }
+  .op-body .part p { font-size: 16px; line-height: 1.6; margin: 0; }
+  .why { margin: 1.2rem 0 1.4rem; padding: 14px 18px 4px; border: 1px solid var(--rule); border-left: 3px solid var(--gold); border-radius: 3px; background: var(--cream); }
+  .op-body .why p { font-size: 16px; line-height: 1.6; margin: 0 0 .7rem; color: var(--ink-mid); }
+  .why-h { font-size: 17px; color: var(--ink-deep); }
+  .op-body .howto { font-size: 15px; margin: 0 0 .6rem; }
+  .op-body .top { font-size: 13px; margin: 0; }
+  .op-body .top a { color: var(--ink-soft); }
+  .op-foot { padding: 18px 40px 6px; border-top: 1px solid var(--rule); margin-top: 1.6rem; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+  .op-foot a { color: var(--gold-ink); }
+  .op-sign { margin: .9rem 0 0; }
+  .op-bar { background: var(--dark); height: 34px; }
+  @media (max-width: 520px) {
+    .op-mast, .op-c, .op-foot { padding-left: 22px; padding-right: 22px; }
+    .op-t { font-size: 24px; } .op-wm { font-size: 26px; }
+    .map-when { display: none; }
+  }
+</style>`;
+
+function renderWhy(why) {
+  if (!why) return '';
+  const reasons = (why.reasons || [])
+    .map((r) => `<p><b>${esc(r.title)}.</b> ${esc(r.text)}</p>`).join('\n');
+  return `<div class="why" id="why-reconnect-first">
+  <p class="why-h"><b>${esc(why.heading)}</b> - ${esc(why.line)}</p>
+${reasons}
+</div>`;
+}
+
+function renderStop(stop, n, why) {
+  const how = HOW_TO[stop.key];
+  const parts = [
+    ['What happens', stop.happens],
+    ['Your part', stop.yourPart],
+    ['What you walk away with', stop.walkAway],
+  ].filter(([, t]) => t)
+    .map(([h, t]) => `<div class="part"><p class="part-h">${esc(h)}</p><p>${esc(t)}</p></div>`).join('\n');
+  return `<section class="stop" id="${esc(stop.key)}">
+  <p class="stop-eb">Stop ${n} · ${esc(stop.when)}</p>
+  <h2>${esc(stop.name)}</h2>
+  <p class="stop-line">${esc(stop.line)}</p>
+  <p>${esc(stop.intro)}</p>
+  <div class="parts">
+${parts}
+  </div>
+${stop.key === 'reconnect' ? renderWhy(why) : ''}
+${how ? `  <p class="howto"><a href="${how.href}">${esc(how.label)} &rarr;</a></p>` : ''}
+  <p class="top"><a href="#map">Back to the map</a></p>
+</section>`;
+}
+
+function renderPage() {
+  const j = loadJourney();
+  const stops = j.stops || [];
+  const map = stops.map((s) => `<li><a href="#${esc(s.key)}"><span class="map-name">${esc(s.name)}</span><span class="map-when">${esc(s.when)}</span></a></li>`).join('\n');
+  const body = stops.map((s, i) => renderStop(s, i + 1, j.whyFirst)).join('\n');
+  return `${STYLE}
+<div class="op-page">
+  <article class="op">
+    <header class="op-mast">
+      <p class="op-eb">Network building, rethought</p>
+      <p class="op-wm"><a href="/">(I know a) Guy</a></p>
+    </header>
+    <div class="op-c">
+      <h1 class="op-t">${esc(j.title)}</h1>
+      <p class="op-dek">${esc(j.lede)}</p>
+      <hr class="op-r">
+      <div class="op-body">
+        <ol class="map" id="map">
+${map}
+        </ol>
+${body}
+      </div>
+      <footer class="op-foot">
+        <p>Your own progress through these stops is in your Wingguy portal, under Setup and help. Stuck anywhere? Ask your Claude "where are we up to?", or just reply to my email.</p>
+        <p class="op-sign">- (I know a) Guy</p>
+      </footer>
+    </div>
+    <div class="op-bar"></div>
+  </article>
+</div>`;
+}
+
+function pageMeta() {
+  const j = loadJourney();
+  return {
+    title: `${j.title} - I Know A Guy`,
+    description: j.lede,
+  };
+}
+
+module.exports = { renderPage, pageMeta, HOW_TO };
