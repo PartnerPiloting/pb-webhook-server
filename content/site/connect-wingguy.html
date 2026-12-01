@@ -45,6 +45,9 @@
   .shot { display: block; max-width: 100%; height: auto; margin: .3rem 0 .9rem; border: 1px solid #d6cfc2; border-radius: 6px; background: #fff; }
   .shot-small { max-width: 380px; }
   .note { font-size: 14px !important; color: var(--ink-soft); font-style: italic; }
+  .op-body .go { margin: .2rem 0 .5rem; }
+  .op-body .go a { display: inline-block; padding: 12px 20px; background: var(--dark); color: var(--cream); border-left: 5px solid var(--gold); border-radius: 4px; text-decoration: none; font-size: 19px; }
+  .op-body .go a:hover { background: #2f2a23; }
 
   .paste { position: relative; margin: .2rem 0 .9rem; padding: 14px 16px; background: #fff; border: 1px solid #d6cfc2; border-left: 4px solid var(--gold); border-radius: 4px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.5; color: #333; }
   .copy { margin: 0 0 1rem; padding: 9px 16px; background: var(--dark); color: var(--cream); border: 0; border-left: 4px solid var(--gold); border-radius: 4px; font-family: Georgia, serif; font-size: 16px; cursor: pointer; }
@@ -91,7 +94,12 @@
           <div class="step-n">1</div>
           <div>
             <h2>Copy your link</h2>
-            <p>In your Wingguy portal, open <b>Setup and help</b> and find the box called <b>Connect Wingguy to your Claude</b>. Click <b>Copy link</b>.</p>
+            <p>Your link lives in your Wingguy portal. The quickest way there:</p>
+            <p class="go"><a href="https://portal.knowaguy.com.au/setup#connect-claude" target="_blank" rel="noopener">Open my Connect box &rarr;</a></p>
+            <p class="note">Not opened your portal on this computer yet? Click the login link in my welcome email first, then come back to this button.</p>
+            <p>Or find it yourself: in your portal, click <b>Setup and help</b> at the top, then scroll down to the box called <b>Connect Wingguy to your Claude</b>.</p>
+            <img class="shot" src="/assets/connect-0-setup-and-help.png" alt="The top of the Wingguy portal - Today, Your CRM, and Setup and help, with Setup and help outlined in red.">
+            <p>Then click <b>Copy link</b>.</p>
             <img class="shot" src="/assets/connect-1-copy-link.png" alt="The Connect Wingguy to your Claude box in the portal: a long link starting https://pb-webhook-server.onrender.com/mcp2/, and a green Copy link button outlined in red.">
             <p class="note">That link opens your account and nobody else's - keep it to yourself.</p>
           </div>
