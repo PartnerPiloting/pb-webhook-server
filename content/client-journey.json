@@ -108,11 +108,28 @@
     {
       "key": "linkedin",
       "name": "Wingguy inside LinkedIn",
-      "line": "The extension, and your first real messages.",
+      "line": "Type /wg in any LinkedIn conversation, and Wingguy is there.",
       "when": "Session two",
-      "intro": "This is the session where it becomes real. The extension puts Wingguy beside your LinkedIn messages, your Reconnect list switches on, and you send your first messages to people who already know you.",
-      "happens": "We install the Wingguy extension in your browser and prove it works. Then the Reconnect setup: your description, the 30 samples, your two yeses.",
-      "yourPart": "Open a thread, type /wg, read what it drafts, change what you like, and send. We do the first few together.",
+      "intro": "This is the session where it becomes real. A small add-on for your browser - the Wingguy extension - puts Wingguy inside LinkedIn itself. Open any conversation, type /wg in the message box, and a Wingguy window opens beside it. It has already read their profile, what they post and your whole conversation with them, and a message is drafted - written the way you write.",
+      "picture": { "src": "/assets/journey-wg-draft-example.png", "alt": "A made-up new connection, Rachel Tomlinson, Fractional CFO. On the left, what everyone sends: a generic thanks for connecting. On the right, what Wingguy drafted: a note picking up her twelve years in corporate lending and asking what made her switch." },
+      "more": [
+        "It works on anyone: a brand-new connection (the thank-you), someone who has just replied, someone you haven't spoken to in years."
+      ],
+      "panel": {
+        "heading": "Then just talk to it, in the Wingguy window",
+        "items": [
+          { "say": "Make it warmer", "what": "rewrites the draft." },
+          { "say": "Suggest some times", "what": "checks your calendar and offers times." },
+          { "say": "Book the Tuesday one", "what": "books it, once you've confirmed the exact time." },
+          { "say": "Have I already met her?", "what": "checks your calendar for past meetings with her." },
+          { "say": "Grab her contact details", "what": "reads her LinkedIn contact info and files anything missing on her record." }
+        ]
+      },
+      "moreAfter": [
+        "And while you work, it quietly saves each conversation onto the person's record, so your follow-up list always knows what was said. It never sends anything - you always press send yourself."
+      ],
+      "happens": "We install the extension together from your portal - about two minutes - and prove it works. Then we switch on your Reconnect list in your Claude: you describe who you want to hear from, Wingguy shows you a sample, and you say yes twice.",
+      "yourPart": "Open a conversation, type /wg, read the draft, change anything you like, click Insert, then press send. We do the first few together. When you change a line, Wingguy notices and learns from it.",
       "walkAway": "Your first reconnect messages sent, and a list waiting for you tomorrow morning."
     },
     {

@@ -188,6 +188,17 @@ ${link}
   }).join('\n');
 }
 
+// Things to type in the /wg window inside LinkedIn (stop 4, 1 Dec 2026). Not Claude phrases, so they
+// are not in content/client-phrases.json - the words come from the /wg Learning topic.
+function renderPanel(stop) {
+  if (!stop.panel || !Array.isArray(stop.panel.items) || !stop.panel.items.length) return '';
+  const items = stop.panel.items.map((e) => `<li><b>"${esc(e.say)}"</b> - ${esc(e.what)}</li>`).join('\n');
+  return `  <p class="says-h">${esc(stop.panel.heading || 'In the Wingguy window')}</p>
+  <ul class="says">
+${items}
+  </ul>`;
+}
+
 function renderStop(stop, n, why) {
   const how = stop.sections ? null : HOW_TO[stop.key];
   const parts = [
@@ -204,6 +215,9 @@ function renderStop(stop, n, why) {
 ${renderPicture(stop)}
 ${renderBoxes(stop)}
 ${stop.why ? `  <p class="why-line" id="why-${esc(stop.key)}-first"><b>Why ${esc(stop.name)} comes first:</b> ${esc(stop.why)}</p>` : ''}
+${(stop.more || []).map((p) => `  <p>${esc(p)}</p>`).join('\n')}
+${renderPanel(stop)}
+${(stop.moreAfter || []).map((p) => `  <p>${esc(p)}</p>`).join('\n')}
 ${renderExamples(stop)}
 ${renderSections(stop)}
   <div class="parts">

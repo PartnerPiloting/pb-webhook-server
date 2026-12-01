@@ -25,6 +25,8 @@ journey.stops.forEach((s, i) => {
       if (s[f]) assert.ok(html.includes(esc(s[f])), `missing ${f}`);
     }
     for (const st of ((s.happensSteps || {}).steps || [])) assert.ok(html.includes(esc(st.text)), `missing step: ${st.text}`);
+    for (const p of [...(s.more || []), ...(s.moreAfter || [])]) assert.ok(html.includes(esc(p)), `missing paragraph in ${s.key}`);
+    for (const it of ((s.panel || {}).items || [])) assert.ok(html.includes(esc(it.say)), `missing window phrase: ${it.say}`);
     for (const it of ((s.happensSteps || {}).items || [])) assert.ok(html.includes(esc(it.what)), `missing item: ${it.name}`);
   });
 });
