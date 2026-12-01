@@ -538,6 +538,9 @@ async function createBookingEvent(coach, { startISO, durationMins, leadEmail, le
     reminders,
   });
   if (!result.ok) return { ok: false, error: result.error };
+  // Remembered so the bounce watch can tell a bounce from Google redirecting this invite to the
+  // guest's old account address apart from a bad address (Ciaran Finnegan, 1 Dec 2026).
+  require('./inviteLog').recordInvite(coach.clientId, { eventId: result.eventId, guestEmail: leadEmail, guestName: leadName, kind: 'booked' });
   return { ok: true, eventId: result.eventId, title: finalTitle, start: start.toISOString(), durationMins: len };
 }
 
@@ -1048,6 +1051,9 @@ async function rescheduleMeetingGuarded(coach, { leadEmails, leadName, date, eve
   }
   const r = await update(coachForHolds(coach), ev.id, { startISO: newStart, endISO: newEnd, calendarId: ev.calendarId, notifyParticipants: true });
   if (!r.ok) return { ok: false, ...base, error: `calendar update failed: ${r.error}` };
+  for (const e of (leadEmails || []).filter(Boolean)) {
+    require('./inviteLog').recordInvite(coach.clientId, { eventId: ev.id, guestEmail: e, guestName: leadName, kind: 'moved' });
+  }
   if (leadName) {
     Promise.resolve(clearHolds(coach, { leadName })).catch((e) => console.warn(`[wingguyCalendar] hold cleanup failed: ${e.message}`));
   }

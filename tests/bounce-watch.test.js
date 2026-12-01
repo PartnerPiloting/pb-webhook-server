@@ -150,6 +150,36 @@ function fakeWorld() {
     assert.strictEqual(w2.sent.filter((s) => s.to === null).length, 0, 'Guy is not copied');
   });
 
+  console.log('an invite Google redirected to an old address (Ciaran Finnegan, 1 Dec 2026):');
+  const CIARAN_INVITE = { event_id: 'ejh1', guest_email: 'ciaran@riskscope-consulting.com', guest_name: 'Ciaran Finnegan', kind: 'booked' };
+  check('8. same name before the @, different address -> redirected; the address itself on the invite -> not', () => {
+    assert.strictEqual(bw.redirectedInvite('ciaran@counterthreat.co', [CIARAN_INVITE]), CIARAN_INVITE);
+    assert.strictEqual(bw.redirectedInvite('ciaran.finnegan@oldco.com', [CIARAN_INVITE]), CIARAN_INVITE, 'carries the first name');
+    assert.strictEqual(bw.redirectedInvite('ciaran@riskscope-consulting.com', [CIARAN_INVITE]), null, 'the invite went to the bounced address itself - a plain bad address');
+    assert.strictEqual(bw.redirectedInvite('bob.jones@acme.com', [CIARAN_INVITE]), null, 'someone else entirely - an unrelated bounce is not blamed on Google');
+    assert.strictEqual(bw.redirectedInvite('ciaran@counterthreat.co', []), null, 'no invite sent - nothing to blame');
+  });
+  await acheck('9. the sweep says "Google bounced a copy", names the good address, and never says "check the address"', async () => {
+    const w3 = fakeWorld();
+    const CIARAN_DSN = `<p>Address not found</p><p>Your message wasn't delivered to <b>ciaran@counterthreat.co</b> because the domain counterthreat.co couldn't be found.</p>Final-Recipient: rfc822; ciaran@counterthreat.co`;
+    w3.mailProvider.listRecent = async (c) => (c.clientId === 'broken' ? { ok: false, error: 'x' } : { ok: true, messages: [
+      { id: 'c1', fromEmail: 'mailer-daemon@googlemail.com', subject: 'Delivery Status Notification (Failure)', date: '2026-12-01T03:53:16Z' },
+    ] });
+    w3.mailProvider.getMessage = async () => ({ ok: true, message: { body: CIARAN_DSN } });
+    w3.inbound.findLeadByEmail = async () => null;
+    const asked = [];
+    const inviteLog = { invitesBetween: async (clientId, from, to) => { asked.push({ clientId, from, to }); return clientId === 'guy' ? [CIARAN_INVITE] : []; } };
+    const r = await bw.sweepBounces({ pool: w3.pool, clientService: w3.clientService, mailProvider: w3.mailProvider, inbound: w3.inbound, sendEmail: w3.sendEmail, inviteLog, now: () => Date.parse('2026-12-01T04:00:00Z') });
+    assert.strictEqual(r.alerted, 1);
+    const mail = w3.sent[0];
+    assert.ok(/Ciaran Finnegan/.test(mail.subject) && /Google bounced a copy/.test(mail.subject), `subject: ${mail.subject}`);
+    assert.ok(/ciaran@riskscope-consulting\.com/.test(mail.html), 'names the address the invite went to');
+    assert.ok(/Nothing to fix in your Portal/.test(mail.html));
+    assert.ok(!/word stuck to the front|Check the address/i.test(mail.html), 'no wrong "check the address" advice');
+    assert.ok(!/[–—]/.test(mail.html), 'no em or en dash');
+    assert.ok(asked[0].from < Date.parse('2026-12-01T03:53:16Z') && asked[0].to > Date.parse('2026-12-01T03:53:16Z'), 'looks around the bounce time, not now');
+  });
+
   console.log(failures ? `\n${failures} FAILED` : '\nall passed');
   process.exit(failures ? 1 : 0);
 })();

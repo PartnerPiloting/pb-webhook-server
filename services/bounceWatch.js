@@ -163,9 +163,59 @@ function alertHtml({ coachFirst, address, leadName, leadEmail, subject, when }) 
   ].join('');
 }
 
+/**
+ * Did Google send this invite somewhere else? (Ciaran Finnegan, 1 Dec 2026.) An invite to a guest
+ * whose email runs on Google can bounce from an address that was never on it: Google delivers the
+ * notice to the guest's Google account's MAIN address, and when that is an old dead domain it
+ * bounces. So: an invite went out shortly before the bounce, to a DIFFERENT address, and the bounced
+ * address plainly belongs to the same person (same part before the @, or it carries their first
+ * name). Returns that invite row, or null. The name test keeps an unrelated typo sent a few minutes
+ * after a booking from being blamed on Google.
+ */
+function redirectedInvite(address, invites) {
+  const addr = String(address || '').toLowerCase();
+  const at = addr.indexOf('@');
+  if (at < 1) return null;
+  const local = addr.slice(0, at);
+  const letters = (x) => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
+  const list = Array.isArray(invites) ? invites : [];
+  if (list.some((i) => String(i.guest_email || '').toLowerCase() === addr)) return null; // the invite went to this address itself
+  for (const inv of list) {
+    const guest = String(inv.guest_email || '').toLowerCase();
+    const gAt = guest.indexOf('@');
+    if (gAt < 1) continue;
+    const gLocal = guest.slice(0, gAt);
+    const first = letters(String(inv.guest_name || '').trim().split(/\s+/)[0]);
+    const last = letters(String(inv.guest_name || '').trim().split(/\s+/).slice(-1)[0]);
+    const sameLocal = gLocal === local;
+    const carriesName = (first.length >= 3 && letters(local).includes(first)) || (last.length >= 4 && letters(local).includes(last));
+    if (sameLocal || carriesName) return inv;
+  }
+  return null;
+}
+
+function redirectAlertHtml({ coachFirst, address, guestEmail, guestName, subject, when }) {
+  const who = guestName || guestEmail;
+  const first = String(guestName || '').trim().split(/\s+/)[0] || 'them';
+  const deadDomain = address.split('@')[1] || '';
+  const goodDomain = String(guestEmail || '').split('@')[1] || '';
+  return [
+    `<p>Hi ${coachFirst || 'there'},</p>`,
+    `<p>Your calendar invite to <strong>${who}</strong> went to <strong>${guestEmail}</strong> - the address on their record. That part is fine.</p>`,
+    `<p>Straight after, a copy bounced from <strong>${address}</strong>${subject ? ` ("${subject}"${when ? `, ${when}` : ''})` : ''} - an address that was never on the invite. This happens when someone's email runs on Google and their Google account still has an old address as its main one: Google sends the invite notice to the old address, and it bounces.</p>`,
+    '<p>What to do:</p>',
+    '<ol>',
+    '<li>Nothing to fix in your Portal - the address on the record is right.</li>',
+    `<li>Let ${first} know in a line - invites sent to their ${goodDomain} address are being redirected to ${deadDomain} and bouncing. Other people's invites will be going the same way.</li>`,
+    `<li>To be sure this one reaches ${first}, add a second address of theirs (a gmail, say) to the invite.</li>`,
+    '</ol>',
+    '<p>- Wingguy</p>',
+  ].join('');
+}
+
 // ── The sweep ─────────────────────────────────────────────────────────────────────────────────────
 
-async function sweepTenant(coach, { since, mailProvider, inbound, pool, send, now }) {
+async function sweepTenant(coach, { since, mailProvider, inbound, pool, send, now, inviteLog }) {
   const after = Math.floor(since / 1000);
   const listed = await mailProvider.listRecent(coach, { after, max: MAX_PER_TENANT });
   if (!listed.ok) { log.warn(`${coach.clientId}: mailbox list failed - ${listed.error}`); return { bounces: 0, alerted: 0 }; }
@@ -196,14 +246,34 @@ async function sweepTenant(coach, { since, mailProvider, inbound, pool, send, no
         );
         if (recent.rowCount) { log.info(`${coach.clientId}: bounce to ${address} already reported in the last day - noted, not re-sent`); continue; }
 
+        const when = m.date ? new Date(m.date).toLocaleString('en-AU', { timeZone: coach.timezone || 'Australia/Brisbane', dateStyle: 'medium', timeStyle: 'short' }) : '';
+        const to = String(coach.clientEmailAddress || '').trim() || null;
+        const coachFirst = String(coach.clientName || '').split(' ')[0];
+
+        // An invite sent a few minutes before to the same person at ANOTHER address = Google
+        // redirected it to their old account address (Ciaran Finnegan, 1 Dec 2026). Say so - the
+        // record is right, and "check the address" would send the coach the wrong way.
+        const bouncedAt = Number.isFinite(Date.parse(m.date)) ? Date.parse(m.date) : now;
+        const invites = inviteLog ? await inviteLog.invitesBetween(coach.clientId, bouncedAt - 20 * 60 * 1000, bouncedAt + 2 * 60 * 1000) : [];
+        const redirected = redirectedInvite(address, invites);
+        if (redirected) {
+          const guestName = String(redirected.guest_name || '').trim();
+          const rSubject = `Wingguy: your invite to ${guestName || redirected.guest_email} went out - Google bounced a copy to their old address`;
+          const rHtml = redirectAlertHtml({ coachFirst, address, guestEmail: redirected.guest_email, guestName, subject: m.subject, when });
+          await send(rSubject, rHtml, to, { text: bodyToText(rHtml) });
+          await pool.query(`UPDATE wingguy_bounce_alerts SET lead_name = $4 WHERE coach_client_id = $1 AND message_id = $2 AND address = $3`,
+            [coach.clientId, String(m.id), address, guestName || null]);
+          alerted++;
+          log.info(`${coach.clientId}: bounce to ${address} is Google redirecting the invite to ${redirected.guest_email} - reported to ${to || 'admin'}`);
+          continue;
+        }
+
         const { lead } = await matchLead(inbound, coach, address);
         const leadName = lead ? `${lead.firstName || ''} ${lead.lastName || ''}`.trim() : '';
         const leadEmail = lead ? String(lead.email || '').trim() : '';
-        const when = m.date ? new Date(m.date).toLocaleString('en-AU', { timeZone: coach.timezone || 'Australia/Brisbane', dateStyle: 'medium', timeStyle: 'short' }) : '';
         const subject = `Wingguy: your email to ${address} bounced${leadName ? ` (${leadName})` : ''} - check the address`;
-        const html = alertHtml({ coachFirst: String(coach.clientName || '').split(' ')[0], address, leadName, leadEmail, subject: m.subject, when });
+        const html = alertHtml({ coachFirst, address, leadName, leadEmail, subject: m.subject, when });
         const textBody = bodyToText(html);
-        const to = String(coach.clientEmailAddress || '').trim() || null;
         await send(subject, html, to, { text: textBody });
         // No copy to Guy (9 Nov 2026): the client gets the alert and it is theirs to fix - his copy of
         // David Gould's bounce was inbox noise. A client with no address on file still reaches Guy,
@@ -229,6 +299,7 @@ async function sweepBounces(deps = {}) {
   const mailProvider = deps.mailProvider || require('./mailProvider');
   const inbound = deps.inbound || require('./inboundEmailService');
   const send = deps.sendEmail || sendAlertEmail;
+  const inviteLog = deps.inviteLog || require('./inviteLog');
 
   const c = await pool.connect();
   try { await ensureTable(c); } finally { c.release(); }
@@ -238,7 +309,7 @@ async function sweepBounces(deps = {}) {
   let bounces = 0; let alerted = 0; let failed = 0;
   for (const coach of clients) {
     try {
-      const r = await sweepTenant(coach, { since, mailProvider, inbound, pool, send, now });
+      const r = await sweepTenant(coach, { since, mailProvider, inbound, pool, send, now, inviteLog });
       bounces += r.bounces; alerted += r.alerted;
     } catch (e) {
       failed++;
@@ -264,4 +335,4 @@ function getBounceWatchStatus() {
   return { running: !!intervalHandle, intervalMs: SWEEP_INTERVAL_MS, lastPass };
 }
 
-module.exports = { startBounceWatch, sweepBounces, getBounceWatchStatus, isBounceMessage, bodyToText, extractBouncedAddresses, alertHtml, matchLead };
+module.exports = { startBounceWatch, sweepBounces, getBounceWatchStatus, isBounceMessage, bodyToText, extractBouncedAddresses, alertHtml, matchLead, redirectedInvite, redirectAlertHtml };
