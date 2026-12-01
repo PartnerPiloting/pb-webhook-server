@@ -43,6 +43,24 @@ check('every "you\'ll find yourself saying" sentence is a registered client phra
     assert.ok(html.includes(esc(e.say)), `not on the page: "${e.say}"`);
   }));
 });
+check('every stop picture is a real file on the site, and every box is listed', () => {
+  const fs = require('fs'); const path = require('path');
+  journey.stops.forEach((s) => {
+    if (s.picture) {
+      assert.ok(fs.existsSync(path.join(__dirname, '..', 'content', 'site', s.picture.src)), `missing ${s.picture.src}`);
+      assert.ok(html.includes(`src="${s.picture.src}"`), `${s.key} picture not on the page`);
+    }
+    (s.boxes || []).forEach((b) => assert.ok(html.includes(esc(b.name)), `${s.key} box "${b.name}" not on the page`));
+  });
+});
+check('a phrase a stop tells the client to say is a registered client phrase', () => {
+  const registered = JSON.stringify(require('../content/client-phrases.json')).toLowerCase();
+  journey.stops.forEach((s) => {
+    for (const m of JSON.stringify(s).matchAll(/say \\"([^\\]+)\\"/gi)) {
+      assert.ok(registered.includes(`"phrase":"${m[1].toLowerCase()}"`), `${s.key}: "${m[1]}" is not in content/client-phrases.json`);
+    }
+  });
+});
 check('no em or en dash', () => assert.ok(!/[–—]/.test(html)));
 check('meta title', () => assert.ok(pageMeta().title.startsWith(journey.title)));
 

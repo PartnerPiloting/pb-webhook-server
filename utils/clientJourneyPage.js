@@ -73,6 +73,10 @@ const STYLE = `<style>
   .why { margin: 1.2rem 0 1.4rem; padding: 14px 18px 4px; border: 1px solid var(--rule); border-left: 3px solid var(--gold); border-radius: 3px; background: var(--cream); }
   .op-body .why p { font-size: 16px; line-height: 1.6; margin: 0 0 .7rem; color: var(--ink-mid); }
   .why-h { font-size: 17px; color: var(--ink-deep); }
+  .shot { display: block; max-width: 100%; height: auto; margin: .2rem 0 1rem; border: 1px solid #d6cfc2; border-radius: 6px; background: #fff; }
+  .boxes { margin: 0 0 1.1rem; padding-left: 1.2rem; }
+  .boxes li { font-size: 16px; line-height: 1.55; margin: 0 0 .45rem; }
+  .op-body .why-line { padding: 12px 16px; background: var(--cream); border-left: 3px solid var(--gold); border-radius: 0; font-size: 16px; line-height: 1.6; }
   .says { list-style: none; margin: 0 0 1.2rem; padding: 0; }
   .says li { font-size: 16px; line-height: 1.55; margin: 0 0 .55rem; padding-left: 14px; border-left: 3px solid var(--gold); }
   .says-h { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 .5rem; }
@@ -115,6 +119,22 @@ ${items}
   </ul>`;
 }
 
+// A picture of the screen the stop is about (Reconnect's Today screen, 1 Dec 2026) - always a
+// screen with every box folded or made-up names: a real person's name never goes on a public page.
+function renderPicture(stop) {
+  if (!stop.picture || !stop.picture.src) return '';
+  return `  <img class="shot" src="${esc(stop.picture.src)}" alt="${esc(stop.picture.alt || '')}">`;
+}
+
+// The boxes on that screen, one line each - names word for word as the portal shows them.
+function renderBoxes(stop) {
+  if (!Array.isArray(stop.boxes) || !stop.boxes.length) return '';
+  const items = stop.boxes.map((b) => `<li><b>${esc(b.name)}</b> - ${esc(b.what)}</li>`).join('\n');
+  return `  <ul class="boxes">
+${items}
+  </ul>`;
+}
+
 function renderStop(stop, n, why) {
   const how = HOW_TO[stop.key];
   const parts = [
@@ -128,11 +148,14 @@ function renderStop(stop, n, why) {
   <h2>${esc(stop.name)}</h2>
   <p class="stop-line">${esc(stop.line)}</p>
   <p>${esc(stop.intro)}</p>
+${renderPicture(stop)}
+${renderBoxes(stop)}
+${stop.why ? `  <p class="why-line" id="why-${esc(stop.key)}-first"><b>Why ${esc(stop.name)} comes first:</b> ${esc(stop.why)}</p>` : ''}
 ${renderExamples(stop)}
   <div class="parts">
 ${parts}
   </div>
-${stop.key === 'reconnect' ? renderWhy(why) : ''}
+${stop.key === 'reconnect' && !stop.why ? renderWhy(why) : ''}
 ${how ? `  <p class="howto"><a href="${how.href}"><span class="howto-l">${esc(how.label)} &rarr;</span><span class="howto-s">${esc(how.sub)}</span></a></p>` : ''}
   <p class="top"><a href="#map">Back to the map</a></p>
 </section>`;

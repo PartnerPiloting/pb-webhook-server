@@ -40,12 +40,20 @@
     {
       "key": "reconnect",
       "name": "Reconnect",
-      "line": "Wake up the people you already know on LinkedIn.",
+      "line": "Start with the people who already know you.",
       "when": "Starts session one",
-      "intro": "Over the years you have had hundreds of conversations on LinkedIn that simply stopped. Someone said \"happy to chat\", or sent a booking link, or asked you to try them after their trip - and life moved on. Reconnect finds those people and hands them to you, twenty at a time.",
-      "happens": "Wingguy reads your old conversations, works out how each one ended, and scores it from 1 to 5 for how worth picking up it is.",
-      "yourPart": "Click one link in session one. In session two, describe who you want to hear from and say yes twice.",
-      "walkAway": "A list of twenty people each morning, each with the reason they are there and something to mention."
+      "intro": "Once you're up and running, most of your time in Wingguy is spent on one screen: Today. Each morning it lines up the people worth your attention, in four boxes - and the last of them is Reconnect.",
+      "picture": { "src": "/assets/journey-today-reconnect.png", "alt": "The Today screen in the Wingguy portal: four boxes - New connections to welcome, Waiting on you, Worth picking up again, and Reconnect, which is outlined in red." },
+      "boxes": [
+        { "name": "New connections to welcome", "what": "people who've just accepted you, best fit first, ready for a proper thank-you." },
+        { "name": "Waiting on you", "what": "they wrote last, it's your turn." },
+        { "name": "Worth picking up again", "what": "good conversations that went quiet." },
+        { "name": "Reconnect", "what": "people you haven't talked to in a long while, a few each day." }
+      ],
+      "why": "You already have hundreds of LinkedIn connections, and many of them are conversations that simply stopped. Someone said \"happy to chat\", or sent a booking link, or asked you to try them after their trip - and life moved on. Those people already know you, so a message from you is welcome, not cold. There's nothing to build first, and you're in real conversations within days.",
+      "happens": "You connect your LinkedIn with one click, on our first call. Wingguy then reads back through your old conversations - it takes a day or so - and works out how each one ended and how worth picking up it is.",
+      "yourPart": "In session two, open your Claude and say \"set up my reconnect list\". It asks who you most want to hear from, shows you a sample of people it would pick, and you say yes twice.",
+      "walkAway": "A few people each morning in the Reconnect box on Today, each with the reason they're there and something to mention. Open one on LinkedIn, type /wg, and the message is drafted for you."
     },
     {
       "key": "voice",
