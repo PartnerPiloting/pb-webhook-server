@@ -107,7 +107,8 @@
         { "say": "remind me about Sarah", "does": "your whole history with anyone in one go - calls, emails, LinkedIn, what you agreed last time.", "tools": ["wingguy_dossier"] },
         { "say": "refresh my follow-ups", "does": "rebuild the list right now if a lot has changed.", "tools": ["wingguy_prepare_brief", "wingguy_followup_sweep"] },
         { "say": "show me my backlog", "does": "the people who went quiet months ago, sorted into worth reopening and let go, with the reopening notes written.", "tools": ["wingguy_backlog"] },
-        { "say": "set up my reconnect list", "does": "the people you already know on LinkedIn are worth the most. Wingguy finds the old conversations worth picking up and brings you a few each day.", "tools": ["wingguy_reconnect_setup"] }
+        { "say": "set up my reconnect list", "does": "the people you already know on LinkedIn are worth the most. Wingguy finds the old conversations worth picking up and brings you a few each day.", "tools": ["wingguy_reconnect_setup"] },
+        { "say": "show me my reconnect messages", "does": "the three ways /wg writes to people you already know - after a gap, a first message to an old connection, and after a warm reply that went quiet. Say what you would like different and your version replaces the standard one.", "tools": ["wingguy_rules_list"], "added": "2026-11-29" }
       ]
     },
     {
