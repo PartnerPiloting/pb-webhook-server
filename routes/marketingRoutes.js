@@ -191,10 +191,10 @@ const PAGES = {
   // Guy on the call. No screenshots, same reason as the key page: claude.ai moves its buttons.
   connect: {
     file: 'connect-wingguy.html',
-    title: 'Connecting Wingguy to your Claude - I Know A Guy',
+    title: 'Connect Wingguy to Claude - I Know A Guy',
     description:
-      'One link, added once in your Claude settings, and Wingguy is there in every chat. '
-      + 'Five steps, about five minutes.',
+      'One link, pasted once into Claude, and Wingguy is in every chat. '
+      + 'Three steps with pictures, about five minutes.',
   },
   // The client's link library (17 Oct 2026): where links are set up (the setup page for the
   // plain ones, Claude for any with a "when"), copy-ready examples of what to type, and why a
