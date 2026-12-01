@@ -302,9 +302,9 @@ yourself - don't forward it or put it in a shared doc."
 
 **The client does:**
 
-1. Opens **claude.ai** → **Settings** → **Connectors**
+1. Opens **claude.ai** → **Plugins** (left-hand menu) → **Add** - Claude renamed Connectors to Plugins by Dec 2026
 2. Clicks **Add custom connector**
-3. Names it **Wingguy**, pastes the link, clicks **Add**
+3. Names it **Wingguy**, pastes the link, clicks **Continue**, then **Add**
 4. Clicks **Wingguy** in the connector list → under **Tool permissions**, changes the dropdown next
    to "Other tools" from **Custom** to **Always allow** (added 3 Nov 2026 - clicking "Always allow"
    in a chat covers only that one tool, so every other tool keeps asking; Guy: "bugs the life out

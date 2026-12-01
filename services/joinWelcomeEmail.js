@@ -49,11 +49,12 @@ function sessionWhen(meeting, tz) {
  * Build the welcome email.
  * @param {object} o
  *   firstName, portalUrl (with token), setupUrl (portal /my-wingguy/setup with token),
+ *   connectUrl (portal /setup?token=...#connect-claude - the box with their own link and Copy button),
  *   meeting  - the first session if already booked ({start, end} ISO) or null,
  *   timezone - the coach's (the session is shown in it), journey - content/client-journey.json
  * @returns {{subject: string, html: string}}
  */
-function buildWelcomeEmail({ firstName, portalUrl, setupUrl, meeting, timezone = 'Australia/Brisbane', journey }) {
+function buildWelcomeEmail({ firstName, portalUrl, setupUrl, connectUrl, meeting, timezone = 'Australia/Brisbane', journey }) {
   const j = journey || require('../content/client-journey.json');
   const first = firstName || 'there';
   const when = sessionWhen(meeting, timezone);
@@ -71,7 +72,7 @@ function buildWelcomeEmail({ firstName, portalUrl, setupUrl, meeting, timezone =
     `<p style="${P}"><b>Why that order</b><br>We start with the people who already know you. Over the years you've had hundreds of LinkedIn conversations that simply stopped - they said yes once, so a reply from them is far more likely than from a stranger. And there's nothing to set up first - one click in our first session, and they're waiting for you by the second.<br>Linked Helper comes last on purpose. It's the fiddliest piece, and by then you'll know exactly who you're after and how you want to talk to them - so the people it brings in land on a system you already use every day.</p>`,
     `<p style="${P}"><b>If you'd like a head start</b><br>There's a lot here, and none of it is homework - we'll do it all together. But if you're comfortable with this kind of thing and want to get ahead, these three can be done on your own:</p>`,
     `<ul style="${LIST}">`,
-    `<li style="margin:0 0 6px;">${link(`${SITE}/connect-wingguy`, 'Connect Wingguy to your Claude')} - about five minutes.<br>If you only do one, make it this one - it's stop 1, and everything else hangs off it.</li>`,
+    `<li style="margin:0 0 6px;">${link(connectUrl || `${SITE}/connect-wingguy`, 'Connect Wingguy to Claude')} - about five minutes. This opens your own link, ready to copy, with <a href="${SITE}/connect-wingguy" style="${A}">the steps, with pictures</a>.<br>If you only do one, make it this one - it's stop 1, and everything else hangs off it.</li>`,
     `<li style="margin:0 0 6px;">${link(`${SITE}/your-claude-key`, 'Set up your Claude key')} - about fifteen minutes, most of it on Anthropic's website.</li>`,
     `<li style="margin:0 0 6px;">${link(setupUrl, 'Tell Wingguy about you')} - about ten minutes. How you write, and what you do.</li>`,
     '</ul>',

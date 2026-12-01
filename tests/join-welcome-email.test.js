@@ -7,7 +7,7 @@ const { buildWelcomeEmail, sessionWhen } = require('../services/joinWelcomeEmail
 let failures = 0;
 const check = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { failures++; console.log('FAIL', name, '-', e.message); } };
 
-const base = { firstName: 'Pat', portalUrl: 'https://portal.knowaguy.com.au/?token=abc', setupUrl: 'https://portal.knowaguy.com.au/my-wingguy/setup?token=abc' };
+const base = { firstName: 'Pat', portalUrl: 'https://portal.knowaguy.com.au/?token=abc', setupUrl: 'https://portal.knowaguy.com.au/my-wingguy/setup?token=abc', connectUrl: 'https://portal.knowaguy.com.au/setup?token=abc#connect-claude' };
 const booked = buildWelcomeEmail({ ...base, meeting: { start: '2026-12-02T00:00:00Z', end: '2026-12-02T01:00:00Z' } });
 const open = buildWelcomeEmail({ ...base, meeting: null });
 
@@ -25,7 +25,7 @@ check('booked: names the session, never asks for times', () => {
 });
 check('not booked: asks for times', () => assert.ok(/reply with a couple of times/i.test(open.html)));
 check('login, setup and head-start links present', () => {
-  for (const u of [base.portalUrl, base.setupUrl, 'knowaguy.com.au/connect-wingguy', 'knowaguy.com.au/your-claude-key', 'knowaguy.com.au/what-wingguy-can-do']) {
+  for (const u of [base.portalUrl, base.setupUrl, base.connectUrl, 'knowaguy.com.au/connect-wingguy', 'knowaguy.com.au/your-claude-key', 'knowaguy.com.au/what-wingguy-can-do']) {
     assert.ok(booked.html.includes(u.replace(/&/g, '&amp;')), u);
   }
 });

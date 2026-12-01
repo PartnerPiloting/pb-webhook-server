@@ -34,7 +34,7 @@ in the Master Clients Base → "Portal Token" field).
 > allow several. If you already have another custom connector on free, you'd remove it to add this.
 >
 > **Add the connector:**
-> 1. Open **claude.ai** → **Settings** → **Connectors**.
+> 1. Open **claude.ai** → **Plugins** (left-hand menu) → **Add**.
 > 2. Click **Add custom connector**.
 > 3. Name it **Wingguy**, and paste this as the URL:
 >    `https://pb-webhook-server.onrender.com/mcp2/<YOUR-URL-HERE>`

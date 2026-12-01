@@ -47,6 +47,16 @@ export default function ConnectorSection({ authHeaders }) {
     return () => { cancelled = true; };
   }, [authHeaders]);
 
+  // The welcome email links straight here (…/setup?token=…#connect-claude, 1 Dec 2026). The box
+  // only renders once its link has loaded, so the browser's own jump to the hash has already
+  // missed it - scroll once it is on the page.
+  useEffect(() => {
+    if (st.status !== 'ready') return;
+    try {
+      if (window.location.hash === '#connect-claude') document.getElementById('connect-claude')?.scrollIntoView({ block: 'start' });
+    } catch (e) { /* cosmetic only */ }
+  }, [st.status]);
+
   if (st.status !== 'ready') return null;
 
   const copy = async () => {
@@ -79,7 +89,7 @@ export default function ConnectorSection({ authHeaders }) {
           We normally do this together on your first call. Doing it on your own?{' '}
           <a className="text-emerald-800 font-semibold underline underline-offset-2 hover:text-emerald-900"
             href="https://knowaguy.com.au/connect-wingguy" target="_blank" rel="noopener noreferrer">
-            Here&apos;s how, step by step
+            Here&apos;s how, step by step, with pictures
           </a>.
         </p>
       </div>
@@ -110,8 +120,8 @@ export default function ConnectorSection({ authHeaders }) {
       </div>
 
       <ol className="list-decimal pl-5 text-[15px] text-slate-700 flex flex-col gap-1 max-w-2xl">
-        <li>In <strong>claude.ai</strong>, open <strong>Settings</strong> → <strong>Connectors</strong>.</li>
-        <li>Click <strong>Add custom connector</strong>, name it <strong>Wingguy</strong>, paste the link and click <strong>Add</strong>.</li>
+        <li>In <strong>claude.ai</strong>, click <strong>Plugins</strong> in the left-hand menu, then <strong>Add</strong> → <strong>Add custom connector</strong>.</li>
+        <li>Name it <strong>Wingguy</strong>, paste the link, click <strong>Continue</strong>, then <strong>Add</strong>.</li>
         <li>Start a new chat and type <strong>&quot;what can I do with Wingguy?&quot;</strong></li>
       </ol>
     </section>

@@ -20,8 +20,18 @@
     "bad_first_line": "Recalled memory"
   },
   "where": {
-    "preferences": ["docs/wingguy-onboarding-checklist.md", "docs/wingguy-connector-install.md"],
-    "preferences_short": ["docs/wingguy-onboarding-checklist.md", "docs/wingguy-connector-install.md"],
-    "memory_pointer": ["docs/wingguy-onboarding-checklist.md", "docs/wingguy-connector-install.md"]
+    "preferences": [
+      "docs/wingguy-onboarding-checklist.md",
+      "docs/wingguy-connector-install.md",
+      "content/site/connect-wingguy.html"
+    ],
+    "preferences_short": [
+      "docs/wingguy-onboarding-checklist.md",
+      "docs/wingguy-connector-install.md"
+    ],
+    "memory_pointer": [
+      "docs/wingguy-onboarding-checklist.md",
+      "docs/wingguy-connector-install.md"
+    ]
   }
 }

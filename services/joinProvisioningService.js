@@ -512,6 +512,7 @@ async function stepDraftWelcome(job) {
     firstName: p.firstName,
     portalUrl: job.portal_url,
     setupUrl: `${PORTAL_BASE_URL}/my-wingguy/setup?token=${token}`,
+    connectUrl: `${PORTAL_BASE_URL}/setup?token=${token}#connect-claude`,
     meeting,
     timezone: coach.timezone || 'Australia/Brisbane',
   });
