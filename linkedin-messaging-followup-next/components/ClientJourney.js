@@ -29,6 +29,11 @@ const GO = {
 // cards filled the first screen and pushed the hub's doors below the fold, and after the first
 // few visits a client only needs two things from the map - how far along, and what is next.
 // A client who unfolds it keeps it unfolded on that browser; folding it again is one click.
+// The same eight stops, told in full with pictures, on the public page built from the same file
+// (knowaguy.com.au/your-first-weeks, utils/clientJourneyPage.js). Each stop's panel links to its own
+// section (#<key>), so the pictures and steps live in one place (Guy, 1 Dec 2026).
+const PICTURES = 'https://knowaguy.com.au/your-first-weeks';
+
 const OPEN_KEY = 'wingguyJourneyOpen';
 const readOpen = () => { try { return window.localStorage.getItem(OPEN_KEY) === '1'; } catch (e) { return false; } };
 const writeOpen = (v) => { try { window.localStorage.setItem(OPEN_KEY, v ? '1' : '0'); } catch (e) { /* private window */ } };
@@ -105,6 +110,10 @@ export default function ClientJourney({ embedded = false, onLoad } = {}) {
                   <a href={goHref(go)} className="font-semibold text-blue-700 hover:underline">{go.label} &rarr;</a>
                 </>
               )}
+              {' '}&middot;{' '}
+              <a href={`${PICTURES}#${here.key}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">
+                With pictures &rarr;
+              </a>
             </span>
           )}
           <button type="button" className="ml-auto text-sm text-emerald-800 underline" onClick={() => toggle(true)}>
@@ -124,6 +133,9 @@ export default function ClientJourney({ embedded = false, onLoad } = {}) {
         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
           {journey.done} of {journey.total} in place
         </span>
+        <a href={PICTURES} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-blue-700 hover:underline">
+          The whole journey, with pictures &rarr;
+        </a>
       </div>
       <p className="mt-2 text-base text-gray-600 max-w-3xl">{journey.lede}</p>
 
@@ -165,11 +177,17 @@ export default function ClientJourney({ embedded = false, onLoad } = {}) {
             <div className="min-w-0"><div className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Your part</div><p className="mt-1 text-sm text-gray-800">{detail.yourPart}</p></div>
             <div className="min-w-0"><div className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">What you walk away with</div><p className="mt-1 text-sm text-gray-800">{detail.walkAway}</p></div>
           </div>
-          {GO[detail.key] && (
-            <a href={goHref(GO[detail.key])} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:underline">
-              {GO[detail.key].label} <span aria-hidden="true">&rarr;</span>
+          <div className="mt-4 flex items-center gap-x-5 gap-y-2 flex-wrap">
+            <a href={`${PICTURES}#${detail.key}`} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md bg-gray-900 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-800">
+              See it step by step, with pictures <span aria-hidden="true">&rarr;</span>
             </a>
-          )}
+            {GO[detail.key] && (
+              <a href={goHref(GO[detail.key])} className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:underline">
+                {GO[detail.key].label} <span aria-hidden="true">&rarr;</span>
+              </a>
+            )}
+          </div>
           {/* The reasons Reconnect is stop two belong with stop two (Guy, 16 Oct 2026) - they used
               to be a fold under the whole grid, read by nobody who had not already opened it. */}
           {detail.key === 'reconnect' && journey.whyFirst && (
