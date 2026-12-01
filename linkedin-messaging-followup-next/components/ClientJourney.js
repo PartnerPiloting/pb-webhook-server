@@ -16,7 +16,7 @@ import { buildAuthUrl, wingguyHubPath } from '../utils/clientUtils';
 // with no entry happens somewhere else (a Claude connection, a call with Guy) and shows no link.
 // Keys are the stop keys in content/client-journey.json; the words are the stop's own.
 const GO = {
-  claude: { href: 'hub', hash: '#connect-claude', label: 'Connect Wingguy to your Claude' },
+  claude: { href: 'hub', hash: '#connect-claude', label: 'Connect Wingguy to Claude' },
   reconnect: { href: '/today', label: 'Open Today - your Reconnect list is there' },
   voice: { href: '/my-wingguy/setup', label: 'Give Wingguy your instructions' },
   linkedin: { href: '/my-wingguy/install', label: 'Install the browser extension' },
