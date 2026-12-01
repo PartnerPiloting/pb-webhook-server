@@ -93,7 +93,7 @@
             ]
           },
           "after": "Why it's yours, not mine: the bill is small, it's yours, and it sits under a ceiling you choose. Leave any time and you switch it off in ten seconds.",
-          "link": { "href": "/your-claude-key", "label": "Set up your key, step by step →", "sub": "With pictures of every screen - about fifteen minutes" }
+          "link": { "href": "/your-claude-key#sign-in", "label": "Set up your key, step by step →", "sub": "With pictures of every screen - about fifteen minutes" }
         },
         {
           "heading": "2 · Your voice - Tell Wingguy about you",
