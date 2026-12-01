@@ -125,6 +125,13 @@
   }
   .shot figcaption b { color: var(--ink-mid); }
   .shot-narrow img { max-width: 420px; margin: 0 auto; }
+  .sup-wrap { overflow-x: auto; margin: 6px 0 20px; }
+  .sup { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.45; background: #fff; }
+  .sup th, .sup td { border: 1px solid var(--rule); padding: 9px 11px; text-align: left; vertical-align: top; }
+  .sup tr:first-child th { background: var(--cream); color: var(--ink-deep); }
+  .sup th[scope="row"] { color: var(--ink-mid); white-space: nowrap; }
+  .op-body h3 { font-size: 1.12rem; margin: 26px 0 8px; color: var(--ink-deep); font-weight: 400; }
+  .steps .shot { margin: 12px 0 18px; }
   .steps { margin: 0 0 18px; padding-left: 22px; }
   .steps li { margin-bottom: 10px; }
   .asof {
@@ -160,16 +167,72 @@
 
     <div class="op-c">
       <h1 class="op-t">Your Linked Helper machine</h1>
-      <p class="op-dek">The screens worth seeing before you meet them. Ten minutes, and you can't break anything.</p>
+      <p class="op-dek">Renting it, step by step. Ten minutes, and you can't break anything.</p>
       <hr class="op-r">
 
       <div class="op-body">
 
-        <p class="asof">These pictures were taken on <b>19 September 2026</b>. Binary Lane change their site from time to time - if what you're looking at doesn't match, go by what your Claude tells you rather than by the picture.</p>
+        <p class="asof">The OVH pictures were taken on <b>1 December 2026</b>, the Binary Lane ones on <b>19 September and 14 October 2026</b>. These companies change their sites from time to time - if what you're looking at doesn't match, go by what your Claude tells you rather than by the picture.</p>
 
-        <p>You don't need this page. Your Claude will walk you through the whole thing one screen at a time, and it adapts if something has moved. This is just here for the two or three moments where it helps to have seen the screen before you get to it.</p>
+        <p>Your Linked Helper machine is a small computer in a data centre, rented in your own name on your own card - so it's yours. This page is the renting. It takes about ten minutes, and it's best done a day or two before our session, because I need that long to set the machine up.</p>
 
-        <h2 id="configure">Choosing the machine</h2>
+        <h2 id="where">Where to rent it</h2>
+
+        <p>Machines like this are in short supply around the world at the moment, so there are three places to rent one. Take the first that has one available in Australia on the day.</p>
+
+        <div class="sup-wrap"><table class="sup">
+          <tr><th></th><th>Supplier</th><th>About, a month</th><th>Steps</th></tr>
+          <tr><th scope="row">First choice</th><td>OVH</td><td>A$15</td><td><a href="#ovh">OVH, step by step</a></td></tr>
+          <tr><th scope="row">If OVH has none</th><td>Binary Lane</td><td>A$22</td><td><a href="#binary-lane">Binary Lane, step by step</a></td></tr>
+          <tr><th scope="row">If neither has one</th><td>Vultr</td><td>A$33</td><td><a href="#vultr">Vultr</a></td></tr>
+        </table></div>
+
+        <p>OVH is the one I use for my own machine. It has worked perfectly, and it happens to be the least expensive. All three do the same job, so don't wait for a cheaper one to come back - take what's there.</p>
+
+        <h2 id="ovh">First choice - OVH</h2>
+
+        <p>Have your card beside you, and go to <a href="https://www.ovhcloud.com/en-au/vps/" target="_blank" rel="noopener">ovhcloud.com/en-au/vps</a>.</p>
+
+        <ol class="steps">
+          <li><b>Choose VPS-2.</b> Find VPS-2 and press <b>Configure</b>. On the next page, check VPS-2 is the one selected - 4 vCore, 8 GB RAM.
+          <figure class="shot shot-narrow">
+            <img src="/assets/journey-machine-size.png" alt="OVH's Choose your VPS boxes - VPS-1, VPS-2, VPS-3 and VPS-4 - with VPS-2 2027, 4 vCore and 8 GB RAM, selected and outlined in red.">
+            <figcaption><b>Choose your VPS, 1 December 2026.</b> VPS-2 is the one outlined in red. The price on the box is the twelve-month rate - yours will be A$14.00, as the next step explains.</figcaption>
+          </figure></li>
+          <li><b>Choose No commitment.</b> Under <b>Commitment period</b>, click <b>No commitment</b>. The page starts on 12 months, which charges a whole year up front. <b>This is the step people miss</b> - it's the only place on this page where doing nothing gives you the wrong answer.
+          <figure class="shot shot-narrow">
+            <img src="/assets/journey-machine-commitment.png" alt="OVH's Commitment period choices - No commitment, 6 months and 12 months - with No commitment selected and outlined in red.">
+            <figcaption><b>Commitment period, 1 December 2026.</b> No commitment means you pay month by month and can stop any time.</figcaption>
+          </figure></li>
+          <li><b>Choose Sydney.</b> Under <b>Select the location of your VPS</b>, click the <b>Asia/Oceania</b> tab, then <b>Australia - Sydney</b>. The only wrong answer is Singapore. If Sydney is greyed out or says unavailable, stop here and go to <a href="#binary-lane">Binary Lane</a> instead.
+          <figure class="shot shot-narrow">
+            <img src="/assets/journey-machine-sydney.png" alt="OVH's location list on the Asia/Oceania tab, with Asia Pacific, Australia - Sydney selected and outlined in red, marked Available now.">
+            <figcaption><b>Location, 1 December 2026.</b> Sydney shows <b>Available now</b> in green when there is a machine to be had.</figcaption>
+          </figure></li>
+          <li><b>Leave it on Ubuntu.</b> Under <b>Choose your image</b>, Ubuntu is already picked, version 26.04. Leave it. You never see or use Ubuntu yourself - it's just what I build your machine on.
+          <figure class="shot shot-narrow">
+            <img src="/assets/journey-machine-ubuntu.png" alt="OVH's Choose your image boxes, with Ubuntu, Version 26.04, selected and outlined in red.">
+            <figcaption><b>Choose your image, 1 December 2026.</b> Ubuntu, top left, already selected.</figcaption>
+          </figure></li>
+          <li><b>Tick nothing, then Continue.</b> Under <b>Choose your options</b>, leave all three boxes unticked. A daily backup is already included, and I take my own copy of the machine every night as well. Press <b>Continue</b>.
+          <figure class="shot shot-narrow">
+            <img src="/assets/journey-machine-options.png" alt="OVH's Choose your options list - Snapshot backup, Premium automatic backup and Additional storage - all unticked, with the Continue button outlined in red.">
+            <figcaption><b>Options, 1 December 2026.</b> If a box makes you wonder whether you need it, you don't.</figcaption>
+          </figure></li>
+          <li><b>Check the box on the right.</b> Before you go on, it should read: <b>No commitment</b>, <b>Australia - Sydney</b>, <b>Ubuntu 26.04</b>, and a total of <b>A$14.00</b> a month - that's A$15.40 with GST. Then press <b>Continue order</b>.
+          <figure class="shot shot-narrow">
+            <img src="/assets/journey-machine-summary.png" alt="OVH's order box: VPS-2 2027, No commitment, Asia Pacific Australia - Sydney, Ubuntu 26.04, total fourteen dollars a month before taxes, with Continue order outlined in red.">
+            <figcaption><b>The order box, 1 December 2026.</b> If the total says A$142.80, the commitment is still on 12 months - go back to step 2.</figcaption>
+          </figure></li>
+          <li><b>Make your account and pay.</b> OVH asks you to create an account, then for your card. Use your own details - the machine is yours.</li>
+          <li><b>Send me the details.</b> OVH emails you when the machine is ready. Send me what it gives you by text or in Zoom chat - not by email.</li>
+        </ol>
+
+        <h2 id="binary-lane">If OVH has none - Binary Lane</h2>
+
+        <p>Binary Lane is an Australian company, and most of the machines I look after are with them. Go to <a href="https://www.binarylane.com.au/" target="_blank" rel="noopener">binarylane.com.au</a>, make an account, and start a new server. Then these are the screens worth seeing before you meet them.</p>
+
+        <h3 id="configure">Choosing the machine</h3>
 
         <p>This is the first screen after you make an account. Work down it from the top - there are three things to choose. Binary Lane may have some of them picked for you already; if so, just check they match.</p>
 
@@ -186,7 +249,7 @@
           <figcaption><b>Section 2, 19 September 2026.</b> The one at the top with the tick beside it is the default - that's the small one. The row marked in gold is yours. Below this, section 3 holds the hostname and a <b>View All</b> button that opens the part that matters next.</figcaption>
         </figure>
 
-        <h2 id="ssh-key">Adding my key</h2>
+        <h3 id="ssh-key">Adding my key</h3>
 
         <p>In section 3, type <b>linkedhelper</b> in the Hostname box, then click <b>View All</b>. It's the grey button on the right, level with the section heading. That opens the fields Binary Lane keeps folded away, and one of them saves us both a job: <b>SSH Keys</b>, with a <b>+ Add SSH Key</b> button.</p>
 
@@ -206,7 +269,7 @@
           <figcaption><b>The Add SSH Key box, 19 September 2026.</b> It's a lock, not a key - it lets me in and it's safe to paste anywhere. Tick <b>Select this SSH Key for all new Cloud Server Installations</b> while you're there.</figcaption>
         </figure>
 
-        <h2 id="ready">The one number to send me</h2>
+        <h3 id="ready">The one number to send me</h3>
 
         <p>After you pay, a box appears saying <b>Your server is ready!</b>. Send me the <b>Primary Ip</b> - four numbers with dots between them. That's the only thing I need.</p>
 
@@ -219,31 +282,25 @@
 
         <p>Ignore the advice at the bottom of that box about creating a user account and turning off root login. That's for people running the machine themselves - I take care of all of it. Click <b>Close</b> and you're done with Binary Lane.</p>
 
-        <h2>Then it's mine</h2>
+        <h2 id="vultr">If neither has one - Vultr</h2>
 
-        <p>I build the whole thing on my own from there - the desktop, Linked Helper, the self-restart, the nightly backup, the monitoring. You don't install anything for that.</p>
+        <p>Vultr is a large American company with a data centre in Sydney, and it almost never runs out. It costs more - US$20 a month, which is about A$33 with GST - so it's the one to use only when the other two have nothing.</p>
 
-        <p>Then I give you a link. You open your machine in your web browser, sign in to Linked Helper and to LinkedIn, and it finishes setting itself up. <a href="/open-your-machine">Here's how to get in, with pictures</a>.</p>
+        <p>I haven't pictured Vultr's screens yet. If you get this far, <b>text me and we'll do it together</b> - it's five minutes. These are the choices we'll make:</p>
 
-        <h2 id="icon">If you were given an icon instead of a link</h2>
+        <ol class="steps">
+          <li><b>Type:</b> Cloud Compute, Shared CPU.</li>
+          <li><b>Location:</b> Sydney.</li>
+          <li><b>Operating system:</b> Ubuntu, the newest one with LTS after it.</li>
+          <li><b>Size:</b> Regular Performance, the 2 vCPUs / 4 GB row at US$20 a month.</li>
+          <li><b>Automatic backups:</b> off.</li>
+        </ol>
 
-        <p>I'm moving everyone from a desktop icon to a link, a machine at a time. If you have a link, you don't need anything below this line. If you still have the icon, this is what it looks like.</p>
+        <h2 id="then">Then it's mine</h2>
 
-        <p>Double-click it and a window opens showing your machine's screen, with Linked Helper on it. When you're done, just close the window - Linked Helper keeps running.</p>
+        <p>I build the whole thing on my own from there - the desktop, Linked Helper, the self-restart, the nightly backup, the monitoring. You don't install anything. It takes me a day or two.</p>
 
-        <figure class="shot shot-narrow">
-          <img src="/assets/machine-icon.png" alt="A Remote Desktop icon - a computer screen with two green arrows - labelled Linked Helper machine, on a blue desktop.">
-          <figcaption><b>The icon, as Windows 11 shows it, 26 September 2026.</b> It's called <b>Linked Helper machine</b>. On a Mac it looks different, and opens in Microsoft's free Windows App.</figcaption>
-        </figure>
-
-        <h2 id="tailscale">If the icon won't open - check Tailscale</h2>
-
-        <p>The icon only works while <b>Tailscale</b> is running on your laptop - it's the small app that makes the private connection to your machine. Windows usually tucks it away: click the little <b>^</b> arrow next to your clock, and it's the square of dots. Click it and make sure it says <b>Connected</b>. If it's signed out, sign in with the same Google account we used, then try the icon again.</p>
-
-        <figure class="shot shot-narrow">
-          <img src="/assets/machine-tailscale.png" alt="The Windows hidden-icons tray opened from the up arrow beside the clock, with the Tailscale icon - a square grid of dots - circled.">
-          <figcaption><b>Guy's own laptop, 26 September 2026.</b> The arrow beside the clock is circled at the bottom; Tailscale is the grid of dots circled above it. Your tray will have different apps in it - look for the dots.</figcaption>
-        </figure>
+        <p>Then I email you a link and a temporary Linked Helper login. You open your machine in your web browser, sign in, add your LinkedIn, and it finishes setting itself up. <a href="/open-your-machine">Here's how to get in, with pictures</a>.</p>
 
         <p>If anything at all stops you - a card knocked back, a screen that doesn't match, a moment of "am I about to do something expensive" - stop and text me. Nothing here is urgent enough to guess at.</p>
 

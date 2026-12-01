@@ -21,6 +21,17 @@ journey.stops.forEach((s, i) => {
     // The page shows the long form of "happens" where a stop has one; the portal keeps the sentence.
     // A stop told in sections shows them in place of "happens" and "your part".
     for (const sec of (s.sections || [])) for (const p of (sec.paragraphs || [])) assert.ok(html.includes(esc(p)), `missing section text: ${sec.heading}`);
+    // A section's steps, sub-points, short list, things to say and buttons (stop 8, 1 Dec 2026).
+    for (const sec of (s.sections || [])) {
+      for (const st of (sec.steps || [])) {
+        assert.ok(html.includes(esc(st.text)), `missing section step: ${st.text}`);
+        for (const pt of (st.points || [])) assert.ok(html.includes(esc(pt.what)), `missing step point: ${pt.name}`);
+      }
+      for (const it of (sec.items || [])) assert.ok(html.includes(esc(it.what)), `missing section item: ${it.name}`);
+      for (const e of (sec.says || [])) assert.ok(html.includes(esc(e.say)), `missing section sentence: ${e.say}`);
+      for (const l of (sec.links || [])) assert.ok(html.includes(`href="${l.href}"`), `missing section button: ${l.href}`);
+      for (const k of ['lead', 'then', 'after']) if (sec[k]) assert.ok(html.includes(esc(sec[k])), `missing section ${k}: ${sec.heading}`);
+    }
     for (const f of ['name', 'line', 'intro', (s.happensSteps || s.sections) ? null : 'happens', s.sections ? null : 'yourPart', 'walkAway'].filter(Boolean)) {
       if (s[f]) assert.ok(html.includes(esc(s[f])), `missing ${f}`);
     }

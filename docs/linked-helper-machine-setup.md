@@ -7,6 +7,14 @@
 > for the record only. When the method changes again: update this line, move the old method under
 > RETIRED, add its terms to `content/retired-terms.json`, and run `node tests/retired-terms.test.js`
 > - it names every doc still describing the old way.
+>
+> **Supplier status: CURRENT since 1 Dec 2026 (Guy).** A NEW client machine is rented from the first of
+> these with stock in Australia on the day: (1) OVH Sydney VPS-2 (A$15.40 a month inc GST, no commitment),
+> (2) Binary Lane std-2vcpu (A$21.56), (3) Vultr Sydney 2 vCPU / 4 GB (about A$33). Binary Lane sold out
+> everywhere on 1 Dec 2026; the machines already there stay there. Where this doc says "Binary Lane" for
+> the purchase, read "the supplier" - the build itself is the same. **Supersedes:** Binary Lane as the only
+> supplier (9 Sep - 30 Nov 2026). Not yet proven: the client build on an OVH VPS-2 (Ubuntu 26.04) - the
+> first real one is the test. The client steps are on knowaguy.com.au/your-machine.
 
 **Why this exists:** the common failure is not dramatic. The machine restarts, nobody is signed in,
 Linked Helper never reopens, and the client's collection is dead for weeks before anyone notices.

@@ -248,12 +248,147 @@
     {
       "key": "newpeople",
       "name": "Your Linked Helper machine",
-      "line": "Set it up, and new LinkedIn connections start flowing in.",
+      "line": "New people arriving every week, without you lifting a finger.",
       "when": "Last, on purpose",
-      "intro": "Reconnect works the people you already have. Linked Helper brings in new ones. It comes last because it is the fiddliest piece, and by then you know exactly who you want and how you will talk to them.",
-      "happens": "Linked Helper runs on its own small machine, sending connection requests to the kind of people you chose. Everyone who accepts is scored and appears on your Thanks for Connecting screen.",
-      "yourPart": "Decide who you are after, sign in to the machine once, and we watch one full cycle work together before the session ends.",
-      "walkAway": "New people arriving every week, landing on the same screens and worked with the same habit you already have."
+      "intro": "Now let's move on to bringing in new connections. It comes last because by now you know exactly who you want to meet and how you'll talk to them.",
+      "more": [
+        "This is how you reach your second-level connections - the people one step beyond those you already know. You find exactly who you want using LinkedIn, and Linked Helper reaches out to them automatically with a connection request. Those who connect are loaded into Wingguy for you, each with a rich profile - meaning a lot of information about that person - so they can be scored and you can deal with the most relevant first."
+      ],
+      "happens": "You rent a small machine of your own, I set it up, and Linked Helper runs on it - inviting the people you chose and sending everyone who accepts to your Today screen, scored.",
+      "yourPart": "Rent the machine a day or two before we meet, sign in once, and decide who you want to meet.",
+      "walkAway": "New people arriving every week, landing on the same screen and worked with the same morning habit you already have.",
+      "sections": [
+        {
+          "heading": "What it costs",
+          "lead": "Two things, both on your own card, so both are yours:",
+          "items": [
+            {
+              "name": "The machine",
+              "what": "about A$15 a month."
+            },
+            {
+              "name": "Linked Helper itself",
+              "what": "free for the first 14 days, and the clock only starts when your first campaign does. After that, a Standard licence bought for a year is US$99, which is about A$12 a month. My code takes a further 10% off. You don't buy it yet - that comes after your machine is set up."
+            }
+          ],
+          "then": "So about A$27 a month all up.",
+          "after": "Here's the bottom line. Inviting the right people every week, checking who accepted, and looking each one up is hours of work by hand. With this you avoid those hours of tedium, and so you should - there are far better uses of your time, and of your human assistants' time for that matter. Next to the cost of a person doing it, there's no comparison. That's why it has to be something safe, effective and proven to work."
+        },
+        {
+          "heading": "Standard or Pro?",
+          "paragraphs": [
+            "The only difference that will affect you is how many people a day Linked Helper can send across to Wingguy through your webhook. Standard sends 20 a day. Pro has no limit.",
+            "For most people 20 is plenty - the one campaign we run brings in fewer than that. You may want Pro if you meet a lot of people at functions and want them all sent across as well, or if you plan to run other Linked Helper campaigns. If that sounds like you, tell me before you buy, because Standard can't be upgraded part-way through.",
+            "There's nothing to decide today. You buy the licence only after your machine is set up with Linked Helper on it, and the free 14 days cover you until then."
+          ]
+        },
+        {
+          "heading": "How it works",
+          "steps": [
+            {
+              "name": "You search.",
+              "text": "On LinkedIn or Sales Navigator, you search for the kind of people you'd like to know. Not sure who that is? Ask your Claude \"help me work out who to search for\" and you work it out together."
+            },
+            {
+              "name": "You check the list.",
+              "text": "Scroll through the results in LinkedIn. When the people on the screen look like the people you want to meet, copy the link from the address bar."
+            },
+            {
+              "name": "You hand over the link.",
+              "text": "That search becomes the queue for your campaign - the list of people Linked Helper works through, one at a time."
+            },
+            {
+              "name": "Linked Helper works the queue.",
+              "text": "A campaign is a short list of actions that every person in the queue passes through, in order. A campaign can be built to do many things, but yours does the most common three:",
+              "points": [
+                {
+                  "name": "It sends the connection request.",
+                  "what": "Each person gets your invitation to connect, with your note. A few go out each day, at a human pace, in business hours, inside LinkedIn's limits."
+                },
+                {
+                  "name": "It finds the ones who said yes.",
+                  "what": "Linked Helper keeps checking back, and picks out each person who has accepted."
+                },
+                {
+                  "name": "It sends them to Wingguy.",
+                  "what": "Each person who accepted is passed across through your personal webhook - a private address that belongs only to you, so your people land in your Wingguy and nobody else's. Their profile comes with them."
+                }
+              ]
+            },
+            {
+              "name": "Wingguy takes it from there.",
+              "text": "It reads each profile, scores how well they fit, and puts them in New connections to welcome on your Today screen, best fit first."
+            }
+          ],
+          "then": "Linked Helper only opens the door. Every conversation after that is still you."
+        },
+        {
+          "heading": "Why Linked Helper, and not one of the easier tools",
+          "paragraphs": [
+            "There are plenty of alternatives, and most of them look better - nothing to install, working the moment you sign up. The reason I don't use them is safety, and the thing at risk is your LinkedIn account.",
+            "Those tools log in to your LinkedIn from their own servers, alongside everyone else who uses them. That's exactly the pattern LinkedIn is built to spot, and when it works out what one of those tools looks like, whole crowds of users are restricted at once.",
+            "Linked Helper went the other way. It runs on a computer that is yours alone, through a real browser, one thing at a time, the way a person would. In all my time running this, I've not seen one person using Linked Helper lose their account.",
+            "And the easier tools are not the cheaper ones. They typically cost a lot more each month than Linked Helper and its machine put together."
+          ]
+        },
+        {
+          "heading": "Why yours lives on its own machine",
+          "paragraphs": [
+            "The price of that safety is that Linked Helper needs a computer that's always on. On your own laptop it stops every time you close the lid, and it stops quietly - I've seen it sit dead for weeks before anyone noticed.",
+            "So yours runs on a small computer of its own in a data centre in Australia, rented in your name. It stays on all day, and I keep watch over it. If it ever stops, I know within the hour.",
+            "And because it lives there, your Claude can reach it. You never have to learn Linked Helper itself."
+          ]
+        },
+        {
+          "heading": "Then just ask your Claude",
+          "says": [
+            {
+              "say": "Show me my campaign numbers",
+              "what": "invitations sent, how many said yes, how many people are still waiting."
+            },
+            {
+              "say": "Top up my campaign with this search",
+              "what": "paste a LinkedIn search link and those people are added, so it never runs dry."
+            },
+            {
+              "say": "Show me my campaign settings",
+              "what": "see the message it sends and the days and times it runs, then change any of it in plain English."
+            },
+            {
+              "say": "Open my Linked Helper machine",
+              "what": "your own link, straight in from any browser, whenever you want a look."
+            }
+          ]
+        },
+        {
+          "heading": "Setting it up, in four parts",
+          "paragraphs": [
+            "The first two you can do on your own, with every screen pictured. The third we do together. The fourth waits until everything is running."
+          ],
+          "links": [
+            {
+              "href": "/your-machine",
+              "label": "1 · Rent your machine",
+              "sub": "About ten minutes, a day or two before our session"
+            },
+            {
+              "href": "/open-your-machine",
+              "label": "2 · Open it for the first time",
+              "sub": "About ten minutes, once I email you that it is ready"
+            },
+            {
+              "href": "/your-campaign",
+              "label": "3 · Make the campaign yours",
+              "sub": "We do this together - worth a read before we talk"
+            },
+            {
+              "href": "/your-licence",
+              "label": "4 · Buy your Linked Helper licence",
+              "sub": "Only once your machine is set up - during your free 14 days"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -88,6 +88,8 @@ const STYLE = `<style>
   .hsteps, .hitems { margin: .2rem 0 .6rem; padding-left: 1.3rem; }
   .hsteps li, .hitems li { font-size: 16px; line-height: 1.6; margin: 0 0 .5rem; }
   .shot-step { max-width: min(340px, 100%); margin: .5rem 0 .3rem; }
+  .hpoints { margin: .45rem 0 .2rem; padding-left: 1.2rem; }
+  .hpoints li { margin: 0 0 .35rem; }
   .part { min-width: 0; }
   .boxes li { font-size: 16px; line-height: 1.55; margin: 0 0 .45rem; }
   .op-body .why-line { padding: 12px 16px; background: var(--cream); border-left: 3px solid var(--gold); border-radius: 0; font-size: 16px; line-height: 1.6; }
@@ -153,7 +155,7 @@ ${items}
 // lead line, numbered steps (a step may carry a picture), then what follows. The portal keeps the
 // one-sentence "happens" - it shows text only.
 function renderSteps(h) {
-  const steps = (h.steps || []).map((s) => `<li>${esc(s.text)}${s.picture ? `<img class="shot shot-step" src="${esc(s.picture.src)}" alt="${esc(s.picture.alt || '')}">` : ''}</li>`).join('\n');
+  const steps = (h.steps || []).map((s) => `<li>${s.name ? `<b>${esc(s.name)}</b> ` : ''}${esc(s.text)}${Array.isArray(s.points) && s.points.length ? `<ul class="hpoints">${s.points.map((p) => `<li><b>${esc(p.name)}</b> ${esc(p.what)}</li>`).join('')}</ul>` : ''}${s.picture ? `<img class="shot shot-step" src="${esc(s.picture.src)}" alt="${esc(s.picture.alt || '')}">` : ''}</li>`).join('\n');
   const items = (h.items || []).map((i) => `<li><b>${esc(i.name)}</b> - ${esc(i.what)}</li>`).join('\n');
   return `${h.lead ? `<p>${esc(h.lead)}</p>` : ''}
 <ol class="hsteps">
@@ -164,7 +166,10 @@ ${items ? `<ul class="hitems">\n${items}\n</ul>` : ''}`;
 }
 
 // A stop told in its own sections (stop 3, the Claude key and the voice page, 1 Dec 2026): each has a
-// heading, paragraphs, an optional side-by-side comparison, an optional picture and a button. The
+// heading, paragraphs, an optional side-by-side comparison, an optional picture and a button. Since
+// stop 8 (the Linked Helper machine, 1 Dec 2026) a section may also carry a lead line, numbered steps
+// (a step may have a bold name, sub-points and a picture), a short list, things to say to Claude, a
+// closing line, and more than one button. The
 // sections replace "What happens" and "Your part" on the page; the portal keeps those sentences.
 function renderSections(stop) {
   if (!Array.isArray(stop.sections) || !stop.sections.length) return '';
@@ -177,6 +182,12 @@ function renderSections(stop) {
       table = `<div class="cmp-wrap"><table class="cmp">\n${head}\n${rows}\n</table></div>`;
     }
     const pic = s.picture ? `<img class="shot" src="${esc(s.picture.src)}" alt="${esc(s.picture.alt || '')}">` : '';
+    const lead = s.lead ? `<p>${esc(s.lead)}</p>` : '';
+    const steps = Array.isArray(s.steps) && s.steps.length ? renderSteps({ steps: s.steps }) : '';
+    const items = Array.isArray(s.items) && s.items.length ? `<ul class="hitems">\n${s.items.map((i) => `<li><b>${esc(i.name)}</b> - ${esc(i.what)}</li>`).join('\n')}\n</ul>` : '';
+    const says = Array.isArray(s.says) && s.says.length ? `<ul class="says">\n${s.says.map((e) => `<li><b>"${esc(e.say)}"</b> - ${esc(e.what)}</li>`).join('\n')}\n</ul>` : '';
+    const then = s.then ? `<p>${esc(s.then)}</p>` : '';
+    const links = (s.links || []).map((l) => `<p class="howto"><a href="${esc(l.href)}"><span class="howto-l">${esc(l.label)} &rarr;</span>${l.sub ? `<span class="howto-s">${esc(l.sub)}</span>` : ''}</a></p>`).join('\n');
     const after = s.after ? `<p class="why-line">${esc(s.after)}</p>` : '';
     const link = s.link ? `<p class="howto"><a href="${esc(s.link.href)}"${/^https?:/.test(s.link.href) ? ' target="_blank" rel="noopener"' : ''}><span class="howto-l">${esc(s.link.label)}</span>${s.link.sub ? `<span class="howto-s">${esc(s.link.sub)}</span>` : ''}</a></p>` : '';
     return `  <div class="sec">
@@ -184,8 +195,14 @@ function renderSections(stop) {
 ${paras}
 ${table}
 ${pic}
+${lead}
+${steps}
+${items}
+${says}
+${then}
 ${after}
 ${link}
+${links}
   </div>`;
   }).join('\n');
 }
