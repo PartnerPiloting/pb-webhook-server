@@ -137,12 +137,8 @@
       "name": "Calendar and email",
       "line": "Booking meetings and drafting email - just by asking.",
       "when": "Session three",
-      "intro": "Once people start replying, the next job is getting a time in the diary without the back-and-forth, and keeping on top of your email. One approval connects your calendar and your mailbox to Wingguy - Google or Microsoft.",
-      "picture": { "src": "/assets/journey-calendar-connect.png", "alt": "A box titled Connect a new account: Select the type of account you want to connect, with Google and Microsoft both outlined in red." },
-      "more": [
-        "Check the account it shows is the one you use for work. If you're signed in to more than one Google account, it's easy to approve the wrong one."
-      ],
-      "examplesHeading": "Then just ask your Claude",
+      "intro": "Once people start replying, the next job is getting a time in the diary without the back-and-forth, and keeping on top of your email. Connect your calendar and your mailbox to Wingguy, and both become things you just ask for.",
+      "examplesHeading": "Once it's connected, just ask your Claude",
       "examples": [
         { "say": "Offer him three times", "what": "real free slots that suit you both. If they've sent you a booking link, Wingguy reads that instead." },
         { "say": "Book it", "what": "the invite, your meeting link and the reminders, all sent." },
@@ -155,7 +151,15 @@
         "Wingguy never sends an email for you - every one arrives as a draft for you to read and send."
       ],
       "happens": "On our third session I give you a link. Click it, choose Google or Microsoft, sign in to your work account and approve. Then we set your meeting room - the Zoom, Teams or Meet link your invites carry.",
-      "yourPart": "Click approve, then we test it together - one real booking, one real draft.",
+      "happensSteps": {
+        "lead": "On our third session I give you a link. It connects your calendar and your email in one go, through Unipile - the same service that connected your LinkedIn.",
+        "steps": [
+          { "text": "Click it, and a box like this opens. Choose Google if your email is Gmail or Google Workspace, or Microsoft if it's Outlook or Office 365.", "picture": { "src": "/assets/journey-calendar-connect.png", "alt": "A box titled Connect a new account: Select the type of account you want to connect, with Google and Microsoft both outlined in red." } },
+          { "text": "Sign in to your work email and approve the access it asks for - your calendar and your email. Check the account it shows is the one you use for work. If you're signed in to more than one Google account, it's easy to approve the wrong one." },
+          { "text": "That's it - it switches on by itself. Then we set your meeting room - the Zoom, Teams or Meet link your invites carry - and do one real booking and one real draft together." }
+        ]
+      },
+      "yourPart": "Click the link, choose Google or Microsoft, sign in and approve. About a minute.",
       "walkAway": "Meetings booked from a conversation in a couple of lines, and emails that arrive as drafts for you to send - never sent for you."
     },
     {
