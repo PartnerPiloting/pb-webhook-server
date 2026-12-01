@@ -178,11 +178,32 @@
     {
       "key": "calls",
       "name": "Your calls, remembered",
-      "line": "Every conversation kept and ready for next time.",
+      "line": "Every call kept, so the next one starts where the last one left off.",
       "when": "Session three",
-      "intro": "The habit that pays for everything. When your calls are recorded, Wingguy knows what was said, what was promised and what to follow up - so you never start a second conversation cold.",
-      "happens": "We connect your meeting recorder, then do a short dress rehearsal so you see a call go in and come out as notes on the right person.",
-      "yourPart": "Let the recorder join your calls. That is the whole habit.",
+      "intro": "Once the meetings start, recording them is the most valuable thing you'll do. When your calls are recorded, Wingguy has heard what you said and what they said, so it does the remembering for you - and you get to be fully in the conversation instead of half in your notes.",
+      "examplesHeading": "Then just ask your Claude",
+      "examples": [
+        { "say": "Prep me for my meetings", "what": "everyone you're seeing today: why you're meeting, what was said last time, how you left it." },
+        { "say": "Draft the follow-up from my last call", "what": "written from what was actually said, with the links you promised." },
+        { "say": "Remind me about Sarah", "what": "your whole history with her, before the call." },
+        { "say": "Here's the transcript from a call you missed", "what": "paste in a phone call, and it's filed against the right person." },
+        { "say": "What recordings are you holding?", "what": "see every call it keeps, and delete any of it for good." }
+      ],
+      "moreAfter": [
+        "Judge any recorder on one question: will it capture every meeting I'm in? A recorder that misses some calls gives you a memory with holes - and the holes land exactly where you've stopped looking."
+      ],
+      "happens": "We connect your meeting recorder - for most people Fathom, which is free - then do a short dress rehearsal so you see a call go in and come out as notes on the right person.",
+      "happensSteps": {
+        "lead": "In our third session we set up your recorder. For most people that's Fathom - it's free, and it records your Zoom calls without you lifting a finger.",
+        "steps": [
+          { "text": "Go to fathom.video and sign in with the same account as your calendar, then connect your calendar when it asks.", "picture": { "src": "/assets/journey-fathom-signin.png", "alt": "Fathom's Sign in to Fathom box, with Continue with Google outlined in red, and Continue with Microsoft and SSO below it." } },
+          { "text": "Install the Fathom desktop app - in Fathom, Settings, then Fathom apps, then Download. Without it, nothing records - it's the step people miss. Once it's in, the Fathom icon sits by your clock." },
+          { "text": "In Fathom, go to Settings, then API Access, and Generate API Key. Copy it, and paste it into your Wingguy portal under Settings, Your Meeting Recorder. Wingguy checks it and shows you your latest recording.", "picture": { "src": "/assets/journey-portal-recorder.png", "alt": "The Connect your recorder box in the Wingguy portal: Fathom chosen from Fathom, Granola and Fireflies, and the box to paste the Fathom key, both outlined in red." } },
+          { "text": "We do a dress rehearsal: a short call goes in, and comes out as notes on the right person." }
+        ],
+        "then": "Most of your calls on Google Meet or Teams? Tell me first - Fathom isn't reliable there, and there's a better recorder for you. Phone calls go past any recorder: record on your phone and paste the transcript in."
+      },
+      "yourPart": "Let the recorder join your calls. That's the whole habit.",
       "walkAway": "A brief before each meeting, and follow-ups that mention what the two of you actually talked about."
     },
     {
