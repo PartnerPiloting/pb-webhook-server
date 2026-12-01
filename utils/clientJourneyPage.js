@@ -229,6 +229,7 @@ function renderStop(stop, n, why) {
   <p>${esc(stop.intro)}</p>
 ${renderPicture(stop)}
 ${renderBoxes(stop)}
+${stop.picture2 ? renderPicture({ picture: stop.picture2 }) : ''}
 ${stop.why ? `  <p class="why-line" id="why-${esc(stop.key)}-first"><b>Why ${esc(stop.name)} comes first:</b> ${esc(stop.why)}</p>` : ''}
 ${(stop.more || []).map((p) => `  <p>${esc(p)}</p>`).join('\n')}
 ${renderSituations(stop)}

@@ -59,6 +59,10 @@ check('every stop picture is a real file on the site, and every box is listed', 
       assert.ok(fs.existsSync(path.join(__dirname, '..', 'content', 'site', st.picture.src)), `missing ${st.picture.src}`);
       assert.ok(html.includes(`src="${st.picture.src}"`), `${s.key} step picture not on the page`);
     }
+    if (s.picture2) {
+      assert.ok(fs.existsSync(path.join(__dirname, '..', 'content', 'site', s.picture2.src)), `missing ${s.picture2.src}`);
+      assert.ok(html.includes(`src="${s.picture2.src}"`), `${s.key} second picture not on the page`);
+    }
     if (s.picture) {
       assert.ok(fs.existsSync(path.join(__dirname, '..', 'content', 'site', s.picture.src)), `missing ${s.picture.src}`);
       assert.ok(html.includes(`src="${s.picture.src}"`), `${s.key} picture not on the page`);

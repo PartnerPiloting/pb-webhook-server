@@ -209,11 +209,37 @@
     {
       "key": "rhythm",
       "name": "Your daily rhythm",
-      "line": "One screen each morning. Twenty minutes.",
+      "line": "One screen each morning, about twenty minutes - and nobody slips through.",
       "when": "From session two on",
-      "intro": "Everything above lands on one screen. This is what using Wingguy looks like once the setting up is behind you.",
-      "happens": "Each morning the Follow-Ups screen shows who is owed a reply or a nudge, and under that your twenty Reconnect people.",
-      "yourPart": "About twenty minutes. Work down the list: write, park, drop, or done. Ask Wingguy about anyone you are unsure of.",
+      "intro": "Once the setting up is behind you, this is what using Wingguy looks like. Every morning you open Today and work down four boxes. Overnight, Wingguy has read every conversation you've had - LinkedIn, email, call recordings - and worked out who's owed what.",
+      "picture": { "src": "/assets/journey-today.png", "alt": "The Today screen in the Wingguy portal: four boxes - New connections to welcome, Waiting on you, Worth picking up again, and Reconnect - each with a count." },
+      "boxes": [
+        { "name": "New connections to welcome", "what": "people who've just accepted you, best fit first. Open one, type /wg, send a proper thank-you." },
+        { "name": "Waiting on you", "what": "they wrote last, it's your turn. The reply is already drafted." },
+        { "name": "Worth picking up again", "what": "good conversations that went quiet. A nudge, drafted from what you actually talked about." },
+        { "name": "Reconnect", "what": "a few people you haven't talked to in a long while." }
+      ],
+      "picture2": { "src": "/assets/journey-followups-example.png", "alt": "An example follow-ups list with made-up names - Priya Menon, Tom Hallett and Grace Okafor - each with a status, a one-line reason, and Draft, Done, Park and Drop buttons." },
+      "situations": {
+        "heading": "Every line says in one sentence what Wingguy would do and why. You choose",
+        "items": [
+          { "when": "Draft", "does": "read it, tweak it, send it." },
+          { "when": "Done", "does": "it's dealt with." },
+          { "when": "Park", "does": "it asks for a date, and brings them back to the top that day." },
+          { "when": "Drop", "does": "off your list for good. Nothing is sent, and if they write to you again, you'll still see it." }
+        ]
+      },
+      "examplesHeading": "Or just ask your Claude",
+      "examples": [
+        { "say": "Show me my follow-ups", "what": "the same list, with the messages already written." },
+        { "say": "Refresh my follow-ups", "what": "if you've done a lot since this morning." },
+        { "say": "Show me my backlog", "what": "people who went quiet months ago, sorted into worth reopening and let go." }
+      ],
+      "moreAfter": [
+        "Nothing goes anywhere without you - every message waits for you to press send."
+      ],
+      "happens": "Each morning Today shows who's owed a reply or a nudge, your new connections and your Reconnect people - with the messages already drafted.",
+      "yourPart": "About twenty minutes each morning. Work down the list - Draft, Done, Park or Drop - and click Ask on anyone you're unsure of.",
       "walkAway": "Nobody forgotten, and a steady flow of conversations without having to remember who was where."
     },
     {
