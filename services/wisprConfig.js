@@ -8,7 +8,9 @@
 // THE SWITCH: WISPR_FEED_TENANTS - a comma list of client ids. Empty or unset = the feed is OFF for
 // everyone: no Connect link is shown, the poll does nothing, the transcript tools behave exactly as
 // before. A tenant not on the list is never polled even if a connection row exists for them.
-// 13 Nov 2026: on prod it is "Guy-Wilson" only. No client is added until Guy says so.
+// 13 Nov 2026: on prod it was "Guy-Wilson" only. '*' = every client (Guy, 2 Dec 2026: "make that
+// available for all my clients") - a new sign-up gets the Connect Wispr button with nothing to add.
+// Only clients who press Connect are ever polled: the poll walks wispr_connections, not this list.
 
 const SOURCE = 'wispr';
 
@@ -28,7 +30,7 @@ function feedTenants() {
 function feedEnabledFor(clientId) {
   const id = String(clientId || '').trim().toLowerCase();
   if (!id) return false;
-  return feedTenants().some((t) => t.toLowerCase() === id);
+  return feedTenants().some((t) => t === '*' || t.toLowerCase() === id);
 }
 
 function publicBase() {

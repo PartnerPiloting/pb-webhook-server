@@ -196,6 +196,9 @@ const NIMAN = { id: 'recNIMAN', firstName: 'Niman', lastName: 'Sample', email: '
     process.env.WISPR_FEED_TENANTS = '';
     assert.strictEqual(cfg.feedEnabledFor('Test-Tenant'), false);
     assert.deepStrictEqual(await feed.heartbeat({ now: () => NOW0 }), { skipped: 'WISPR_FEED_TENANTS is empty' });
+    process.env.WISPR_FEED_TENANTS = '*';
+    assert.strictEqual(cfg.feedEnabledFor('Meagan-Smith'), true, "'*' = every client");
+    assert.strictEqual(cfg.feedEnabledFor(''), false, 'no client id is never on');
     process.env.WISPR_FEED_TENANTS = keep;
   });
   await check('connect link: signed per client, a changed client id or signature is refused', async () => {

@@ -144,7 +144,8 @@
       "items": [
         { "say": "draft the follow-up from my last call", "does": "Wingguy reads the transcript and writes the email from what was actually said.", "tools": ["wingguy_dossier", "recall_latest_transcript", "recall_find_transcript", "fathom_list_meetings", "fathom_transcript"], "start": true },
         { "say": "here's the transcript from a call you missed", "does": "paste it in and it's filed against the right person.", "tools": ["recall_import_transcript"] },
-        { "say": "what recordings are you holding?", "does": "see every call Wingguy keeps, stop one before it's stored, or delete any of it for good. It's your data.", "tools": ["wingguy_recordings", "wingguy_recording_veto", "wingguy_recording_release", "wingguy_recording_delete", "wingguy_recordings_purge"] }
+        { "say": "what recordings are you holding?", "does": "see every call Wingguy keeps, stop one before it's stored, or delete any of it for good. It's your data.", "tools": ["wingguy_recordings", "wingguy_recording_veto", "wingguy_recording_release", "wingguy_recording_delete", "wingguy_recordings_purge"] },
+        { "say": "name my last recording", "does": "if you record calls with Wispr Flow, connect it once in your portal (Settings, Your Meeting Recorder) and Wingguy collects them by itself - someone else's Zoom, Meet, Teams or a call in person. When it can't tell who a call was with, it asks you once.", "tools": ["wingguy_name_recording"], "added": "2026-12-02" }
       ]
     },
     {
@@ -187,8 +188,7 @@
     "wingguy_schedule_email": "Guy only - timed sending",
     "wingguy_scheduled_emails": "Guy only - the timed-send queue",
     "wingguy_inbox": "not promoted (Guy, 10 Nov 2026) - it suits people who keep an empty inbox, so it is off the page; it still works for anyone who says go through my inbox",
-    "wingguy_code_jobs": "Guy only - the hand-off list from Claude Chat to Claude Code (20 Nov 2026); only registered for the owner",
-    "wingguy_name_recording": "Wispr feed (13 Nov 2026) - only registered for tenants in WISPR_FEED_TENANTS, which is Guy alone until he says otherwise. When clients are connected, move it into the calls section with its own line"
+    "wingguy_code_jobs": "Guy only - the hand-off list from Claude Chat to Claude Code (20 Nov 2026); only registered for the owner"
   },
   "page_path": "/what-wingguy-can-do"
 }

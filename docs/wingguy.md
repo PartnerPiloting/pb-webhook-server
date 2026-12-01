@@ -5493,9 +5493,9 @@ Before this a Wispr call only reached the store when someone asked Claude to cop
 has no webhook and no REST API - only a read-only MCP connector, which a server can sign in to).
 
 **The switch.** `WISPR_FEED_TENANTS` (Render env, comma list of client ids). Empty = off for
-everyone: no Connect link, no poll, transcript tools unchanged. On prod it is `Guy-Wilson` only.
-**No client is added until Guy says so** (he is away 15-28 Nov 2026; Meagan Smith is the first
-candidate). `WISPR_OAUTH_CLIENT_ID` = the public client id Wispr issued when Wingguy registered
+everyone: no Connect link, no poll, transcript tools unchanged. `*` = every client. **On prod it is
+`*` since 2 Dec 2026** (Guy: "make that available for all my clients") - every client sees Connect Wispr
+under Settings > Your Meeting Recorder; only those who connect are polled. `WISPR_OAUTH_CLIENT_ID` = the public client id Wispr issued when Wingguy registered
 (`scripts/wispr-register-client.js`, run once).
 
 **Pieces.**
