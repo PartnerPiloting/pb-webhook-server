@@ -22,6 +22,7 @@ const JOURNEY_FILE = path.join(__dirname, '..', 'content', 'client-journey.json'
 const HOW_TO = {
   claude: { href: '/connect-wingguy', label: 'Have a go at it on your own', sub: 'Connecting Wingguy to Claude, step by step - about five minutes' },
   voice: { href: '/your-claude-key', label: 'Have a go at it on your own', sub: 'Setting up your Claude key, step by step - about fifteen minutes' },
+  calendar: { href: '/inbox', label: 'See how "go through my inbox" works', sub: 'The two-minute setup, and a made-up run' },
   linkedin: { href: '/install-wingguy', label: "See exactly how we'll install it", sub: 'Every screen pictured, Windows or Mac - about two minutes' },
 };
 
@@ -218,8 +219,8 @@ ${renderBoxes(stop)}
 ${stop.why ? `  <p class="why-line" id="why-${esc(stop.key)}-first"><b>Why ${esc(stop.name)} comes first:</b> ${esc(stop.why)}</p>` : ''}
 ${(stop.more || []).map((p) => `  <p>${esc(p)}</p>`).join('\n')}
 ${renderPanel(stop)}
-${(stop.moreAfter || []).map((p) => `  <p>${esc(p)}</p>`).join('\n')}
 ${renderExamples(stop)}
+${(stop.moreAfter || []).map((p) => `  <p>${esc(p)}</p>`).join('\n')}
 ${renderSections(stop)}
   <div class="parts">
 ${parts}

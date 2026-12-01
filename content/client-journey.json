@@ -135,12 +135,28 @@
     {
       "key": "calendar",
       "name": "Calendar and email",
-      "line": "Booking meetings and drafting email for you.",
+      "line": "Booking meetings and drafting email - just by asking.",
       "when": "Session three",
-      "intro": "Once people start replying, the next job is getting a time in the diary without the back-and-forth.",
-      "happens": "One approval connects your calendar and your mailbox. Wingguy can then offer times that are really free, book the meeting, and draft the email.",
-      "yourPart": "Click approve, then we test it together: one real booking, one real draft.",
-      "walkAway": "Meetings booked from a conversation in a couple of lines. Emails arrive as drafts for you to send - never sent for you."
+      "intro": "Once people start replying, the next job is getting a time in the diary without the back-and-forth, and keeping on top of your email. One approval connects your calendar and your mailbox to Wingguy - Google or Microsoft.",
+      "picture": { "src": "/assets/journey-calendar-connect.png", "alt": "A box titled Connect a new account: Select the type of account you want to connect, with Google and Microsoft both outlined in red." },
+      "more": [
+        "Check the account it shows is the one you use for work. If you're signed in to more than one Google account, it's easy to approve the wrong one."
+      ],
+      "examplesHeading": "Then just ask your Claude",
+      "examples": [
+        { "say": "Offer him three times", "what": "real free slots that suit you both. If they've sent you a booking link, Wingguy reads that instead." },
+        { "say": "Book it", "what": "the invite, your meeting link and the reminders, all sent." },
+        { "say": "Set my booking hours", "what": "which days, what times, and how much gap between meetings." },
+        { "say": "Email Sarah about Thursday", "what": "a real draft in your Drafts folder, on the right thread." },
+        { "say": "What did she say in her last email?", "what": "it reads it to you, or shows the whole back-and-forth." },
+        { "say": "Go through my inbox", "what": "clears what needs nothing from you, then takes you through the rest one by one." }
+      ],
+      "moreAfter": [
+        "Wingguy never sends an email for you - every one arrives as a draft for you to read and send."
+      ],
+      "happens": "On our third session I give you a link. Click it, choose Google or Microsoft, sign in to your work account and approve. Then we set your meeting room - the Zoom, Teams or Meet link your invites carry.",
+      "yourPart": "Click approve, then we test it together - one real booking, one real draft.",
+      "walkAway": "Meetings booked from a conversation in a couple of lines, and emails that arrive as drafts for you to send - never sent for you."
     },
     {
       "key": "calls",
