@@ -306,7 +306,7 @@ router.get('/leads/search', async (req, res) => {
     let filterParts = [];
     
     // Track if any filters are applied (for total count optimization)
-    const hasFilters = (searchTerm && searchTerm.trim() !== '') || (priority && priority !== 'all') || (searchTerms && searchTerms.trim() !== '') || connection === 'connected' || connection === 'not_connected' || !!campaignFormula;
+    const hasFilters = (searchTerm && searchTerm.trim() !== '') || (priority && priority !== 'all') || (searchTerms && searchTerms.trim() !== '') || connection === 'connected' || connection === 'not_connected' || connection === 'replied' || !!campaignFormula;
     
     // Add name, email, and LinkedIn URL search filter (only if search term provided)
     if (searchTerm && searchTerm.trim() !== '') {
@@ -380,6 +380,8 @@ router.get('/leads/search', async (req, res) => {
     // Connection filter: connected = has a Date Connected (the reliable signal), not = blank
     if (connection === 'connected') filterParts.push('{Date Connected}');
     if (connection === 'not_connected') filterParts.push('NOT({Date Connected})');
+    // "They've replied" (Rick Wong, 1 Dec 2026) - ticked when a message from their side is saved (utils/leadReplied.js)
+    if (connection === 'replied') filterParts.push('{Lead Has Replied}');
     if (campaignFormula) filterParts.push(campaignFormula);
     // "No tag" (23 Nov 2026): people the client has not tagged yet
     if (unlabelled === '1') filterParts.push(leadCampaign.UNLABELLED_FORMULA);
@@ -652,6 +654,8 @@ router.get('/leads/export', async (req, res) => {
     // Connection filter: connected = has a Date Connected (the reliable signal), not = blank
     if (connection === 'connected') filterParts.push('{Date Connected}');
     if (connection === 'not_connected') filterParts.push('NOT({Date Connected})');
+    // "They've replied" (Rick Wong, 1 Dec 2026) - ticked when a message from their side is saved (utils/leadReplied.js)
+    if (connection === 'replied') filterParts.push('{Lead Has Replied}');
     // Campaign filter, same as /leads/search (2026-11-23)
     const exportCampaignFormula = leadCampaign.filterFormula(campaign);
     if (exportCampaignFormula) filterParts.push(exportCampaignFormula);
@@ -1193,6 +1197,7 @@ router.get('/leads/by-linkedin-url', async (req, res) => {
 const { parseConversation } = require('../../../utils/messageParser');
 const { updateSection, getSection, getSectionsSummary, addManualNote, setTags, getTags, parseNotesIntoSections, rebuildNotesFromSections, mergeAndSortMessages } = require('../../../utils/notesSectionManager');
 const { evaluateReconnectAutoCease } = require('../../../services/reconnectAutoCease');
+const { leadHasReplied } = require('../../../utils/leadReplied');
 const { shouldAutoTickThanks } = require('../../../utils/thanksAutoTick');
 
 /**
@@ -2774,6 +2779,12 @@ router.patch('/leads/:id/quick-update', async (req, res) => {
           : processedContent;
         noteUpdateResult = updateSection(currentNotes, section, mergedContent, { replace: true });
         updates['Notes'] = noteUpdateResult.notes;
+
+        // "They've replied" (Rick Wong, 1 Dec 2026): a message from their side ticks the box the
+        // Lead Search filter and the CSV export read. Only ever adds the tick (utils/leadReplied.js).
+        if (!currentLead.fields['Lead Has Replied'] && leadHasReplied(updates['Notes'], req.client?.clientName)) {
+          updates['Lead Has Replied'] = true;
+        }
 
         // Date guard (utils/captureDateGuard.js): a capture whose dates look wrong is still saved -
         // the text is real and a human can fix a date - but it is never saved SILENTLY. The newest

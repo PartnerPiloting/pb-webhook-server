@@ -895,6 +895,7 @@ const LeadSearchEnhanced = ({
               <option value="all">{showRecentShortcut ? 'Everyone' : 'All'}</option>
               <option value="connected">{showRecentShortcut ? 'Connected to you' : 'Connected'}</option>
               <option value="not_connected">{showRecentShortcut ? 'Not connected yet' : 'Not connected'}</option>
+              <option value="replied">They've replied</option>
             </select>
             {showCampaignFilter && (
               <>
@@ -969,7 +970,7 @@ const LeadSearchEnhanced = ({
           )}
           {connection !== 'all' && (
             <span className="px-2 py-1 bg-purple-100 text-purple-800 rounded-full text-xs">
-              {connection === 'connected' ? 'Connected' : 'Not connected'}
+              {connection === 'connected' ? 'Connected' : connection === 'replied' ? "They've replied" : 'Not connected'}
             </span>
           )}
           {unlabelled && (

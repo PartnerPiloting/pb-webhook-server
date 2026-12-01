@@ -36,6 +36,7 @@
  */
 
 const { getSection, updateSection, mergeAndSortMessages, normalizeMessageText } = require('../utils/notesSectionManager');
+const { leadHasReplied } = require('../utils/leadReplied');
 
 const NOTES_FIELD = 'Notes';
 const LEADS_TABLE = 'Leads';
@@ -236,7 +237,10 @@ async function recordLhMessages({ base, recordId, lh, clientName, timezone, log 
             return { added: 0, skipped };
         }
 
-        await base(LEADS_TABLE).update(recordId, { [NOTES_FIELD]: notes });
+        const fields = { [NOTES_FIELD]: notes };
+        // "They've replied" tick (utils/leadReplied.js) - only ever added, never taken away.
+        if (!record.get('Lead Has Replied') && leadHasReplied(notes, (lh && lh.my_full_name) || clientName)) fields['Lead Has Replied'] = true;
+        await base(LEADS_TABLE).update(recordId, fields);
         const undated = messageLines.filter(m => m.usedFallbackTime).length;
         logger.info(`Filed ${added} LH message(s) into Notes for ${recordId}${skipped ? ` (${skipped} already present)` : ''}${undated ? ` - ${undated} had no readable send time` : ''}`);
         return { added, skipped };

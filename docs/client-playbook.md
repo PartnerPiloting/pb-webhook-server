@@ -2650,7 +2650,8 @@ columns.
 **A working list of leads.** Under the search and filters there's a row that says "Export matching
 leads". **Export All to CSV** downloads whoever the screen is showing. With no search and no
 filters, that's all your leads. Narrow it first - by tag, campaign, priority or connection - and you
-get just those people. This file carries more on each lead: their score, status, the date you
+get just those people. Want only the people you have actually had a conversation with? Set the
+connection box to **They've replied** - that's everyone who has written back to you on LinkedIn. This file carries more on each lead: their score, status, the date you
 connected, your next follow-up date, and everything Linked Helper collected from their profile.
 
 **Just the emails, phones or LinkedIn links.** The same "Export matching leads" row has three more
