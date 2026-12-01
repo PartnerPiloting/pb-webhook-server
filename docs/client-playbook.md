@@ -939,8 +939,8 @@ still on 12 months - go back to step 2. Then press **Continue order**.
 **7. Make your account and pay.** Your email, a password you choose, and your card. **Save that
 password somewhere you'll find it again** - your password manager, if you use one.
 
-**8. Text me that it's bought.** 0414 975 509. OVH emails you when the machine is ready. There's one
-small step left to let me in to build it, and we do that together - it takes a couple of minutes.
+**8. Email me that it's bought.** OVH emails you when the machine is ready. There's one small step
+left to let me in to build it, and we do that together - it takes a couple of minutes.
 
 ### If OVH has none - Binary Lane
 
