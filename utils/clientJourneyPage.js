@@ -77,7 +77,8 @@ const STYLE = `<style>
   .boxes { margin: 0 0 1.1rem; padding-left: 1.2rem; }
   .hsteps, .hitems { margin: .2rem 0 .6rem; padding-left: 1.3rem; }
   .hsteps li, .hitems li { font-size: 16px; line-height: 1.6; margin: 0 0 .5rem; }
-  .shot-step { max-width: 340px; margin: .5rem 0 .3rem; }
+  .shot-step { max-width: min(340px, 100%); margin: .5rem 0 .3rem; }
+  .part { min-width: 0; }
   .boxes li { font-size: 16px; line-height: 1.55; margin: 0 0 .45rem; }
   .op-body .why-line { padding: 12px 16px; background: var(--cream); border-left: 3px solid var(--gold); border-radius: 0; font-size: 16px; line-height: 1.6; }
   .says { list-style: none; margin: 0 0 1.2rem; padding: 0; }
