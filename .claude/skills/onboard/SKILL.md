@@ -126,7 +126,7 @@ numbers are names, not the order - its "THE ORDER OF PLAY" section and
 `content/client-journey.json` (what the client sees on Start Here, with their own progress) are the
 order:
 
-1. **Wingguy joins your Claude** - session one: steps 0, 1.
+1. **Connect Wingguy to Claude** - session one: steps 0, 1.
 2. **Reconnect** - starts session one: step 15. Show the journey page, then they click the LinkedIn
    link ON the call ("get me the LinkedIn link for <client>" / the Reconnect panel on My Clients).
 3. **Your key and your voice** - HOMEWORK before session two: steps 11 and 6. The post-session-one

@@ -50,7 +50,7 @@ their own progress - is `content/client-journey.json`. Change names or order THE
 
 | Stop (what the client sees) | When | Steps, by number |
 |---|---|---|
-| 1 Wingguy joins your Claude | Session one | 0 [solo], 1 |
+| 1 Connect Wingguy to Claude | Session one | 0 [solo], 1 |
 | 2 Reconnect | Starts session one | **15** - show the journey, they click the LinkedIn link ON the call |
 | 3 Your key and your voice | Homework before session two | 11, 6 |
 | 4 Wingguy inside LinkedIn | Session two | 9, 10, **16**, 12 (the /wg demo is on a real Reconnect row) |
@@ -92,7 +92,7 @@ before or between sessions.
 your name on it - your status, your timezone, your secret access key. I set that up and run an
 automatic health check on it before we start, so everything you touch from here just works.
 
-**Step 1 - Wingguy joins your Claude (2 minutes). [live]** I send you a private link, you paste it
+**Step 1 - Connect Wingguy to Claude (2 minutes). [live]** I send you a private link, you paste it
 into your Claude's settings, and from then on Wingguy lives inside your own Claude - you just talk
 to it in any chat. This is the doorway; everything else happens through it. Then one more minute: we tell your Claude to ask Wingguy first, before its own
 memory - I give you the exact words to paste, and a thirty-second check proves it took.

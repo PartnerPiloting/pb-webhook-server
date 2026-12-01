@@ -330,7 +330,7 @@ Reconnect is no longer a feature bolted on after onboarding - it is where onboar
 it gets a client into real conversations in days with people who already know them. Guy agreed the
 order ("Okay, build it"):
 
-1. Wingguy joins your Claude - session one
+1. Connect Wingguy to Claude - session one
 2. Reconnect - starts session one (they click the LinkedIn link ON the call), live in session two
 3. Your key and your voice - homework between sessions
 4. Wingguy inside LinkedIn - session two: the extension, the Reconnect setup, first messages

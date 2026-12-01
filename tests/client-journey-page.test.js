@@ -34,6 +34,15 @@ check('why-Reconnect-first sits inside the Reconnect stop', () => {
 check('how-to links name real stops', () => {
   for (const k of Object.keys(HOW_TO)) assert.ok(journey.stops.some((s) => s.key === k), k);
 });
+check('every "you\'ll find yourself saying" sentence is a registered client phrase, and shows on the page', () => {
+  const registered = new Set(JSON.stringify(require('../content/client-phrases.json')).match(/"phrase":"[^"]*"/g)
+    .map((m) => m.slice(10, -1).toLowerCase()));
+  journey.stops.forEach((s) => (s.examples || []).forEach((e) => {
+    const said = e.say.replace(/\.\.\.$/, '').toLowerCase();
+    assert.ok(registered.has(said), `not in content/client-phrases.json: "${e.say}"`);
+    assert.ok(html.includes(esc(e.say)), `not on the page: "${e.say}"`);
+  }));
+});
 check('no em or en dash', () => assert.ok(!/[–—]/.test(html)));
 check('meta title', () => assert.ok(pageMeta().title.startsWith(journey.title)));
 

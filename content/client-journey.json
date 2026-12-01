@@ -21,13 +21,21 @@
   "stops": [
     {
       "key": "claude",
-      "name": "Wingguy joins your Claude",
-      "line": "One connection, and Claude knows your world.",
+      "name": "Connect Wingguy to Claude",
+      "line": "One connection, and you run the whole thing just by asking.",
       "when": "Session one",
-      "intro": "Everything else hangs off this. Once Wingguy is connected, your own Claude can see your leads, your conversations and your setup - and can walk you through any step of this journey.",
-      "happens": "We add Wingguy as a connection in your Claude account. It takes a few minutes, together on the call.",
-      "yourPart": "Sign in to Claude and approve the connection. After that, two phrases do most of the work: \"where are we up to?\" and \"continue\".",
-      "walkAway": "A Claude that answers questions about your own setup, in Guy's words, instead of guessing."
+      "intro": "Everything else hangs off this. Once Wingguy is connected, your own Claude knows your leads, your conversations, your calendar and your campaigns - and you work all of it in plain English. Most people are surprised how far that goes.",
+      "examplesHeading": "A few things you'll find yourself saying",
+      "examples": [
+        { "say": "Prep me for my meetings", "what": "today's diary, plus everything Wingguy knows about who you're meeting." },
+        { "say": "Draft the follow-up from my last call", "what": "written from what was actually said." },
+        { "say": "Wingguy wrote this - in future I'd like...", "what": "teach it how you write, and it sticks for good." },
+        { "say": "Top up my campaign with this search", "what": "run your LinkedIn campaign from the chat." },
+        { "say": "Remind me about Sarah", "what": "your whole history with anyone, in one go." }
+      ],
+      "happens": "We add Wingguy as a connection in your Claude account. A few minutes, together on the call.",
+      "yourPart": "Sign in to Claude and approve the connection. Then start asking.",
+      "walkAway": "A Claude that knows your world, and answers from the facts instead of guessing."
     },
     {
       "key": "reconnect",

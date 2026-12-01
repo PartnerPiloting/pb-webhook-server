@@ -7,7 +7,7 @@
 //
 // Why it exists: the portal shows the journey only inside a client's own login, folded away, opened
 // by clicking a stop. A welcome email had nothing to link to. Guy, 1 Dec 2026 (Courtney Ives'
-// welcome): "links to the whole roadmap - what Wingguy joins your Claude means, what Reconnect
+// welcome): "links to the whole roadmap - what connecting Wingguy to Claude means, what Reconnect
 // means, and what we'll be doing."
 //
 // Shell: the same editorial one-pager look as /connect-wingguy and /your-claude-key.
@@ -20,8 +20,8 @@ const JOURNEY_FILE = path.join(__dirname, '..', 'content', 'client-journey.json'
 // Where a stop has a public step-by-step page of its own, the stop points to it. Only pages a
 // client can open without logging in - portal links would need their token.
 const HOW_TO = {
-  claude: { href: '/connect-wingguy', label: 'Doing it on your own: connecting Wingguy to your Claude' },
-  voice: { href: '/your-claude-key', label: 'Doing it on your own: setting up your Claude key' },
+  claude: { href: '/connect-wingguy', label: 'Have a go at it on your own', sub: 'Connecting Wingguy to Claude, step by step - about five minutes' },
+  voice: { href: '/your-claude-key', label: 'Have a go at it on your own', sub: 'Setting up your Claude key, step by step - about fifteen minutes' },
 };
 
 function esc(s) {
@@ -73,7 +73,14 @@ const STYLE = `<style>
   .why { margin: 1.2rem 0 1.4rem; padding: 14px 18px 4px; border: 1px solid var(--rule); border-left: 3px solid var(--gold); border-radius: 3px; background: var(--cream); }
   .op-body .why p { font-size: 16px; line-height: 1.6; margin: 0 0 .7rem; color: var(--ink-mid); }
   .why-h { font-size: 17px; color: var(--ink-deep); }
-  .op-body .howto { font-size: 15px; margin: 0 0 .6rem; }
+  .says { list-style: none; margin: 0 0 1.2rem; padding: 0; }
+  .says li { font-size: 16px; line-height: 1.55; margin: 0 0 .55rem; padding-left: 14px; border-left: 3px solid var(--gold); }
+  .says-h { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 .5rem; }
+  .op-body .howto { margin: .4rem 0 1rem; }
+  .op-body .howto a { display: block; padding: 14px 18px; background: var(--dark); color: var(--cream); border-left: 5px solid var(--gold); border-radius: 4px; text-decoration: none; }
+  .op-body .howto a:hover { background: #2f2a23; }
+  .howto-l { display: block; font-size: 20px; line-height: 1.3; }
+  .howto-s { display: block; font-size: 14px; color: var(--gold); margin-top: 3px; font-style: italic; }
   .op-body .top { font-size: 13px; margin: 0; }
   .op-body .top a { color: var(--ink-soft); }
   .op-foot { padding: 18px 40px 6px; border-top: 1px solid var(--rule); margin-top: 1.6rem; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
@@ -97,6 +104,17 @@ ${reasons}
 </div>`;
 }
 
+// "Things you'll find yourself saying" - only stops that carry examples (stop 1 since 1 Dec 2026).
+// Every sentence must already be in content/client-phrases.json (tests/client-journey-page.test.js).
+function renderExamples(stop) {
+  if (!Array.isArray(stop.examples) || !stop.examples.length) return '';
+  const items = stop.examples.map((e) => `<li><b>"${esc(e.say)}"</b> - ${esc(e.what)}</li>`).join('\n');
+  return `  <p class="says-h">${esc(stop.examplesHeading || "Things you'll find yourself saying")}</p>
+  <ul class="says">
+${items}
+  </ul>`;
+}
+
 function renderStop(stop, n, why) {
   const how = HOW_TO[stop.key];
   const parts = [
@@ -110,11 +128,12 @@ function renderStop(stop, n, why) {
   <h2>${esc(stop.name)}</h2>
   <p class="stop-line">${esc(stop.line)}</p>
   <p>${esc(stop.intro)}</p>
+${renderExamples(stop)}
   <div class="parts">
 ${parts}
   </div>
 ${stop.key === 'reconnect' ? renderWhy(why) : ''}
-${how ? `  <p class="howto"><a href="${how.href}">${esc(how.label)} &rarr;</a></p>` : ''}
+${how ? `  <p class="howto"><a href="${how.href}"><span class="howto-l">${esc(how.label)} &rarr;</span><span class="howto-s">${esc(how.sub)}</span></a></p>` : ''}
   <p class="top"><a href="#map">Back to the map</a></p>
 </section>`;
 }
