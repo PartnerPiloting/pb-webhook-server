@@ -13282,6 +13282,49 @@ router.get("/api/cron/lh-backup-watch", async (req, res) => {
   }
 });
 
+// ---------------------------------------------------------------
+// GET  /api/cron/supplier-watch          - one pass now (it also runs by itself every hour)
+// POST /api/cron/supplier-watch/screens  - the weekly screen check reports what it found
+// Is there a client machine to rent today, at the price the pages state? Emails Guy only on
+// a change - see services/supplierWatch.js (Binary Lane sold out everywhere, 1 Dec 2026).
+// ?dry=1 reads and compares without sending mail.
+// Auth: Bearer PB_WEBHOOK_SECRET
+// ---------------------------------------------------------------
+router.get("/api/cron/supplier-watch", async (req, res) => {
+  const secret = process.env.PB_WEBHOOK_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+  try {
+    const sw = require('../services/supplierWatch');
+    const store = sw.liveStore();
+    if (!store) return res.status(503).json({ ok: false, error: 'no database' });
+    const result = await sw.runSupplierWatch({ store, dryRun: req.query.dry === '1' });
+    return res.json({ ...result, heartbeat: sw.getSupplierWatchStatus() });
+  } catch (e) {
+    console.error(`[supplier-watch] ${e.message}`);
+    return res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+router.post("/api/cron/supplier-watch/screens", async (req, res) => {
+  const secret = process.env.PB_WEBHOOK_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+  try {
+    const sw = require('../services/supplierWatch');
+    const store = sw.liveStore();
+    if (!store) return res.status(503).json({ ok: false, error: 'no database' });
+    const problems = Array.isArray(req.body && req.body.problems) ? req.body.problems.map(String).slice(0, 40) : null;
+    if (!problems) return res.status(400).json({ ok: false, error: 'problems must be a list' });
+    return res.json(await sw.reportScreenCheck({ problems }, { store }));
+  } catch (e) {
+    console.error(`[supplier-watch/screens] ${e.message}`);
+    return res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
 // Auth: Bearer PB_WEBHOOK_SECRET
 // ---------------------------------------------------------------
 router.get("/api/cron/smart-followup-sweep", async (req, res) => {

@@ -274,6 +274,15 @@ one is five promises in an email that all work first go.
   next session date/agenda, and any new traps hit. Update the MEMORY.md hook line.
 - Draft the follow-up email: what we got done - homework (max 2-3 concrete items, written
   because verbal homework does not stick) - what's next.
+- **Did the screens match the pictures? (Guy 2026-12-01)** For every stop the client walked from a
+  page with pictures - the Claude key, the extension, Fathom, renting the machine
+  (knowaguy.com.au/your-machine), opening it, the licence - check the transcript for any moment a
+  screen did not match what the page or their Claude described, and ask in the wrap email: "Did
+  every screen look like the pictures? If one didn't, email me a screenshot." A mismatch goes in the
+  owed list as "page out of date: <page>, <what differed>" and Guy is told in the report. These
+  screens sit behind a login, so a client walking them is the only check they get; the public ones
+  (OVH's order page, stock, prices) are watched by `services/supplierWatch.js` and
+  `scripts/check-supplier-screens.js`, which email Guy by themselves.
 - **Referrals (2026-09-14):** if the client introduced someone to Guy on the call, or Guy promised
   them (or their referral) an introduction, log it with `wingguy_referrals` (action=log; direction
   "To Guy" for their intro, "From Guy" + introduced_to for Guy's promise). A referred prospect who

@@ -181,3 +181,30 @@ That reads the tools the connector really registers and fails on any the list do
 on any the list names that no longer exist, and on any sentence not in
 `content/client-phrases.json`. On 9 Nov 2026 the hand-written answer still said leads arrive by
 copy and paste and never mentioned the Linked Helper machine - this is why it is now a list.
+
+## Where a client's Linked Helper machine is rented - content/machine-suppliers.json
+
+Three suppliers in order (Guy, 1 Dec 2026): OVH Sydney first, Binary Lane second, Vultr third - the
+first with a machine in Australia on the day. The client steps are `content/site/your-machine.html`
+and the playbook topic YOUR LINKED HELPER MACHINE; the prices they state are in
+`content/machine-suppliers.json`, and the test fails when the pages and that file disagree.
+
+Two things watch the suppliers so nobody has to remember to look:
+
+- `services/supplierWatch.js` runs on the server every hour: stock and price from OVH's and Binary
+  Lane's public lists. It emails Guy only on a change seen twice running. One pass by hand:
+  `GET /api/cron/supplier-watch?dry=1` (Bearer PB_WEBHOOK_SECRET) - it also says where to send a
+  client today. To answer "is OVH in stock?", call that, don't guess.
+- `scripts/check-supplier-screens.js` opens OVH's order page in headless Chrome and checks the
+  words and the 12-month default the steps depend on. It runs weekly as a scheduled task on Guy's
+  computer and reports to the server, which emails Guy when the finding changes.
+
+Screens behind a login (Binary Lane, Vultr, OVH's payment pages, Linked Helper) are checked by the
+next client who walks them - the onboard skill asks at every wrap.
+
+```
+node tests/supplier-watch.test.js
+```
+
+When a price or a screen changes: the renting page, the playbook topic, stop 8's "What it costs",
+then the JSON - together.

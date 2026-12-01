@@ -2011,6 +2011,17 @@ try {
     moduleLogger.error('index.js: Error starting bounce watch', e.message, e.stack);
 }
 
+// Supplier watch: hourly, is there a client Linked Helper machine to rent (OVH, then Binary Lane) and
+// at the price the pages state? Emails Guy only on a change (Binary Lane sold out everywhere, 2026-12-01).
+// SUPPLIER_WATCH=off kills it.
+try {
+    const { startSupplierWatch } = require('./services/supplierWatch.js');
+    startSupplierWatch();
+    moduleLogger.info('index.js: Supplier watch init');
+} catch (e) {
+    moduleLogger.error('index.js: Error starting supplier watch', e.message, e.stack);
+}
+
 // Wingguy monitor: daily 7am-Brisbane self-check (landmark misses + profile-blind draft rate) that
 // emails Guy ONLY when something breaches, plus a Monday all-green heartbeat. WINGGUY_MONITOR=off kills it.
 try {

@@ -1,0 +1,63 @@
+{
+  "_what": "Where a NEW client's Linked Helper machine is rented, in order, and the facts the client pages state about each. services/supplierWatch.js reads the suppliers' own public lists every hour and emails Guy when stock or a price changes; scripts/check-supplier-screens.js opens OVH's order page in a real browser and checks the words and defaults the steps depend on.",
+  "_why": "Guy, 1 Dec 2026: Binary Lane sold out in every city and nobody knew until a client was about to buy. The same day the client pages were rewritten around OVH's order screens, which OVH can change without telling anyone. A page that walks a client to a sold-out supplier, or to a button that has moved, is worse than no page.",
+  "_rules": [
+    "The order here is Guy's decision (1 Dec 2026): OVH first, Binary Lane second, Vultr third.",
+    "When a price or a screen changes, bring these into line together: content/site/your-machine.html, docs/client-playbook.md (YOUR LINKED HELPER MACHINE), content/client-journey.json (stop 'newpeople', What it costs), then this file.",
+    "Vultr has no public stock list and its order screens are behind a login, so nothing here watches it."
+  ],
+  "pages": [
+    "content/site/your-machine.html",
+    "docs/client-playbook.md",
+    "content/client-journey.json"
+  ],
+  "ovh": {
+    "name": "OVH",
+    "planCode": "vps-2027-model2",
+    "planName": "VPS-2",
+    "datacenter": "SYD",
+    "priceExGst": 14,
+    "priceIncGst": 15.4,
+    "commitments": [0, 6, 12],
+    "stockUrl": "https://ca.api.ovh.com/v1/vps/order/rule/datacenter?ovhSubsidiary=AU&planCode=vps-2027-model2",
+    "catalogueUrl": "https://ca.api.ovh.com/v1/order/catalog/public/vps?ovhSubsidiary=AU",
+    "orderPage": "https://www.ovhcloud.com/en-au/vps/configurator/?planCode=vps-2027-model2",
+    "screen": {
+      "mustShow": [
+        "Choose your VPS",
+        "VPS-2 2027",
+        "4 vCore",
+        "8 GB RAM",
+        "Commitment period",
+        "No commitment",
+        "Select the location of your VPS",
+        "Asia/Oceania",
+        "Asia Pacific (Australia - Sydney)",
+        "Choose your image",
+        "Ubuntu",
+        "Version 26.04",
+        "Choose your options",
+        "Snapshot backup",
+        "Premium automatic backup",
+        "Additional storage",
+        "Continue",
+        "Continue order"
+      ],
+      "defaultCommitment": "12 months",
+      "totalAfterNoCommitment": "A$14.00"
+    }
+  },
+  "binaryLane": {
+    "name": "Binary Lane",
+    "slug": "std-2vcpu",
+    "regions": ["bne", "syd", "mel", "per", "adl"],
+    "priceExGst": 19.6,
+    "priceIncGst": 21.56,
+    "sizesUrl": "https://api.binarylane.com.au/v2/sizes"
+  },
+  "vultr": {
+    "name": "Vultr",
+    "plan": "Cloud Compute, Regular Performance, 2 vCPUs / 4 GB, Sydney",
+    "priceUsd": 20
+  }
+}
