@@ -115,6 +115,18 @@
       "more": [
         "It works on anyone: a brand-new connection (the thank-you), someone who has just replied, someone you haven't spoken to in years."
       ],
+      "situations": {
+        "heading": "It reads where the conversation is up to, and does the right thing",
+        "items": [
+          { "when": "They've just accepted you", "does": "it drafts a proper thank-you from their profile, not a template." },
+          { "when": "They said \"happy to have a chat sometime\"", "does": "it asks whether a short call suits, rather than throwing times at them." },
+          { "when": "They said \"sure, what works for you?\"", "does": "it checks your calendar and offers real free times, shown in both your time zones." },
+          { "when": "They said \"Tuesday at 2 works\"", "does": "it checks Tuesday at 2 is still free and, the moment you say yes, books it: the invite, your meeting link, the reminders, and the \"see you then\" reply." },
+          { "when": "They sent their own booking link (Calendly and the like)", "does": "it reads their free times, finds one that suits you both, and books it once you say yes." },
+          { "when": "You offered times and they went quiet", "does": "it offers fresh times rather than repeating the old ones." }
+        ],
+        "after": "The calendar parts switch on once your calendar is connected, at stop 5."
+      },
       "panel": {
         "heading": "Then just talk to it, in the Wingguy window",
         "items": [
@@ -148,6 +160,7 @@
         { "say": "Go through my inbox", "what": "clears what needs nothing from you, then takes you through the rest one by one." }
       ],
       "moreAfter": [
+        "Inside LinkedIn, /wg does the same - it offers times and books meetings right in the conversation.",
         "Wingguy never sends an email for you - every one arrives as a draft for you to read and send."
       ],
       "happens": "On our third session I give you a link. Click it, choose Google or Microsoft, sign in to your work account and approve. Then we set your meeting room - the Zoom, Teams or Meet link your invites carry.",

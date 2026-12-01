@@ -201,6 +201,19 @@ ${items}
   </ul>`;
 }
 
+// How /wg reads where a conversation is up to (stop 4, 1 Dec 2026): made-up situations, each a
+// behaviour already built (ask before times, both clocks, booking-link reader, re-offer, confirm-first).
+function renderSituations(stop) {
+  const s = stop.situations;
+  if (!s || !Array.isArray(s.items) || !s.items.length) return '';
+  const items = s.items.map((i) => `<li><b>${esc(i.when)}</b> - ${esc(i.does)}</li>`).join('\n');
+  return `  <p class="says-h">${esc(s.heading)}</p>
+  <ul class="says">
+${items}
+  </ul>
+${s.after ? `  <p class="note">${esc(s.after)}</p>` : ''}`;
+}
+
 function renderStop(stop, n, why) {
   const how = stop.sections ? null : HOW_TO[stop.key];
   const parts = [
@@ -218,6 +231,7 @@ ${renderPicture(stop)}
 ${renderBoxes(stop)}
 ${stop.why ? `  <p class="why-line" id="why-${esc(stop.key)}-first"><b>Why ${esc(stop.name)} comes first:</b> ${esc(stop.why)}</p>` : ''}
 ${(stop.more || []).map((p) => `  <p>${esc(p)}</p>`).join('\n')}
+${renderSituations(stop)}
 ${renderPanel(stop)}
 ${renderExamples(stop)}
 ${(stop.moreAfter || []).map((p) => `  <p>${esc(p)}</p>`).join('\n')}
