@@ -196,6 +196,15 @@ const PAGES = {
       'One link, pasted once into Claude, and Wingguy is in every chat. '
       + 'Three steps with pictures, about five minutes.',
   },
+  // Installing the browser extension, every screen pictured (1 Dec 2026, Guy: "this is often where
+  // we come unstuck"). A Windows | Mac switch on the page; the download itself stays in the portal.
+  install: {
+    file: 'install-wingguy.html',
+    title: 'Installing the Wingguy extension - I Know A Guy',
+    description:
+      'The small add-on that puts Wingguy inside your LinkedIn messaging. Six steps with pictures, '
+      + 'Windows or Mac, about two minutes.',
+  },
   // The client's link library (17 Oct 2026): where links are set up (the setup page for the
   // plain ones, Claude for any with a "when"), copy-ready examples of what to type, and why a
   // link needs a when. Mirrors the playbook topic YOUR LINKS; linked from the hub's "Your links"
@@ -395,6 +404,7 @@ module.exports = function mountMarketingSite(app) {
   router.get('/your-licence', servePage(PAGES.licence));
   router.get('/your-claude-key', servePage(PAGES.claudeKey));
   router.get('/connect-wingguy', servePage(PAGES.connect));
+  router.get('/install-wingguy', servePage(PAGES.install));
   router.get('/your-links', servePage(PAGES.links));
   router.get('/introduction-example', servePage(PAGES.introExample));
   router.get('/follow-ups-example', servePage(PAGES.followupsExample));

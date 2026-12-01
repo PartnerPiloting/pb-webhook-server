@@ -1283,6 +1283,8 @@ the browser extension card. That opens the install page, which walks you through
 about two minutes, and you only do the full set-up once. It's the one place the steps are kept up to
 date, so follow it rather than anything you've seen elsewhere.
 
+**Every screen, pictured - Windows or Mac:** https://knowaguy.com.au/install-wingguy
+
 **Your Claude key goes in first if you can.** The extension writes with your own Claude key. The
 install page puts the key box first and the download under it - you can install before the key is
 in, it just won't write anything until it is. The Claude key topic shows you how.

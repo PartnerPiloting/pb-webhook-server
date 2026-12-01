@@ -22,6 +22,7 @@ const JOURNEY_FILE = path.join(__dirname, '..', 'content', 'client-journey.json'
 const HOW_TO = {
   claude: { href: '/connect-wingguy', label: 'Have a go at it on your own', sub: 'Connecting Wingguy to Claude, step by step - about five minutes' },
   voice: { href: '/your-claude-key', label: 'Have a go at it on your own', sub: 'Setting up your Claude key, step by step - about fifteen minutes' },
+  linkedin: { href: '/install-wingguy', label: "See exactly how we'll install it", sub: 'Every screen pictured, Windows or Mac - about two minutes' },
 };
 
 function esc(s) {

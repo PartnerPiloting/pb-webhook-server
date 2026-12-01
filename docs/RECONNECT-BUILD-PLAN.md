@@ -333,7 +333,7 @@ order ("Okay, build it"):
 1. Connect Wingguy to Claude - session one
 2. Reconnect - starts session one (they click the LinkedIn link ON the call), live in session two
 3. Your key and your voice - homework between sessions
-4. Wingguy inside LinkedIn - session two: the extension, the Reconnect setup, first messages
+4. Wingguy inside your LinkedIn messaging - session two: the extension, the Reconnect setup, first messages
 5. Calendar and email - session three
 6. Your calls, remembered - session three
 7. Your daily rhythm - from session two on

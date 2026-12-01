@@ -131,7 +131,7 @@ order:
    link ON the call ("get me the LinkedIn link for <client>" / the Reconnect panel on My Clients).
 3. **Your key and your voice** - HOMEWORK before session two: steps 11 and 6. The post-session-one
    email carries BOTH. Session two cannot run without them.
-4. **Wingguy inside LinkedIn** - session two: steps 9, 10, then 16 (in THEIR Claude: "set up my
+4. **Wingguy inside your LinkedIn messaging** - session two: steps 9, 10, then 16 (in THEIR Claude: "set up my
    reconnect list" - description, 30 samples, two yeses) and 12 (the /wg demo on a real Reconnect row).
 5. **Calendar and email** - session three: steps 2, 3, 4, 5.
 6. **Your calls, remembered** - session three: steps 7, 8.

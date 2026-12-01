@@ -53,7 +53,7 @@ their own progress - is `content/client-journey.json`. Change names or order THE
 | 1 Connect Wingguy to Claude | Session one | 0 [solo], 1 |
 | 2 Reconnect | Starts session one | **15** - show the journey, they click the LinkedIn link ON the call |
 | 3 Your key and your voice | Homework before session two | 11, 6 |
-| 4 Wingguy inside LinkedIn | Session two | 9, 10, **16**, 12 (the /wg demo is on a real Reconnect row) |
+| 4 Wingguy inside your LinkedIn messaging | Session two | 9, 10, **16**, 12 (the /wg demo is on a real Reconnect row) |
 | 5 Calendar and email | Session three | 2, 3, 4, 5 |
 | 6 Your calls, remembered | Session three | 7, 8 |
 | 7 Your daily rhythm | From session two on | 13 |

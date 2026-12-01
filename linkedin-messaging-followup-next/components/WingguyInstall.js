@@ -274,6 +274,11 @@ function WingguyInstallInner() {
       <p className="mb-6 mt-[10px] max-w-[56ch] text-[16.5px] leading-relaxed text-slate-600">
         This takes about two minutes, and you only do the full set-up once. A couple of the steps have
         slightly technical-sounding names - don&rsquo;t let that put you off. I&rsquo;ll tell you exactly what to click.
+        {' '}Want to see every screen first, for Windows or Mac?{' '}
+        <a className="font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-900"
+          href="https://knowaguy.com.au/install-wingguy" target="_blank" rel="noopener noreferrer">
+          The steps with pictures
+        </a>.
       </p>
 
       {keyStep && !keySaved && <KeyStepCard authHeaders={authHeaders} onSaved={() => setKeySaved(true)} />}
