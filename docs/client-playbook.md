@@ -875,14 +875,14 @@ and press the bin to take them off it. Then go back to the old campaign and do A
 
 ## YOUR LINKED HELPER MACHINE - SETTING IT UP IN TEN MINUTES
 
-Ten minutes, about $21.50 a month, and you can't break anything.
+Ten minutes, about $15 a month, and you can't break anything.
 
-That last part is worth saying properly. If you pick the wrong city, or the wrong version, or change
-your mind entirely - you delete the machine and start again. It'll have cost you cents. Nothing on
-these screens is a decision you're stuck with.
+That last part is worth saying properly. If you pick the wrong thing, or change your mind entirely -
+you cancel the machine and start again. The most it can cost you is one month. Nothing on these
+screens is a decision you're stuck with.
 
 We'll go one screen at a time. Tell me what you're looking at and I'll keep you on track. If you'd
-rather see the screens first, the three that matter are here, with pictures:
+rather see the screens first, they're here, with pictures:
 https://knowaguy.com.au/your-machine
 
 **Why it's not on your laptop.** Linked Helper is a program, not a website - it has to be actually
@@ -894,21 +894,67 @@ it's something I fix rather than something you discover.
 **It's your machine.** Your account, your card. If you ever walk away you cancel it yourself and
 nothing of yours is tangled up in mine. Everything after the purchase is my job.
 
-**Where: Binary Lane**, an Australian company with data centres in Sydney, Melbourne, Brisbane, Perth
-and Adelaide. Go to binarylane.com.au.
+**Where to rent it.** Machines like this are in short supply around the world at the moment, so
+there are three places, in this order. Take the first that has one available in Australia on the
+day:
+
+1. **OVH** - about $15 a month. The one I use for my own machine.
+2. **Binary Lane** - about $22 a month. An Australian company, and where most of the machines I look
+after live.
+3. **Vultr** - about $33 a month. Only if the other two have nothing.
+
+All three do the same job, so don't wait for a cheaper one to come back - take what's there.
 
 **One thing to know before you start:** the machine must be in Australia. Linked Helper signs in to
 LinkedIn as you, and an account that appears to be in two countries at once is the pattern LinkedIn
-watches for. Any Australian city is fine. The only wrong answer on that list is Singapore.
+watches for. The only wrong answer on any of these lists is Singapore.
 
-### 1. Create your account
+### First choice - OVH
+
+Picture of every screen: https://knowaguy.com.au/your-machine#ovh
+
+Go to ovhcloud.com/en-au/vps.
+
+**1. Choose VPS-2.** Find VPS-2 and press **Configure**. On the next page, check VPS-2 is the one
+selected - 4 vCore, 8 GB RAM.
+
+**2. Choose No commitment - this is the one that matters.** Under **Commitment period**, click **No
+commitment**. The page starts on 12 months, which charges a whole year up front. It will not change
+itself, and it's the only place on these screens where doing nothing gives you the wrong answer.
+
+**3. Choose Sydney.** Under **Select the location of your VPS**, click the **Asia/Oceania** tab,
+then **Australia - Sydney**. If Sydney is greyed out or says unavailable, stop - OVH has none today,
+and we go to Binary Lane instead.
+
+**4. Leave it on Ubuntu.** Under **Choose your image**, Ubuntu is already picked, version 26.04.
+Leave it. You never see or use Ubuntu yourself - it's what I build your machine on.
+
+**5. Tick nothing.** Under **Choose your options**, leave all three boxes unticked. A daily backup
+is already included, and I take my own copy of your machine every night as well. Press **Continue**.
+
+**6. Check the box on the right.** It should read No commitment, Australia - Sydney, Ubuntu 26.04,
+and a total of $14.00 a month - that's $15.40 with GST. If the total says $142.80, the commitment is
+still on 12 months - go back to step 2. Then press **Continue order**.
+
+**7. Make your account and pay.** Your email, a password you choose, and your card. **Save that
+password somewhere you'll find it again** - your password manager, if you use one.
+
+**8. Text me that it's bought.** 0414 975 509. OVH emails you when the machine is ready. There's one
+small step left to let me in to build it, and we do that together - it takes a couple of minutes.
+
+### If OVH has none - Binary Lane
+
+Binary Lane has data centres in Sydney, Melbourne, Brisbane, Perth and Adelaide. Go to
+binarylane.com.au.
+
+#### 1. Create your account
 
 Your email, and a password you choose.
 
 **Save that password somewhere you'll find it again** - your password manager, if you use one. It's
 how you get back into the control panel later.
 
-### 2. Choose the machine
+#### 2. Choose the machine
 
 Picture: https://knowaguy.com.au/your-machine#configure
 
@@ -931,7 +977,7 @@ nothing gives you the wrong answer.
 If you pick the wrong city or the wrong version, it doesn't matter - tell me and we'll sort it. The
 size is the only one worth double-checking before you go on.
 
-### 3. Add my key so I can build it
+#### 3. Add my key so I can build it
 
 Picture: https://knowaguy.com.au/your-machine#ssh-key
 
@@ -960,7 +1006,7 @@ boxes than that, and you can ignore every other one. Leave blank boxes blank, an
 already ticked or chosen exactly as it is. You don't need to set a password, add extra storage or
 IP addresses, or pick any add-ons. If a box makes you wonder whether you need it, you don't.
 
-### 4. Your details
+#### 4. Your details
 
 Name, address, and your mobile. Press **Send Validation SMS** and they'll text you a six-digit code
 to type in.
@@ -968,12 +1014,12 @@ to type in.
 Anything marked optional, leave blank - a company name or ABN isn't needed. The machine is fine in
 your own name.
 
-### 5. Your card, and buy it
+#### 5. Your card, and buy it
 
 The total shown includes GST - about $21.56 a month for this machine. Tick the terms box and click
 **Complete Purchase**.
 
-### 6. Send me one number
+#### 6. Send me one number
 
 Picture: https://knowaguy.com.au/your-machine#ready
 
@@ -990,7 +1036,7 @@ Ignore the advice at the bottom of that box about creating a user account and tu
 login. That's for people running the machine themselves - I take care of all of it. Click
 **Close** and you're done with Binary Lane.
 
-### 7. Switch off one alert
+#### 7. Switch off one alert
 
 Binary Lane emails you whenever the machine uses all of its memory. For a machine running Linked
 Helper all day, that's normal - it's just working hard, and nothing fails. So the email would turn
@@ -1003,17 +1049,22 @@ up most days and mean nothing. I strongly suggest you switch it off now so it st
 Nothing is lost by turning it off - I keep an eye on the machine myself, every few minutes. If you
 skip this step and one of those emails turns up, that's all it is, and you can switch it off then.
 
+### If neither has one - Vultr
+
+Text me on 0414 975 509 and we'll do it together. It's five minutes, and I'll tell you what to pick
+on each screen.
+
 **If anything stops you** - card knocked back, account held for a check, a screen that doesn't match
 what I've described - just text me on 0414 975 509. Don't try again with a different card. New
 accounts get held for a quick look now and then and it's easy for me to sort out; two half-made
 accounts is not.
 
 **The rest is my job.** I build the whole thing on my own - the desktop, Linked Helper, the
-self-restart, the nightly backup, the monitoring. You don't install anything for that. Then I send
-you a link that opens your machine in your web browser. You sign in to Linked Helper and to
-LinkedIn on it in your own time - LinkedIn texts you a code the first time it sees a new machine -
-and the machine finishes setting itself up. It's about ten minutes, and there are pictures of every
-step: https://knowaguy.com.au/open-your-machine
+self-restart, the nightly backup, the monitoring. You don't install anything for that. It takes me a
+day or two. Then I email you a link that opens your machine in your web browser, and a temporary
+Linked Helper login. You sign in on it in your own time, add your LinkedIn - LinkedIn texts you a
+code the first time it sees a new machine - and the machine finishes setting itself up. It's about
+ten minutes, and there are pictures of every step: https://knowaguy.com.au/open-your-machine
 
 Two small things in the meantime: don't sign in to LinkedIn anywhere new, and don't buy a Linked
 Helper licence yet - that decision comes later and there's a separate topic on it.

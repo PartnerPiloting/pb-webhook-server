@@ -100,13 +100,14 @@ Minutes: 3
 Why: Linked Helper wore {{first}} out last time because it lived on the laptop. From now on it lives on a small computer in a data centre that never sleeps. About $20 a month, on {{first}}'s card, cancel any time. Guy builds it later today and minds it. {{first}} never opens it.
 
 Do:
+- Guy: check which supplier has a machine in Australia today - OVH Sydney VPS-2 first (ovhcloud.com/en-au/vps, No commitment, about $15.40 a month), then Binary Lane, then Vultr. The screens for each are on knowaguy.com.au/your-machine. The lines below are the Binary Lane ones.
 - Guy: open binarylane.com.au, Linux VPS. Sign up with {{first}}'s name and email.
 - Guy: pick the 2 CPU / 4 GB / 60 GB plan, about $19.60 a month before GST. City: any Australian one - {{first}}'s own if it is on the list, they all cost the same. Operating system: the newest Ubuntu **LTS** offered - not a newer non-LTS. Hostname: **linkedhelper**, the same as the playbook topic tells clients, so every machine is named alike.
 - Guy: in the SSH key box paste the wg_clients public key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMHSFmW3Yds7YTIVRUK+1Bz1P0YfmNX8JoYQT34LIy73 wingguy-client-machines. If {{first}} has a key of their own, add it alongside - it's their machine.
 - {{first}}: type the card details.
 - Guy: note the machine's address from the confirmation screen for step 16. Nothing else happens on it today.
 
-Worked when: Binary Lane shows the machine running and Guy has its address.
+Worked when: the supplier shows the machine running and Guy has its address.
 
 Watch: The machine must be in the same country as {{first}} - LinkedIn notices an account that seems to be in two places at once. Only the wg_clients key goes on a client machine, never Guy's own production key.
 

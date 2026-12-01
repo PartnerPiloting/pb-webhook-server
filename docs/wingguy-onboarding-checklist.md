@@ -1167,7 +1167,7 @@ the campaign. The shape from here:
 
 | Who | What | How long |
 |---|---|---|
-| Client, by email | Buys the Binary Lane machine, guided by their own Claude via the playbook topic "Your Linked Helper machine". Sends the IP (+ password if they reset one) by text or Zoom chat, never email. | ~10 min, no call |
+| Client, by email | Buys the machine, guided by their own Claude via the playbook topic "Your Linked Helper machine" (pictures: knowaguy.com.au/your-machine). Supplier order since 1 Dec 2026: OVH Sydney VPS-2 first, Binary Lane second, Vultr third - the first with stock in Australia that day. Binary Lane: they paste the key and send the IP. OVH: they text that it is bought, and the last step to let you in is done together (not yet proven on a client account - the first one is the test). Anything secret comes by text or Zoom chat, never email. | ~10 min, no call |
 | You, solo | `setup-ubuntu-vps.sh` with `TS_AUTHKEY=$(node scripts/tailscale-auth-key.js <Client-ID>)` so it joins Tailscale by itself (no login link to click), watchdog, backup. Then `node scripts/machine-browser-link.js <Client-ID> --install` for their web link. Runs end to end without stopping - anything still owed is listed at the end. | ~25 min, no client |
 | Client, alone | Opens their link, signs in to Linked Helper and to LinkedIn (LinkedIn texts them a code). Page: knowaguy.com.au/open-your-machine. | ~10 min, no call |
 | The machine, alone | Within a few minutes of the sign-in it brings across any waiting history and builds the ONE connect campaign. Their row's `Machine Status` says `setup done`. | ~10 min, nobody |
