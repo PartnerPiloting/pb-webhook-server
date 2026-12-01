@@ -14,7 +14,8 @@
 //   finish_row      base id + standard tier defaults onto the row
 //   mint_token      portal token + login URL
 //   create_tasks    coaching task templates
-//   draft_welcome   welcome email (login + first steps) into Guy's Gmail Drafts
+//   draft_welcome   welcome email (login, the eight stops, head start, first session -
+//                   services/joinWelcomeEmail.js) into Guy's mailbox Drafts
 //   activate        Status -> Active (the 24-hour promise, met)
 //   notify_guy      "fully provisioned" summary to Guy
 //
@@ -495,25 +496,30 @@ async function stepDraftWelcome(job) {
   if (!coach || !mailProvider.hasMailbox(coach)) {
     throw new Error(`No mailbox available for ${COACH_ID} - cannot place the welcome draft`);
   }
-  const first = p.firstName || 'there';
-  const html = [
-    `<p>Hi ${first},</p>`,
-    "<p>Welcome aboard - everything's built and ready for you.</p>",
-    `<p>Your own login: <a href="${job.portal_url}">${job.portal_url}</a><br>`,
-    "Keep that link safe - it's your key to everything.</p>",
-    '<p>Three small things before we first sit down - each takes minutes:</p>',
-    '<ol>',
-    '<li>Open the link above and have a look around.</li>',
-    '<li>Hit reply with a couple of times this week that suit you for your first session.</li>',
-    '<li>If you use a password manager, save the login link in it now.</li>',
-    '</ol>',
-    '<p>Then we book your first session and the building starts.</p>',
-    '<p>(I know a) Guy</p>',
-  ].join('\n');
+  // Most joiners booked their first session on the sales call - say when, rather than asking for
+  // times. A calendar that cannot be read just means the email asks for times (never fails the step).
+  let meeting = null;
+  let meetingLookup = 'none booked';
+  try {
+    const matches = await require('./wingguyCalendar').findLeadMeetings(coach, { leadEmails: [p.email] });
+    if (matches.length) { meeting = matches[0]; meetingLookup = `booked ${meeting.start}`; }
+  } catch (err) {
+    meetingLookup = `calendar not read: ${err && err.message}`;
+  }
+  const token = new URL(job.portal_url).searchParams.get('token');
+  const { buildWelcomeEmail } = require('./joinWelcomeEmail');
+  const { subject, html } = buildWelcomeEmail({
+    firstName: p.firstName,
+    portalUrl: job.portal_url,
+    setupUrl: `${PORTAL_BASE_URL}/my-wingguy/setup?token=${token}`,
+    meeting,
+    timezone: coach.timezone || 'Australia/Brisbane',
+  });
   const res = await mailProvider.createDraft(coach, {
-    subject: 'Welcome aboard - your login and first steps',
+    subject,
     html,
     to: [{ email: p.email, name: `${p.firstName} ${p.lastName}`.trim() }],
+    bcc: [{ email: 'track@mail.australiansidehustles.com.au' }],
   });
   if (!res.ok) throw new Error(`Draft creation failed (${res.provider}): ${res.error}`);
   const { recordComm } = require('./commsLog');
@@ -521,11 +527,11 @@ async function stepDraftWelcome(job) {
     coachClientId: job.client_id || COACH_ID,
     channel: 'join-welcome-draft',
     recipient: p.email,
-    subject: 'Welcome aboard - your login and first steps',
+    subject,
     summary: "Welcome email drafted into Guy's mailbox for review (not yet sent)",
-    meta: { draftId: res.draftId, provider: res.provider, jobId: job.id },
+    meta: { draftId: res.draftId, provider: res.provider, jobId: job.id, firstSession: meetingLookup },
   });
-  return { draftId: res.draftId, provider: res.provider };
+  return { draftId: res.draftId, provider: res.provider, firstSession: meetingLookup, firstSessionBooked: Boolean(meeting) };
 }
 
 async function stepActivate(job) {
@@ -562,7 +568,10 @@ async function stepNotifyGuy(job, logger) {
     p.referrer ? `Referred by: ${p.referrer}` : null,
     fromLead,
     '',
-    'Their acknowledgement email went out automatically. The WELCOME EMAIL is sitting in your drafts - read it, tweak it, send it. Booking the first session happens from their reply.',
+    'Their acknowledgement email went out automatically. The WELCOME EMAIL is sitting in your drafts - read it, tweak it, send it.',
+    ((job.steps.draft_welcome && job.steps.draft_welcome.output) || {}).firstSessionBooked
+      ? 'It names the first session already in your calendar.'
+      : 'No first session found in your calendar, so it asks them to reply with times.',
     '',
     'Service Level starts at 1-Lead Scoring - adjust it on the row if this client is a different tier.',
     extras.length ? `\nNeeds a human (${extras.length}):\n- ${extras.join('\n- ')}` : null,
