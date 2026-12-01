@@ -1557,6 +1557,14 @@ changed, one message at a time, and asks the only question that matters: was tha
 that person, or is that how you'd always do it? If it's a pattern, it becomes an instruction on
 the spot - and every draft after that comes out your way first time.
 
+And if you never get round to it, Wingguy does a quieter version by itself. Every Sunday evening it
+looks over the week's edits, and where it sees you make the same change at least three times, to
+three different people, it turns that into an instruction - so Monday's drafts already have it. It
+only acts on a clear pattern; anything that looks like a one-off is left for you. Each time it
+changes something, it emails you what it noticed and what it added, with a link to undo it - or just
+tell your Claude "undo that change from my edits". If you'd rather it left your instructions alone,
+say "stop learning from my edits".
+
 Why I rate this: most people can't describe their own voice. Ask someone how they write and you
 get a shrug. But show them a message that isn't quite them and they'll fix it in ten seconds flat.
 Editing is the thing you already do naturally - so Wingguy learns from that, instead of making you
@@ -2124,6 +2132,15 @@ asks for, and press Connect. The page shows you where to find the key. A few dif
 - **Fireflies** joins your calls and only sends meetings you organise. It has one last step - the
   page gives you a link and a secret to paste back into Fireflies.
 - You can have one connected at a time. Switching replaces the old one.
+
+**Wispr Flow - for the calls your main recorder can't reach.** If you use Wispr Flow (the dictation
+app), its Notetaker records calls on your own computer - someone else's Zoom, Google Meet, Teams,
+even a call in person - and nothing joins the room. It sits alongside your main recorder; you don't
+have to choose. In your portal, go to Settings, then **Your Meeting Recorder**, press **Connect
+Wispr** and sign in once. From then on Wingguy collects your Wispr calls by itself, and if your main
+recorder caught the same call, it keeps just one copy. One thing Wispr needs from you: start it as
+you join a call and press Stop as you hang up - it doesn't reliably start by itself. If a call comes
+in and Wingguy can't tell who it was with, it asks you once - or say "name my last recording".
 
 Using something else? Tell me - anything that produces a transcript can be brought in.
 

@@ -149,7 +149,8 @@
       "phrase": "name my last recording",
       "tool": "wingguy_name_recording",
       "where": [
-        "services/wisprFeedService.js"
+        "services/wisprFeedService.js",
+        "docs/client-playbook.md"
       ]
     },
     {
@@ -364,6 +365,22 @@
       "where": [
         "content/one-pagers/let-claude-review-your-edits.md",
         "docs/wingguy-onboarding-checklist.md"
+      ]
+    },
+    {
+      "phrase": "undo that change from my edits",
+      "tool": "wingguy_edit_review",
+      "note": "The weekly automatic pass's email and undo page tell the client to say this (services/wingguyEditLearner.js); in the playbook since the pass went to every client, 2 Dec 2026.",
+      "where": [
+        "docs/client-playbook.md",
+        "services/wingguyEditLearner.js"
+      ]
+    },
+    {
+      "phrase": "stop learning from my edits",
+      "tool": "wingguy_edit_review",
+      "where": [
+        "docs/client-playbook.md"
       ]
     },
     {
