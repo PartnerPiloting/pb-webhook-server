@@ -101,7 +101,7 @@ const Code = ({ children }) => (
   <code className="rounded-[6px] bg-slate-100 px-[7px] py-[1.5px] font-mono text-[13.5px] text-slate-800">{children}</code>
 );
 
-function FirstTimeSteps() {
+function FirstTimeSteps({ mac }) {
   return (
     <ol className="mt-5 list-none p-0">
       <Step n={1} title="Download it">
@@ -114,14 +114,30 @@ function FirstTimeSteps() {
         </div>
       </Step>
       <Step n={2} title="Unzip it into one fixed folder">
-        Find the file in your Downloads, right-click it and choose <b>Extract All</b>. In the box that
-        asks where to put it, delete what&rsquo;s there and type <Code>C:\Wingguy</Code>, then click
-        <b>Extract</b>.
+        {mac ? (
+          <>
+            Open <b>Finder</b> and click <b>Downloads</b>. <b>Double-click</b> the zip file - a folder with
+            almost the same name appears next to it. Click that folder once, press <b>Return</b>, type{' '}
+            <Code>Wingguy</Code> and press <b>Return</b> again. Then choose <b>Go</b> in the menu bar,
+            then <b>Home</b>, and drag the <Code>Wingguy</Code> folder into that window.
+          </>
+        ) : (
+          <>
+            Find the file in your Downloads, right-click it and choose <b>Extract All</b>. In the box that
+            asks where to put it, delete what&rsquo;s there and type <Code>C:\Wingguy</Code>, then click{' '}
+            <b>Extract</b>.
+          </>
+        )}
         <div className="mt-[10px] rounded-[10px] bg-slate-50 px-[13px] py-[11px] text-[13.5px] text-slate-600">
-          <b className="font-semibold text-slate-900">Why that folder matters.</b> Wingguy lives in
-          <Code>C:\Wingguy</Code> from now on - every update goes to the same place, so there is never
-          a question of where it went. (On a Mac, use a folder called <Code>Wingguy</Code> in your home
-          folder.)
+          <b className="font-semibold text-slate-900">Why that folder matters.</b> Wingguy lives in{' '}
+          {mac ? <>a folder called <Code>Wingguy</Code> in your home folder</> : <Code>C:\Wingguy</Code>} from
+          now on - every update goes to the same place, so there is never a question of where it went.
+          {mac && (
+            <>
+              {' '}Not sure which is the folder and which is the zip? Choose <b>View</b>, then <b>as List</b>,
+              and look at the <b>Kind</b> column - keep the one that says <b>Folder</b>.
+            </>
+          )}
         </div>
       </Step>
       <Step n={3} title="Open your extensions page">
@@ -133,7 +149,14 @@ function FirstTimeSteps() {
         <DeveloperModeShot />
       </Step>
       <Step n={5} title="Load the folder">
-        Click <b>Load unpacked</b> (top-left), go to <Code>C:\Wingguy</Code> and click <b>Select Folder</b>.
+        {mac ? (
+          <>
+            Click <b>Load unpacked</b> (top-left). In the box that opens, press <b>Shift + Command + H</b> to
+            go to your home folder, click <Code>Wingguy</Code> once, then click <b>Select</b>.
+          </>
+        ) : (
+          <>Click <b>Load unpacked</b> (top-left), go to <Code>C:\Wingguy</Code> and click <b>Select Folder</b>.</>
+        )}{' '}
         Wingguy is now in your browser.
       </Step>
       <Step n={6} last title="Switch it on for you">
@@ -144,16 +167,26 @@ function FirstTimeSteps() {
   );
 }
 
-function UpdateSteps() {
+function UpdateSteps({ mac }) {
   return (
     <ol className="mt-5 list-none p-0">
       <Step n={1} title="Download the new version">
         Click the button above to get the latest file.
       </Step>
       <Step n={2} title="Unzip it into the same folder">
-        Right-click the file, choose <b>Extract All</b>, type <Code>C:\Wingguy</Code> as the destination
-        - exactly as the first time - and click <b>Extract</b>. Windows will ask whether to replace the
-        files that are already there: choose <b>Replace the files in the destination</b>.
+        {mac ? (
+          <>
+            In your home folder, move the old <Code>Wingguy</Code> folder to the <b>Bin</b>. Then, in
+            Downloads, <b>double-click</b> the new zip, rename the folder that appears to{' '}
+            <Code>Wingguy</Code>, and drag it into your home folder - exactly where the old one was.
+          </>
+        ) : (
+          <>
+            Right-click the file, choose <b>Extract All</b>, type <Code>C:\Wingguy</Code> as the destination
+            - exactly as the first time - and click <b>Extract</b>. Windows will ask whether to replace the
+            files that are already there: choose <b>Replace the files in the destination</b>.
+          </>
+        )}
         <div className="mt-[10px] rounded-[10px] bg-slate-50 px-[13px] py-[11px] text-[13.5px] text-slate-600">
           Same folder every time is the whole trick - it&rsquo;s what lets the next step pick up the new
           version. Not sure? Message me and we&rsquo;ll do it together in two minutes.
@@ -161,7 +194,7 @@ function UpdateSteps() {
       </Step>
       <Step n={3} last title="Refresh it">
         Go to <Code>chrome://extensions</Code> and click the little circular-arrow <b>refresh</b> icon on
-        the Wingguy card (or just close and reopen Chrome). It re-reads <Code>C:\Wingguy</Code> and
+        the Wingguy card (or just close and reopen Chrome). It re-reads {mac ? 'your Wingguy folder' : <Code>C:\Wingguy</Code>} and
         picks up the new version. Developer mode stays on from last time - nothing to re-set, and
         you stay signed in.
       </Step>
@@ -212,6 +245,12 @@ function WingguyInstallInner() {
   const [status, setStatus] = useState(null); // null while loading | {current,installed,behind,neverInstalled} | {error}
   const [dl, setDl] = useState({ busy: false, error: '' });
   const [keySaved, setKeySaved] = useState(false); // a key saved on this page, after status loaded
+  // Mac or Windows: the unzip, folder and update steps differ (Courtney Ives, 2 Dec 2026 - a Mac
+  // client met Windows-only steps). Guessed after mount so server and first client render agree.
+  const [mac, setMac] = useState(false);
+  useEffect(() => {
+    try { setMac(/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')); } catch (_) { /* keep Windows */ }
+  }, []);
 
   useEffect(() => {
     if (!ready || !hasAuth) return undefined;
@@ -311,18 +350,18 @@ function WingguyInstallInner() {
 
       {showUpdate ? (
         <>
-          <UpdateSteps />
+          <UpdateSteps mac={mac} />
           <details className="mt-6 rounded-[12px] border border-slate-200 bg-white p-5">
             <summary className="cursor-pointer text-[15px] font-semibold text-slate-700">Installing on a new computer</summary>
-            <FirstTimeSteps />
+            <FirstTimeSteps mac={mac} />
           </details>
         </>
       ) : (
         <>
-          <FirstTimeSteps />
+          <FirstTimeSteps mac={mac} />
           <details className="mt-6 rounded-[12px] border border-slate-200 bg-white p-5">
             <summary className="cursor-pointer text-[15px] font-semibold text-slate-700">Updating later, when a new version is out</summary>
-            <UpdateSteps />
+            <UpdateSteps mac={mac} />
           </details>
         </>
       )}
