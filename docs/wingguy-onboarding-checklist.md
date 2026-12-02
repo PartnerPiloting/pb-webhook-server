@@ -451,6 +451,35 @@ the account id by hand. Either way "proves it live" above is not optional, and t
 marked done on the strength of the client saying "yep, clicked it" - the callback sets the
 fields, it does not prove the calendar reads (that is step 3).
 
+**If they won't connect their email - a separate sales mailbox (Guy, 2 Dec 2026).** Some clients
+hold confidential client email and won't let another company near their inbox (Courtney Ives,
+2 Dec; before her Paul Faix and Ashley Knowles). Don't push, and don't try to connect the calendar
+alone: **the hosted link cannot do calendar-only.** If they untick the mail boxes on Google's
+screen, Unipile fails with "Unable to resolve Google account identity... gmail... userinfo.email
+scope" and nothing connects (seen 2 Dec). The standard answer:
+
+- **They make a sales mailbox** - hello@theirdomain or similar - as a **proper new user** in Google
+  Workspace or Microsoft 365, with its own mailbox (one more licence, roughly $10-20 a month). Not
+  an alias (it delivers into the main inbox, so connecting it exposes the same mail) and not a group
+  (no calendar).
+- **They share their main calendar with it** ("See all event details"), so their real diary still
+  blocks out times.
+- **Wingguy connects to the sales mailbox only**, through the same hosted link. Bookings land in
+  its calendar - they share that one back to themselves so bookings show up in their normal view.
+- **Client emails stay outside Wingguy.** For help with one, they ask Claude in a chat and paste the
+  result into their normal email.
+
+Say to the client: "Fair enough - your client email stays with you. Set up a sales address, share
+your calendar with it, and Wingguy only ever sees your sales mail." It is homework, not a call
+step: email them the how-to, then mint the link for the new address when they say it exists.
+**Untested so far:** whether Wingguy on the sales mailbox reads busy times from the shared main
+calendar - prove it in step 3 before telling them it works. A client who refuses calendar too
+(Paul, SOC 2) is LinkedIn-only - never re-pitch. Options considered and parked the same day
+(calendar-only Google/Microsoft connection, an in-chat Claude Gmail bridge) and why: memory note
+`project_privacy_minded_clients_sales_mailbox`. A ticket asking Unipile whether calendar-only is
+possible (Microsoft's `microsoft_scopes` is the likeliest) was raised 2 Dec - update this paragraph
+with their answer.
+
 ---
 
 ## STEP 3 EXPANDED - test their calendar [proof]
