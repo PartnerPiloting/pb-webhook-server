@@ -2610,6 +2610,27 @@ answers, you're back.
 
 ---
 
+## IS MY EMAIL SAFE? - WHO CAN SEE IT, AND KEEPING CLIENT EMAIL OUT
+
+A fair question, and the right one to ask if your clients trust you with things.
+
+**What Wingguy does with your email.** It reads your mail so it can answer "what's my history with this person?", notice when a lead replies, and write drafts that thread into the right conversation. It keeps the names and email addresses of the people you deal with, so it can answer "who is Sarah?". **It never sends an email.** Every draft sits in your Drafts folder until you read it and press send yourself.
+
+**Who else is involved.** Two companies sit between your mailbox and Wingguy:
+
+- **Unipile** is the connection itself - it's the company named on the Google or Microsoft approval screen. It's a French company, hosted in France, and on its published security page it says it:
+  - holds **SOC 2 Type II** certification, the standard independent security certification for this kind of company
+  - has passed **Google's security assessment** for apps that read Gmail - Google requires it before any app can
+  - is GDPR compliant, and signs a data processing agreement on request
+  - doesn't keep copies of the contents of your emails
+- **Claude** writes the drafts, so the emails it's working on pass through Anthropic - the same as anything you paste into Claude yourself.
+
+**You can switch it off yourself, any time.** In your Google or Microsoft account's security settings, find the list of apps connected to your account, find Unipile, and remove it. Access stops on the spot. Wingguy's email and calendar stop with it until you reconnect.
+
+**If your clients send you confidential material,** you don't have to connect that inbox at all. Set up a separate address for sales - hello@yourbusiness or similar - as a proper new user with its own mailbox, not an alias. Share your main calendar with it, so Wingguy still knows when you're busy, and connect only that address. Your client email never comes near Wingguy. When you want help with a client email, ask Claude in a chat and paste the result into your normal email. Ask me and I'll walk you through setting it up.
+
+---
+
 ## ASK ABOUT ANYONE - have they replied, read their email, your emails with them, what you have sent
 
 Half the admin of networking is looking things up. Did he ever reply? What did I actually send her?
