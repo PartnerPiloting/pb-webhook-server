@@ -146,10 +146,15 @@ router.post("/lh-webhook/upsertLeadOnly", async (req, res) => {
             }
 
             // Function to recursively parse stringified JSON within an object
+            const PROSE_FIELD = /^(summary|about|bio|occupation|position|linkedinDescription)$|headline|description|message|note|name|title|text/i;
             function processObjectForStringifiedJSON(obj) {
                 if (!obj || typeof obj !== 'object') return obj;
                 
                 for (const [key, value] of Object.entries(obj)) {
+                    // Prose is never JSON. On 2 Dec 2026 an About that simply BEGAN with a bracket was
+                    // "repaired" by dirty-json into an array, and the lead save crashed on it. Fields a
+                    // person writes in their own words are left exactly as sent.
+                    if (PROSE_FIELD.test(key)) continue;
                     if (typeof value === 'string' && (value.startsWith('{') || value.startsWith('['))) {
                         try {
                             obj[key] = JSON.parse(value);
