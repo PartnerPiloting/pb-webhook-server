@@ -451,9 +451,27 @@ the account id by hand. Either way "proves it live" above is not optional, and t
 marked done on the strength of the client saying "yep, clicked it" - the callback sets the
 fields, it does not prove the calendar reads (that is step 3).
 
-**If they won't connect their email - calendar only (since 3 Dec 2026).** Some clients hold
+**If they won't connect their email - which to offer (Guy, 3 Dec 2026).** Some clients hold
 confidential client email and won't let another company near their inbox (Courtney Ives, 2 Dec;
-before her Paul Faix and Ashley Knowles). Don't push. Send them the **calendar-only link** instead:
+before her Paul Faix and Ashley Knowles). Don't push. **Recommend the second address** (next
+section); **calendar only is the fallback** for a client who still says no. Offer both, say which
+you would choose, and let them decide.
+
+How to explain it - the argument that landed with Courtney (email "Good news, and even better
+news", 3 Dec 2026). Tell it as what works for Guy, not as product features:
+
+1. **The whole point is the call.** Messaging people on LinkedIn is for getting on a call with
+   brilliant people - some become clients, more become great referrers.
+2. **Getting to the call needs no email.** Linked Helper, /wg messages and booking a time all work
+   on calendar only.
+3. **After the call, everything moves to email.** They will want to send links about themselves or
+   their business and have a longer conversation, and by then they have the person's address. The
+   follow-up drafted from the call transcript, and Wingguy noticing who replied and who went quiet,
+   are what calendar only cannot do.
+4. **The people they meet this way are not their clients**, so a second address just for them
+   gives up nothing confidential. Client email stays where it is.
+
+**Calendar only - the fallback (since 3 Dec 2026).** Send them the **calendar-only link**:
 Google's or Microsoft's screen then asks for the diary only and never mentions email.
 
 - Mint it: `node scripts/calendar-connect-link.js --tenant=<Client-ID>` (Render one-off job), or the
@@ -474,13 +492,16 @@ Google's or Microsoft's screen then asks for the diary only and never mentions e
   callback arrived on /notify-calendar/. **Microsoft is not yet tried** - test it on the first
   Outlook client who wants it (a work tenant may need their admin to approve).
 
-**If they also want Wingguy to draft emails - a separate sales mailbox (Guy, 2 Dec 2026).** The
-step up from calendar only:
+**The second address - the recommendation (Guy, 2 Dec 2026; made the first choice 3 Dec).** A
+separate mailbox just for the new people they meet:
 
-- **They make a sales mailbox** - hello@theirdomain or similar - as a **proper new user** in Google
+- **They make a second address that looks like them** - firstname.lastname@theirdomain, not
+  hello@ (Guy, 3 Dec: people reply to a person) - as a **proper new user** in Google
   Workspace or Microsoft 365, with its own mailbox (one more licence, roughly $10-20 a month). Not
   an alias (it delivers into the main inbox, so connecting it exposes the same mail) and not a group
   (no calendar).
+- **When a contact becomes a client, they move to the main address.** One address for getting to
+  know people, the other for the work.
 - **They share their main calendar with it** ("See all event details"), so their real diary still
   blocks out times.
 - **Wingguy connects to the sales mailbox only**, through the same hosted link. Bookings land in
@@ -488,16 +509,15 @@ step up from calendar only:
 - **Client emails stay outside Wingguy.** For help with one, they ask Claude in a chat and paste the
   result into their normal email.
 
-Say to the client: "Fair enough - your client email stays with you. Set up a sales address, share
-your calendar with it, and Wingguy only ever sees your sales mail." It is homework, not a call
+Say to the client: "Fair enough - your client email stays with you. Set up a second address for
+the new people you meet, share your calendar with it, and Wingguy only ever sees that mail." It is homework, not a call
 step: email them the how-to, then mint the link for the new address when they say it exists.
 **Untested so far:** whether Wingguy on the sales mailbox reads busy times from the shared main
 calendar - prove it in step 3 before telling them it works. A client who refuses calendar too
-(Paul, SOC 2) is LinkedIn-only - never re-pitch. Options considered and parked the same day
-(calendar-only Google/Microsoft connection, an in-chat Claude Gmail bridge) and why: memory note
-`project_privacy_minded_clients_sales_mailbox`. A ticket asking Unipile whether calendar-only is
-possible (Microsoft's `microsoft_scopes` is the likeliest) was raised 2 Dec - update this paragraph
-with their answer.
+(Paul, SOC 2) is LinkedIn-only - never re-pitch. Options considered and parked
+(a direct Google/Microsoft calendar provider of our own, an in-chat Claude Gmail bridge) and why:
+memory note `project_privacy_minded_clients_sales_mailbox`. The 2 Dec ticket to Unipile was
+answered yes (Pierre, 2 Dec) - that answer is the calendar-only link above.
 
 ---
 
