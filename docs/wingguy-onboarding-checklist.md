@@ -451,12 +451,27 @@ the account id by hand. Either way "proves it live" above is not optional, and t
 marked done on the strength of the client saying "yep, clicked it" - the callback sets the
 fields, it does not prove the calendar reads (that is step 3).
 
-**If they won't connect their email - a separate sales mailbox (Guy, 2 Dec 2026).** Some clients
-hold confidential client email and won't let another company near their inbox (Courtney Ives,
-2 Dec; before her Paul Faix and Ashley Knowles). Don't push, and don't try to connect the calendar
-alone: **the hosted link cannot do calendar-only.** If they untick the mail boxes on Google's
-screen, Unipile fails with "Unable to resolve Google account identity... gmail... userinfo.email
-scope" and nothing connects (seen 2 Dec). The standard answer:
+**If they won't connect their email - calendar only (since 3 Dec 2026).** Some clients hold
+confidential client email and won't let another company near their inbox (Courtney Ives, 2 Dec;
+before her Paul Faix and Ashley Knowles). Don't push. Send them the **calendar-only link** instead:
+Google's or Microsoft's screen then asks for the diary only and never mentions email.
+
+- Mint it: `node scripts/calendar-connect-link.js --tenant=<Client-ID>` (Render one-off job), or the
+  portal endpoint with `{ "calendarOnly": true }` in the body. Lasts 24 hours.
+- On approval the row sets itself like a full connection (calendar on Unipile, Read IDs = all) but
+  with **Email Provider blank**, so nothing tries to read their mail. Preflight step 5 then says
+  "CALENDAR ONLY by choice".
+- What they lose: anything that reads email - the overnight brief, reply detection, contacts from
+  mail, inbox triage, drafts in their mailbox. Bookings and availability work. Drafts are paste-in.
+- Never let them untick mail boxes on the normal link instead: Unipile fails with "Unable to
+  resolve Google account identity... userinfo.email scope" and nothing connects (seen 2 Dec). The
+  calendar-only link asks for `userinfo.email` itself, which fixes that (Unipile support, 2 Dec).
+  The scopes ride on the link - **never change scopes in the Unipile dashboard**: saving there
+  warns it can disconnect every connected Gmail account.
+- **Unproven until the first real approval** - test on a spare account before promising it.
+
+**If they also want Wingguy to draft emails - a separate sales mailbox (Guy, 2 Dec 2026).** The
+step up from calendar only:
 
 - **They make a sales mailbox** - hello@theirdomain or similar - as a **proper new user** in Google
   Workspace or Microsoft 365, with its own mailbox (one more licence, roughly $10-20 a month). Not

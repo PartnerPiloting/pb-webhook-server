@@ -472,8 +472,11 @@ function buildLinks(client) {
   };
 }
 
-/** Mint the hosted calendar-and-mail link for one of the coach's clients. */
-async function mintUnipileLink(coachClientId, clientId) {
+/**
+ * Mint the hosted calendar-and-mail link for one of the coach's clients. calendarOnly: the link
+ * asks for the diary only and never mentions email (for clients with confidential mail).
+ */
+async function mintUnipileLink(coachClientId, clientId, { calendarOnly = false } = {}) {
   const client = await clientService.getClientById(clientId);
   if (!client || client.coach !== coachClientId) {
     const err = new Error('not your client');
@@ -481,7 +484,7 @@ async function mintUnipileLink(coachClientId, clientId) {
     throw err;
   }
   const { mintHostedLink } = require('./unipileHostedAuth');
-  return mintHostedLink(clientId);
+  return mintHostedLink(clientId, { calendarOnly: !!calendarOnly });
 }
 
 /** Mint the "connect your LinkedIn" link for one of the coach's clients (Reconnect). */

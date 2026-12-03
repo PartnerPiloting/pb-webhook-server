@@ -173,6 +173,78 @@ const check = async (name, fn) => {
     assert.strictEqual(writes.length, 0);
   });
 
+  console.log('\nCalendar-only link (3 Dec 2026)');
+
+  const capture = () => {
+    const seen = [];
+    const f = async (url, init) => { seen.push(JSON.parse(init.body)); return { ok: true, status: 200, text: async () => JSON.stringify({ url: 'https://account.unipile.com/c' }) }; };
+    return { seen, f };
+  };
+
+  await check('the normal link carries NO scopes - the dashboard applies, exactly as before', async () => {
+    const { seen, f } = capture();
+    await hosted.mintHostedLink('Alex-Solti', { fetch: f, now: 1000 });
+    assert.ok(!('google_scopes' in seen[0]) && !('microsoft_scopes' in seen[0]));
+  });
+
+  await check('asks Google and Microsoft for the diary only - no mail scope of any kind', async () => {
+    const { seen, f } = capture();
+    const r = await hosted.mintHostedLink('Alex-Solti', { fetch: f, now: 1000, calendarOnly: true });
+    const body = seen[0];
+    assert.strictEqual(r.calendarOnly, true);
+    assert.deepStrictEqual(body.providers, ['GOOGLE', 'OUTLOOK']);
+    const g = body.google_scopes.split(',');
+    const ms = body.microsoft_scopes.split(',');
+    assert.ok(g.includes('https://www.googleapis.com/auth/userinfo.email'), 'Google needs userinfo.email to know whose account it is');
+    assert.ok(g.includes('https://www.googleapis.com/auth/calendar'));
+    assert.ok(g.every((s) => s.startsWith('https://www.googleapis.com/auth/')), 'Unipile only accepts Google scopes as full URLs');
+    assert.ok(!/gmail|mail\./i.test(body.google_scopes), `no Gmail scope: ${body.google_scopes}`);
+    assert.ok(ms.includes('Calendars.ReadWrite'));
+    assert.ok(!/mail|offline_access/i.test(body.microsoft_scopes), `no mail scope, no offline_access (Unipile refuses it): ${body.microsoft_scopes}`);
+  });
+
+  await check('its callback path and token are its own - a calendar token fails on /notify/ and a mail token on /notify-calendar/', async () => {
+    const { seen, f } = capture();
+    await hosted.mintHostedLink('Alex-Solti', { fetch: f, now: 1000, calendarOnly: true });
+    const m = seen[0].notify_url.match(/^https:\/\/example\.test\/api\/unipile\/notify-calendar\/([A-Za-z0-9_-]+)$/);
+    assert.ok(m, `notify_url shape: ${seen[0].notify_url}`);
+    assert.strictEqual(hosted.verifyNotifyToken(m[1], { now: 2000, purpose: hosted.CALENDAR_PURPOSE }), 'Alex-Solti');
+    assert.strictEqual(hosted.verifyNotifyToken(m[1], { now: 2000 }), null, 'calendar token refused on the mail path');
+    const mailToken = hosted.signNotifyToken('Alex-Solti', { now: 1000 });
+    assert.strictEqual(hosted.verifyNotifyToken(mailToken, { now: 2000, purpose: hosted.CALENDAR_PURPOSE }), null, 'mail token refused on the calendar path');
+  });
+
+  await check('approval writes the calendar fields and BLANKS Email Provider - so hasMailbox() is false', async () => {
+    const t = hosted.signNotifyToken('Alex-Solti', { now: 1000, purpose: hosted.CALENDAR_PURPOSE });
+    const writes = [];
+    const r = await hosted.handleNotify(t, { status: 'CREATION_SUCCESS', account_id: 'acc_cal', name: 'Alex-Solti' }, {
+      now: 2000, calendarOnly: true, clientService: fakeClientService, updateFields: async (rec, fields) => writes.push({ rec, fields }),
+    });
+    assert.strictEqual(r.ok, true);
+    assert.deepStrictEqual(writes[0].fields, {
+      'Unipile Account ID': 'acc_cal',
+      'Calendar Provider': 'unipile',
+      'Email Provider': null,
+      'Calendar Read IDs': 'all',
+      'Calendar Email': null,
+    });
+    const saved = process.env.MAIL_PROVIDER; delete process.env.MAIL_PROVIDER;
+    try {
+      const mp = require('../services/mailProvider');
+      assert.strictEqual(mp.hasMailbox({ unipileAccountId: 'acc_cal', emailProvider: null, calendarProvider: 'unipile' }), false);
+    } finally { if (saved !== undefined) process.env.MAIL_PROVIDER = saved; }
+  });
+
+  await check('a mail token handed to the calendar handler (or the reverse) writes nothing', async () => {
+    const writes = [];
+    const deps = { now: 2000, clientService: fakeClientService, updateFields: async (rec, fields) => writes.push({ rec, fields }) };
+    const mailToken = hosted.signNotifyToken('Alex-Solti', { now: 1000 });
+    const calToken = hosted.signNotifyToken('Alex-Solti', { now: 1000, purpose: hosted.CALENDAR_PURPOSE });
+    assert.strictEqual((await hosted.handleNotify(mailToken, { status: 'CREATION_SUCCESS', account_id: 'x' }, { ...deps, calendarOnly: true })).ok, false);
+    assert.strictEqual((await hosted.handleNotify(calToken, { status: 'CREATION_SUCCESS', account_id: 'x' }, deps)).ok, false);
+    assert.strictEqual(writes.length, 0);
+  });
+
   console.log(failures ? `\n${failures} FAILED` : '\nall passed');
   process.exit(failures ? 1 : 0);
 })();

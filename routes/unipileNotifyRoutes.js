@@ -29,6 +29,23 @@ router.post('/notify/:token', async (req, res) => {
   }
 });
 
+// The CALENDAR-ONLY link's callback (3 Dec 2026). Its own path and token purpose - a mail token is
+// refused here and a calendar token on /notify/ - and it writes Email Provider blank, so a client
+// who connected only their diary is never treated as having a mailbox.
+router.post('/notify-calendar/:token', async (req, res) => {
+  const clientId = hosted.verifyNotifyToken(req.params.token, { purpose: hosted.CALENDAR_PURPOSE });
+  if (!clientId) return res.status(403).json({ success: false, error: 'bad or expired token' });
+  const logger = createLogger({ runId: 'UNIPILE', clientId, operation: 'unipile_notify_calendar' });
+  try {
+    const result = await hosted.handleNotify(req.params.token, req.body || {}, { logger, calendarOnly: true });
+    if (!result.ok) logger.warn(`unipile calendar-only notify ignored for ${clientId}: ${result.reason}`);
+    return res.json({ success: true, applied: result.ok, reason: result.ok ? undefined : result.reason });
+  } catch (e) {
+    logger.error(`unipile calendar-only notify failed for ${clientId}: ${e.message}`, e.stack);
+    return res.status(500).json({ success: false, error: e.message });
+  }
+});
+
 // The LinkedIn link's callback (Reconnect). Its own path and its own token purpose - a mail token
 // is refused here, and this handler writes only the two LinkedIn fields.
 router.post('/notify-linkedin/:token', async (req, res) => {

@@ -147,10 +147,13 @@ async function runPreflight(clientId) {
     const viaUnipile = client.emailProvider === 'unipile' && present(client.unipileAccountId);
     const viaNylas = present(client.nylasGrantId);
     const connected = viaUnipile || viaNylas;
+    const calendarOnly = !connected && present(client.unipileAccountId) && client.calendarProvider === 'unipile';
     step(5, 'test the email', connected ? DONE : OWED,
       connected
         ? `${viaUnipile ? `unipile account ${short(client.unipileAccountId)}` : `nylas grant ${short(client.nylasGrantId)}`} - real test is the CLIENT finding a known sender, then asking for the full text`
-        : 'no mailbox connected');
+        : calendarOnly
+          ? 'CALENDAR ONLY by choice - no mailbox connected (a full link adds mail later)'
+          : 'no mailbox connected');
   } catch (e) { step(5, 'test the email', OWED, `probe failed: ${e.message}`); }
 
   // ---- STEP 6: their instructions - HOMEWORK since 2026-09-06 ------------------

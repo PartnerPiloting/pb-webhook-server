@@ -34,6 +34,24 @@
 //     never touches Unipile Account ID or the provider fields - doing so would point the client's
 //     mail and calendar at their LinkedIn account.
 
+//
+// CALENDAR ONLY (3 Dec 2026): for a client who will not let Wingguy near their email (clients send
+// them confidential mail - Courtney Ives, 2 Dec). Same GOOGLE/OUTLOOK chooser, but the link itself
+// asks Google/Microsoft for the diary and nothing else, so the approval screen never mentions mail:
+//   - Google: calendar + calendar.events + userinfo.email. userinfo.email is only "which account is
+//     this" - without Gmail, Unipile cannot tell whose account it is and refuses the connection
+//     ("Unable to resolve Google account identity", Courtney's screen 2 Dec). Unipile support
+//     (Pierre, 2 Dec) confirmed calendar-only works this way on their default Google app.
+//   - Microsoft: Calendars.ReadWrite + Calendars.Read.Shared + User.Read (Pierre confirmed the same).
+//   Scopes ride on the LINK, not the dashboard: saving scopes in the dashboard warns it can
+//   disconnect every connected Gmail account (Guy's screen 3 Dec), so the dashboard is not touched.
+//   Unipile only accepts Google scopes as full URLs, and refuses offline_access in microsoft_scopes
+//   (both probed against the live API 3 Dec).
+//   - its callback has its own path (/notify-calendar/) and token purpose 'calendar', and writes
+//     Email Provider BLANK, so mailProvider.hasMailbox() is false and nothing tries to read mail.
+//     (Blank = nylas, and a client with no Nylas grant has no mailbox. MAIL_PROVIDER is not set
+//     on prod - checked 3 Dec - so blank cannot fall through to unipile.)
+
 const crypto = require('crypto');
 const { CLIENT_FIELDS } = require('../constants/airtableUnifiedConstants');
 
@@ -46,6 +64,13 @@ const OK_STATUSES = new Set(['CREATION_SUCCESS', 'RECONNECTED']);
 const DEFAULT_PROVIDERS = ['GOOGLE', 'OUTLOOK'];
 const LINKEDIN_PROVIDERS = ['LINKEDIN'];
 const LINKEDIN_PURPOSE = 'linkedin';
+const CALENDAR_PURPOSE = 'calendar';
+const CALENDAR_ONLY_GOOGLE_SCOPES = [
+  'https://www.googleapis.com/auth/calendar',
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/userinfo.email',
+].join(',');
+const CALENDAR_ONLY_MICROSOFT_SCOPES = 'Calendars.ReadWrite,Calendars.Read.Shared,User.Read';
 
 function env() {
   const dsn = String(process.env.UNIPILE_DSN || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -94,8 +119,8 @@ function verifyNotifyToken(token, { now = Date.now(), key = secret(), purpose = 
 }
 
 /** The body we send Unipile. Pure, so the test can pin it without a network. */
-function buildLinkRequest(clientId, { now = Date.now(), providers = DEFAULT_PROVIDERS, apiUrl, notifyUrl } = {}) {
-  return {
+function buildLinkRequest(clientId, { now = Date.now(), providers = DEFAULT_PROVIDERS, apiUrl, notifyUrl, googleScopes, microsoftScopes } = {}) {
+  const body = {
     type: 'create',
     providers,
     api_url: apiUrl,
@@ -103,6 +128,11 @@ function buildLinkRequest(clientId, { now = Date.now(), providers = DEFAULT_PROV
     name: clientId,
     notify_url: notifyUrl,
   };
+  // Only a calendar-only link carries scopes; every other link stays exactly as it always was
+  // (the dashboard's scopes apply).
+  if (googleScopes) body.google_scopes = googleScopes;
+  if (microsoftScopes) body.microsoft_scopes = microsoftScopes;
+  return body;
 }
 
 /**
@@ -115,13 +145,23 @@ async function mintHostedLink(clientId, deps = {}) {
   if (!apiKey || !base) throw new Error('Unipile is not configured on this server (UNIPILE_DSN / UNIPILE_API_KEY)');
   const doFetch = deps.fetch || fetch;
   const now = deps.now || Date.now();
-  // deps.linkedin switches the WHOLE link: provider, callback path and token purpose together.
+  // deps.linkedin / deps.calendarOnly each switch the WHOLE link: provider or scopes, callback
+  // path and token purpose together.
   const linkedin = !!deps.linkedin;
-  const notifyUrl = linkedin
-    ? `${publicBase()}/api/unipile/notify-linkedin/${signNotifyToken(clientId, { now, purpose: LINKEDIN_PURPOSE })}`
-    : `${publicBase()}/api/unipile/notify/${signNotifyToken(clientId, { now })}`;
-  if (linkedin) deps = { ...deps, providers: LINKEDIN_PROVIDERS };
-  const body = buildLinkRequest(clientId, { now, providers: deps.providers, apiUrl, notifyUrl });
+  const calendarOnly = !linkedin && !!deps.calendarOnly;
+  let notifyUrl;
+  let extra = {};
+  if (linkedin) {
+    notifyUrl = `${publicBase()}/api/unipile/notify-linkedin/${signNotifyToken(clientId, { now, purpose: LINKEDIN_PURPOSE })}`;
+    deps = { ...deps, providers: LINKEDIN_PROVIDERS };
+  } else if (calendarOnly) {
+    notifyUrl = `${publicBase()}/api/unipile/notify-calendar/${signNotifyToken(clientId, { now, purpose: CALENDAR_PURPOSE })}`;
+    deps = { ...deps, providers: DEFAULT_PROVIDERS };
+    extra = { googleScopes: CALENDAR_ONLY_GOOGLE_SCOPES, microsoftScopes: CALENDAR_ONLY_MICROSOFT_SCOPES };
+  } else {
+    notifyUrl = `${publicBase()}/api/unipile/notify/${signNotifyToken(clientId, { now })}`;
+  }
+  const body = buildLinkRequest(clientId, { now, providers: deps.providers, apiUrl, notifyUrl, ...extra });
 
   const res = await doFetch(`${base}/hosted/accounts/link`, {
     method: 'POST',
@@ -134,7 +174,7 @@ async function mintHostedLink(clientId, deps = {}) {
   if (!res.ok || !json || !json.url) {
     throw new Error(`Unipile refused the hosted link (HTTP ${res.status}): ${(text || '').slice(0, 300)}`);
   }
-  return { url: json.url, expiresAt: body.expiresOn, providers: body.providers };
+  return { url: json.url, expiresAt: body.expiresOn, providers: body.providers, calendarOnly };
 }
 
 /** The exact field writes step 2 of the checklist prescribes - nothing more. */
@@ -149,16 +189,26 @@ function connectedFields(accountId) {
 }
 
 /**
+ * What a CALENDAR-ONLY approval writes: the calendar the same as a full connection, and Email
+ * Provider blanked - so a client who once had mail connected and moves to calendar only stops
+ * being treated as having a mailbox.
+ */
+function calendarOnlyConnectedFields(accountId) {
+  return { ...connectedFields(accountId), 'Email Provider': null };
+}
+
+/**
  * Handle Unipile's callback. Returns a small result object; never throws on a bad payload (the
  * route answers 200 regardless so Unipile doesn't retry a callback we have decided to ignore).
  * @param {string} token   the path token from the notify URL
  * @param {object} body    Unipile's JSON payload
- * @param {object} deps    { clientService, updateFields(recordId, fields), now, logger }
+ * @param {object} deps    { clientService, updateFields(recordId, fields), now, logger, calendarOnly }
  */
 async function handleNotify(token, body, deps = {}) {
   const now = deps.now || Date.now();
   const log = deps.logger || { info() {}, warn() {} };
-  const clientId = verifyNotifyToken(token, { now });
+  const calendarOnly = !!deps.calendarOnly;
+  const clientId = verifyNotifyToken(token, { now, purpose: calendarOnly ? CALENDAR_PURPOSE : '' });
   if (!clientId) return { ok: false, reason: 'bad or expired token' };
 
   const status = String((body && body.status) || '');
@@ -174,10 +224,10 @@ async function handleNotify(token, body, deps = {}) {
   const recordId = client.recordId || client.id;
   if (!recordId) return { ok: false, clientId, reason: 'client has no record id' };
 
-  const fields = connectedFields(accountId);
+  const fields = calendarOnly ? calendarOnlyConnectedFields(accountId) : connectedFields(accountId);
   const update = deps.updateFields || defaultUpdateFields;
   await update(recordId, fields);
-  log.info(`unipile notify: ${clientId} connected account ${accountId} (${status}) - provider fields set`);
+  log.info(`unipile notify: ${clientId} connected account ${accountId} (${status})${calendarOnly ? ' CALENDAR ONLY' : ''} - provider fields set`);
   return { ok: true, clientId, accountId, status, fields };
 }
 
@@ -247,8 +297,12 @@ module.exports = {
   handleNotify,
   handleLinkedinNotify,
   linkedinConnectedFields,
+  calendarOnlyConnectedFields,
   LINKEDIN_PROVIDERS,
   LINKEDIN_PURPOSE,
+  CALENDAR_PURPOSE,
+  CALENDAR_ONLY_GOOGLE_SCOPES,
+  CALENDAR_ONLY_MICROSOFT_SCOPES,
   signNotifyToken,
   verifyNotifyToken,
   buildLinkRequest,

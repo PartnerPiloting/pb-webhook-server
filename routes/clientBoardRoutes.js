@@ -60,8 +60,9 @@ router.post('/:clientId/unipile-link', authenticateUserWithTestMode, coachOnly, 
   const { clientId } = req.params;
   const logger = createLogger({ runId: 'BOARD', clientId, operation: 'client_board_unipile_link' });
   try {
-    const link = await board.mintUnipileLink(coachClientId, clientId);
-    logger.info(`hosted link minted for ${clientId} (expires ${link.expiresAt})`);
+    const calendarOnly = !!(req.body && (req.body.calendarOnly === true || req.body.calendarOnly === 'true'));
+    const link = await board.mintUnipileLink(coachClientId, clientId, { calendarOnly });
+    logger.info(`hosted link minted for ${clientId}${calendarOnly ? ' (CALENDAR ONLY)' : ''} (expires ${link.expiresAt})`);
     res.json({ success: true, ...link });
   } catch (e) {
     if (e.code === 'FORBIDDEN') return res.status(403).json({ success: false, error: 'Not your client' });
