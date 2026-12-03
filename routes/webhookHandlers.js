@@ -146,7 +146,7 @@ router.post("/lh-webhook/upsertLeadOnly", async (req, res) => {
             }
 
             // Function to recursively parse stringified JSON within an object
-            const PROSE_FIELD = /^(summary|about|bio|occupation|position|linkedinDescription)$|headline|description|message|note|name|title|text/i;
+            const PROSE_FIELD = /^(summary|about|bio|occupation|position|linkedinDescription)$|headline|description|message|note|name|title|text|organization|company|location|school/i;
             function processObjectForStringifiedJSON(obj) {
                 if (!obj || typeof obj !== 'object') return obj;
                 
