@@ -133,6 +133,10 @@ function linkedInLastWord(notes, lead, coach) {
   return { dir: theirs ? 'them' : 'you', dateIso: `20${m[3]}-${m[2]}-${m[1]}` };
 }
 
+// Is a mailbox connected? Asked of the provider module passed in (tests pass a fake without
+// hasMailbox - those are mailbox fakes, so they count as connected).
+function mailboxOn(mp, coach) { return typeof (mp && mp.hasMailbox) === 'function' ? mp.hasMailbox(coach) : true; }
+
 /**
  * Build the triage context for one surfaced person: recent 1:1 email exchange (via findMessages)
  * and/or the LinkedIn tail. Also captures the newest inbound email (id + subject) for threading a
@@ -142,7 +146,8 @@ function linkedInLastWord(notes, lead, coach) {
 async function gatherPersonContext(mailProvider, coach, item, tenant) {
   const out = { transcript: [], lastInbound: null, channel: null, callOutcome: [], lastWord: null };
   const email = (item.lead.email || '').toLowerCase();
-  if (email) {
+  // No mailbox connected (LinkedIn-only client, 3 Dec 2026): never call the mail provider at all.
+  if (email && mailboxOn(mailProvider, coach)) {
     try {
       const found = await mailProvider.findMessages(coach, { anyEmail: email, limit: THREAD_MSGS });
       if (found.ok && (found.messages || []).length) {
@@ -672,6 +677,7 @@ async function prepareFollowupBrief(tenant) {
       totalSurfaced: sweep.surfaced.length,
       counts: sweep.counts,
       windowDays: sweep.windowDays,
+      linkedinOnly: !!sweep.linkedinOnly,
       prepped: toPrep.length,
       reused: Math.max(0, items.length - toPrep.length),
       draftsDeferred,
@@ -737,6 +743,9 @@ function formatBrief(row) {
   // (wingguy_queue) is the door that pages through everything ten at a time.
   const PILE_CAP = 10;
   lines.push(`Prepared ${p.preparedAt ? p.preparedAt.slice(0, 16).replace('T', ' ') : '?'} UTC${ageH > STALE_HOURS ? ' ⚠ STALE — offer a refresh (wingguy_prepare_brief)' : ''}. ${p.totalSurfaced} surfaced, ${ (p.items || []).length } with prepared stories. Keep the markdown name-links when relaying.`);
+  // A LinkedIn-only client (no email connected, by choice) - say so once, so an empty email side
+  // never reads as "nobody emailed you". Never suggest connecting email: it was their decision.
+  if (p.linkedinOnly) lines.push('LinkedIn only - this client has no email connected (their choice), so everyone here comes from LinkedIn. Do not suggest connecting email.');
   if (piles.unbooked.length) {
     // First, always (Guy 2026-09-14, Max Dagenais): a person who picked a slot the coach offered
     // and has no invite is the most concrete thing owed — one line each, and the fix is a booking,

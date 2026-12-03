@@ -985,9 +985,13 @@ async function computeFollowupSweep({ window_days, accepted_check } = {}, tenant
   const coach = await clientService.getClientById(tenant);
   if (!coach) return { ok: false, error: `Server config error: coach client "${tenant}" not found.` };
   if (!coach.airtableBaseId) return { ok: false, error: `No Airtable base on file for "${tenant}" — can't read the leads.` };
-  // The gate that blocked Julian's first brief (2026-08-15): his mail is Unipile, this asked for
-  // a Nylas grant. hasMailbox asks the provider the tenant is actually on.
-  if (!require('./mailProvider').hasMailbox(coach)) return { ok: false, error: `No mailbox connection on file for "${tenant}" — connect their mail (Unipile account, or a Nylas grant with mail scope) first.` };
+  // LINKEDIN ONLY (Guy, 3 Dec 2026): a client with no mailbox connected - by choice, because their
+  // clients send them confidential mail (Courtney Ives, Paul Faix) - used to be refused outright,
+  // and the overnight brief emailed Guy "FAILED" every night. Now the sweep runs on LinkedIn alone:
+  // the mail window is empty, the mail-only "they said yes to a time" pass is skipped, and the
+  // mailbox is NEVER called (no read, not even one that would fail) - hasMailbox asks the provider
+  // the tenant is actually on and deliberately ignores the owner's Nylas env fallback.
+  const linkedinOnly = !require('./mailProvider').hasMailbox(coach);
 
   const windowDays = Math.min(Math.max(parseInt(window_days, 10) || SWEEP_WINDOW_DAYS, 7), 180);
   const nowMs = Date.now();
@@ -1077,7 +1081,9 @@ async function computeFollowupSweep({ window_days, accepted_check } = {}, tenant
   // brokered (he's cc on a thread between two other people) manufactured a phantom "reply owed".
   // computeMailSignals fixes that: a message only counts on a thread whose participants are exactly
   // {you, that lead} (a real 1:1); intro/group threads (3+ parties) are ignored for reply/cadence.
-  const mail = await mailProvider.listRecent(coach, { after: emailAfterSec, max: 3000 });
+  const mail = linkedinOnly
+    ? { ok: true, messages: [] }
+    : await mailProvider.listRecent(coach, { after: emailAfterSec, max: 3000 });
   if (!mail.ok) return { ok: false, error: `Mailbox window read failed: ${mail.error}` };
   const signals = computeMailSignals(mail.messages, new Set(byEmail.keys()));
   for (const [email, sig] of signals) {
@@ -1091,7 +1097,7 @@ async function computeFollowupSweep({ window_days, accepted_check } = {}, tenant
   // findAcceptedUnbooked - a minute or so against a busy mailbox), so it runs on request only:
   // the overnight brief asks for it; the live chat sweep tool does not, and says so.
   let acceptedUnbooked = { accepted: new Map(), checked: false, reads: 0 };
-  if (accepted_check) {
+  if (accepted_check && !linkedinOnly) {
     try {
       acceptedUnbooked = await findAcceptedUnbooked(coach, mail.messages, new Set(byEmail.keys()), nowMs);
     } catch (e) {
@@ -1249,6 +1255,7 @@ async function computeFollowupSweep({ window_days, accepted_check } = {}, tenant
     mailInfo: { count: mail.messages.length, partialError: mail.partialError || null, truncated: !!mail.truncated },
     windowDays,
     emailDays,
+    linkedinOnly,
   };
 }
 
@@ -1259,12 +1266,13 @@ async function runFollowupSweep({ window_days, limit } = {}, tenant = TENANT) {
   const r = await computeFollowupSweep({ window_days }, tenant);
   if (!r.ok) return { text: r.error, isError: true };
   const cap = Math.min(Math.max(parseInt(limit, 10) || 5, 1), 100);
-  const { surfaced, counts, mailInfo, windowDays, emailDays } = r;
+  const { surfaced, counts, mailInfo, windowDays, emailDays, linkedinOnly } = r;
   const { gatedCadence, coldCadence, bookedSuppressed, calChecked } = counts;
+  const emailPart = linkedinOnly ? 'no email connected - LinkedIn only' : `email ${emailDays}d`;
 
   if (!surfaced.length) {
     const booked = bookedSuppressed ? `, ${bookedSuppressed} already booked` : '';
-    return { text: `No follow-ups surfaced. (${counts.leadsScanned} leads scanned — email ${emailDays}d, LinkedIn full history; suppressed ${gatedCadence} Cease/Series + ${coldCadence} cold-outreach cadence${booked}.)` };
+    return { text: `No follow-ups surfaced. (${counts.leadsScanned} leads scanned — ${emailPart}, LinkedIn full history; suppressed ${gatedCadence} Cease/Series + ${coldCadence} cold-outreach cadence${booked}.)` };
   }
   const shown = surfaced.slice(0, cap);
   const more = surfaced.length - shown.length;
@@ -1278,7 +1286,8 @@ async function runFollowupSweep({ window_days, limit } = {}, tenant = TENANT) {
       `Top ${shown.length} of ${surfaced.length} follow-up${surfaced.length === 1 ? '' : 's'} (live, nothing stored):\n` +
       lines.join('\n') +
       (more > 0 ? `\n(${more} more behind these — call again with limit to show all.)` : '') +
-      `\n[diagnostics — do not relay unless asked: ${counts.leadsScanned} leads scanned; ${mailInfo.count} emails/${emailDays}d${mailInfo.partialError ? ' ⚠PARTIAL' : (mailInfo.truncated ? ' ⚠capped' : '')}, LinkedIn full history; suppressed ${gatedCadence} Cease/Series + ${coldCadence} cold-outreach${calChecked ? ` + ${bookedSuppressed} already-booked` : ''}. ` +
+      (linkedinOnly ? '\n(LinkedIn only - no email is connected for this client, by their choice, so nobody is surfaced from email.)' : '') +
+      `\n[diagnostics — do not relay unless asked: ${counts.leadsScanned} leads scanned; ${linkedinOnly ? 'no mailbox (LinkedIn only)' : `${mailInfo.count} emails/${emailDays}d${mailInfo.partialError ? ' ⚠PARTIAL' : (mailInfo.truncated ? ' ⚠capped' : '')}`}, LinkedIn full history; suppressed ${gatedCadence} Cease/Series + ${coldCadence} cold-outreach${calChecked ? ` + ${bookedSuppressed} already-booked` : ''}. ` +
       `TIME AGREED, NOT BOOKED = you offered dated slots, they named one in their reply (≤${ACCEPT_LOOKBACK_DAYS}d, any thread incl. cc'd people), and no event with them sits in your calendar on or after that reply - send the invite (this check runs in the OVERNIGHT brief and the queue, not in this live sweep); REPLY OWED = a lead replied last on a 1:1 thread (≤${REPLY_LIVE_DAYS}d), ball in your court — intro/group threads (3+ parties) are NOT counted; DEFERRAL DUE = a stamped Reconnect On date has arrived (≤${DEFERRAL_LIVE_DAYS}d past), ranks above cadence; AFTER A CALL = a recorded call with them in the last ${AFTERCALL_DAYS}d (switched on per client) - the overnight brief reads how it was left and recommends park/draft/drop;WENT QUIET = you spoke last ${CADENCE_OVERDUE_DAYS}d+ ago on a 1:1 thread (no upper limit — only a reply, a park, or Cease FUP removes someone), connected/replied leads only, freshest silence first. A FUTURE Reconnect On parks a lead from cadence until then. Calendar cross-check ${calChecked ? 'ON (already-booked leads dropped)' : '⚠ SKIPPED this run (calendar read failed) — verify already-booked before nudging'}.]`,
   };
 }

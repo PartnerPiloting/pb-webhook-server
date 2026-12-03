@@ -257,6 +257,10 @@ function extractLinks(text) {
 
 const EMPTY_RECORD = () => ({ addresses: [], capped: false, outbound: [], lastOutbound: null, inbound: [], facts: null });
 
+// Is a mailbox connected? Asked of the provider module passed in (tests pass a fake without
+// hasMailbox - those are mailbox fakes, so they count as connected).
+function mailboxOn(mp, coach) { return typeof (mp && mp.hasMailbox) === 'function' ? mp.hasMailbox(coach) : true; }
+
 /**
  * ONE fetch pass over a person's email exchange, across EVERY address known for them (primary +
  * Alt Emails + the invite address). A lookup that misses an alt address silently under-reports and
@@ -273,7 +277,9 @@ const EMPTY_RECORD = () => ({ addresses: [], capped: false, outbound: [], lastOu
  */
 async function gatherEmailRecord(mailProvider, coach, addresses, max = EMAIL_LIMIT) {
   const addrs = [...new Set((addresses || []).map((a) => String(a || '').trim().toLowerCase()).filter(Boolean))];
-  if (!addrs.length) return { timeline: [], record: EMPTY_RECORD(), thread: [] };
+  // No mailbox connected (LinkedIn-only client, 3 Dec 2026): the record is LinkedIn + calls only,
+  // and the mail provider is never called.
+  if (!addrs.length || !mailboxOn(mailProvider, coach)) return { timeline: [], record: EMPTY_RECORD(), thread: [] };
   const addrSet = new Set(addrs);
   const { htmlToText, stripQuotedTail, coachOwnEmails } = require('./wingguyMailMcp');
   const own = coachOwnEmails(coach);
