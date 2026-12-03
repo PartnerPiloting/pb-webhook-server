@@ -468,7 +468,11 @@ Google's or Microsoft's screen then asks for the diary only and never mentions e
   calendar-only link asks for `userinfo.email` itself, which fixes that (Unipile support, 2 Dec).
   The scopes ride on the link - **never change scopes in the Unipile dashboard**: saving there
   warns it can disconnect every connected Gmail account.
-- **Unproven until the first real approval** - test on a spare account before promising it.
+- **Google PROVEN 3 Dec 2026** on a spare Gmail: the screen offered only two calendar boxes (tell
+  the client to tick "Select all"), the account connected, Wingguy's own diary reader saw every
+  calendar and the next fortnight's events, a mail read came back "out of your scopes", and the
+  callback arrived on /notify-calendar/. **Microsoft is not yet tried** - test it on the first
+  Outlook client who wants it (a work tenant may need their admin to approve).
 
 **If they also want Wingguy to draft emails - a separate sales mailbox (Guy, 2 Dec 2026).** The
 step up from calendar only:
