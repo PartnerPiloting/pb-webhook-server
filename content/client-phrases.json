@@ -368,6 +368,12 @@
       ]
     },
     {
+      "phrase": "review my last 20 edits",
+      "tool": "wingguy_edit_review",
+      "note": "For the client who would rather deal with only the recent ones than clear the lot - from Guy's group email 'Wingguy now sounds more like you than you - automatically' (in his Drafts 3 Dec 2026). The list is newest first and takes a limit, so 20 means the 20 most recent. The email is not a repo doc, so there is no 'where' to check.",
+      "where": []
+    },
+    {
       "phrase": "undo that change from my edits",
       "tool": "wingguy_edit_review",
       "note": "The weekly automatic pass's email and undo page tell the client to say this (services/wingguyEditLearner.js); in the playbook since the pass went to every client, 2 Dec 2026.",
