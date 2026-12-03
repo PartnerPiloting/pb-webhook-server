@@ -125,8 +125,20 @@ function getPool() {
 }
 function __setTestPool(fake) { pool = fake; schemaEnsured = !!fake; }
 
-async function ensureSchema(client) {
-  if (schemaEnsured) return;
+// Two first calls at once (the 5-minute tick and Guy asking in chat) both ran CREATE TABLE and Postgres
+// refused the second with "duplicate key ... pg_type_typname_nsp_index" (staging, 4 Dec 2026). So the
+// first caller creates and everyone else waits on the same promise; a failure is not remembered.
+let schemaPromise = null;
+function ensureSchema(client) {
+  if (schemaEnsured) return Promise.resolve();
+  if (!schemaPromise) {
+    schemaPromise = createSchema(client).then(
+      () => { schemaEnsured = true; },
+      (e) => { schemaPromise = null; throw e; });
+  }
+  return schemaPromise;
+}
+async function createSchema(client) {
   await client.query(`
     CREATE TABLE IF NOT EXISTS client_email_queue (
       slug TEXT PRIMARY KEY,
@@ -157,7 +169,6 @@ async function ensureSchema(client) {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
   `);
-  schemaEnsured = true;
 }
 
 async function q(sql, params = []) {
