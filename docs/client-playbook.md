@@ -2627,7 +2627,13 @@ A fair question, and the right one to ask if your clients trust you with things.
 
 **You can switch it off yourself, any time.** In your Google or Microsoft account's security settings, find the list of apps connected to your account, find Unipile, and remove it. Access stops on the spot. Wingguy's email and calendar stop with it until you reconnect.
 
-**If your clients send you confidential material,** you don't have to connect that inbox at all. Set up a separate address for sales - hello@yourbusiness or similar - as a proper new user with its own mailbox, not an alias. Share your main calendar with it, so Wingguy still knows when you're busy, and connect only that address. Your client email never comes near Wingguy. When you want help with a client email, ask Claude in a chat and paste the result into your normal email. Ask me and I'll walk you through setting it up.
+**If your clients send you confidential material,** you don't have to connect that inbox at all. There are two ways to go, and I'd pick the first.
+
+**A second email address, just for the new people you meet.** The whole point of messaging people on LinkedIn is to get on a call with them. Getting to the call needs no email. But after the call, everything moves to email - you'll typically want to include links about you or your business, and have a longer conversation. The people you meet this way aren't your clients, so an address just for them gives up nothing confidential. Set it up as a proper new user with its own mailbox, not an alias, and make it look like you - your name, not hello@ - because people reply to a person. Share your main calendar with it, so Wingguy still knows when you're busy, and connect only that address. When one of them becomes a client, they move to your main address.
+
+**Calendar only.** If you'd rather keep email out of it altogether, Wingguy can connect to your diary and nothing else - the approval screen asks for your calendar and never mentions email. Messages and booking times on LinkedIn work as normal. What you give up is everything after the call: you write follow-up emails in a chat and paste them across yourself, and Wingguy can't tell you who has replied.
+
+Either way, your client email never comes near Wingguy. When you want help with a client email, ask Claude in a chat and paste the result into your normal email. Ask me and I'll set up whichever you choose.
 
 ---
 
