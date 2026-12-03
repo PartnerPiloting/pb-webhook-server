@@ -13,6 +13,7 @@ const logCriticalError = async () => {};
 // --- Dependencies needed for /lh-webhook/upsertLeadOnly ---
 const { upsertLead } = require('../services/leadService.js');
 const { alertAdmin } = require('../utils/appHelpers.js'); // For error alerting
+const { firstText } = require('../utils/profileText');
 const dirtyJSON = require('dirty-json');
 
 // Import Airtable field constants for standardization
@@ -302,7 +303,7 @@ router.post("/lh-webhook/upsertLeadOnly", async (req, res) => {
                     [LEAD_FIELDS.LAST_NAME]: lh.lastName || lh.last_name || "",
                     firstName: lh.firstName || lh.first_name || "",  // Add camelCase for upsertLead function
                     lastName: lh.lastName || lh.last_name || "",     // Add camelCase for upsertLead function
-                    [LEAD_FIELDS.HEADLINE]: lh.headline || "", 
+                    [LEAD_FIELDS.HEADLINE]: firstText(lh.headline),
                     [LEAD_FIELDS.LOCATION]: lh.locationName || lh.location_name || lh.location || "",
                     locationName: lh.locationName || lh.location_name || lh.location || "",  // Add camelCase for upsertLead function
                     [LEAD_FIELDS.PHONE]: (lh.phoneNumbers || [])[0]?.value || lh.phone_1 || lh.phone_2 || "",
@@ -312,7 +313,7 @@ router.post("/lh-webhook/upsertLeadOnly", async (req, res) => {
                     [LEAD_FIELDS.VIEW_IN_SALES_NAVIGATOR]: salesNavigatorUrl, 
                     [LEAD_FIELDS.JOB_TITLE]: lh.headline || lh.occupation || lh.position || (lh.experience && lh.experience[0] ? lh.experience[0].title : "") || "",
                     [LEAD_FIELDS.COMPANY_NAME]: lh.companyName || (lh.company ? lh.company.name : "") || (lh.experience && lh.experience[0] ? lh.experience[0].company : "") || lh.organization_1 || "",
-                    [LEAD_FIELDS.ABOUT]: lh.summary || lh.bio || "", 
+                    [LEAD_FIELDS.ABOUT]: firstText(lh.summary, lh.bio, lh.about),
                     [LEAD_FIELDS.SCORING_STATUS]: scoringStatusForThisLead, 
                     [LEAD_FIELDS.LINKEDIN_CONNECTION_STATUS]: lh.connectionStatus || lh.linkedinConnectionStatus || "Unknown",
                     connectionSince: lh.connected_at || lh.connectedAt || lh.connectionDate,  // Pass connection date to upsertLead

@@ -1,6 +1,7 @@
 // utils/appHelpers.js
 
 const { createLogger } = require('./contextLogger');
+const { toText, profileAboutText } = require('./profileText');
 
 // Create module-level logger for app helpers
 const logger = createLogger({ 
@@ -129,14 +130,9 @@ function getLastTwoOrgs(lh = {}) {
     Regular LinkedIn truncates About section to "..." but provides full headline + job history
 ------------------------------------------------------------------*/
 function isMissingCritical(profile = {}) {
-    const about = (
-        profile.about ||
-        profile.summary ||
-        profile.linkedinDescription ||
-        ""
-    ).trim();
+    const about = profileAboutText(profile);
     const hasBio = about.length >= 40;
-    const hasHeadline = !!profile.headline?.trim();
+    const hasHeadline = !!toText(profile.headline);
     let hasJob = Array.isArray(profile.experience) && profile.experience.length > 0;
     if (!hasJob) {
         for (let i = 1; i <= 5; i++) {

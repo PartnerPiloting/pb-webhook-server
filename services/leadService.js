@@ -27,6 +27,7 @@ const { safeUpdateMetrics } = require('./runRecordAdapterSimple');
 const { CLIENT_TABLES, LEAD_FIELDS, SCORING_STATUS_VALUES, CONNECTION_STATUS_VALUES, LEAD_STATUS_VALUES, CLIENT_RUN_FIELDS } = require('../constants/airtableUnifiedConstants');
 const { validateFieldNames, createValidatedObject } = require('../utils/airtableFieldValidator');
 const { repairLeadName } = require('../utils/nameNormalizer');
+const { firstText } = require('../utils/profileText');
 const leadCampaign = require('./leadCampaign');
 
 const writeLeadFields = (write, fields) => leadCampaign.writeFields(write, fields, logger);
@@ -199,10 +200,11 @@ async function upsertLead(
         [LEAD_FIELDS.LINKEDIN_PROFILE_URL]: finalUrl,
         [LEAD_FIELDS.FIRST_NAME]: cleanFirstName,
         [LEAD_FIELDS.LAST_NAME]: cleanLastName,
-        [LEAD_FIELDS.HEADLINE]: linkedinHeadline || lhHeadline || originalLeadData.headline || "",
+        [LEAD_FIELDS.HEADLINE]: firstText(linkedinHeadline, lhHeadline, originalLeadData.headline),
         [LEAD_FIELDS.JOB_TITLE]: linkedinJobTitle || originalLeadData.occupation || originalLeadData.position || "",
         [LEAD_FIELDS.COMPANY_NAME]: linkedinCompanyName || (originalLeadData.company ? originalLeadData.company.name : "") || originalLeadData.organization_1 || "",
-        [LEAD_FIELDS.ABOUT]: linkedinDescription || originalLeadData.summary || originalLeadData.bio || "",
+        // Always plain text - Airtable refuses an object or array in a text field.
+        [LEAD_FIELDS.ABOUT]: firstText(linkedinDescription, originalLeadData.summary, originalLeadData.bio, originalLeadData.about),
         [LEAD_FIELDS.JOB_HISTORY]: jobHistory,
         [LEAD_FIELDS.LINKEDIN_CONNECTION_STATUS]: currentConnectionStatus,
         [LEAD_FIELDS.STATUS]: LEAD_STATUS_VALUES.IN_PROCESS, 

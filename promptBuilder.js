@@ -11,6 +11,7 @@
 const fs = require("fs");
 const path = require("path");
 const { StructuredLogger } = require('./utils/structuredLogger');
+const { firstText, profileAboutText } = require('./utils/profileText');
 
 const { loadAttributes } = require("./attributeLoader");
 const { buildScoringPreamble, extractPurposeStatement } = require("./services/scoringWorkflow");
@@ -51,13 +52,10 @@ function extractExperience(profile = {}) {
    slimLead  –  turns a huge scraped profile into a compact object
 ------------------------------------------------------------------ */
 function slimLead(profile = {}) {
-    const headline = (profile.headline || profile.jobTitle || "").trim();
+    // Through utils/profileText: a non-string About once threw here and cost us the lead (2 Dec 2026).
+    const headline = firstText(profile.headline, profile.jobTitle);
 
-    const about =
-        (profile.about ||
-            profile.summary ||
-            profile.linkedinDescription ||
-            "").trim();
+    const about = profileAboutText(profile);
 
     const jobs = extractExperience(profile);
     const firstFive = jobs.slice(0, 5); // stay within token budget

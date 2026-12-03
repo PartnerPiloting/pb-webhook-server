@@ -881,11 +881,11 @@ router.get("/score-lead", async (req, res) => {
 
 
     const about =
-      (profile.about ||
-        profile.summary ||
-        profile.linkedinDescription ||
-        "").trim();
-    if (about.length < 40) {
+      require('../utils/profileText').profileAboutText(profile);
+      /* utils/profileText copes with an About that is not plain text. On 2 Dec 2026 one arrived
+        as something else, the old .trim() threw inside the lead save,
+        and the lead was never saved. */
+            if (about.length < 40) {
       await clientBase("Leads").update(id, {
         "AI Score": 0,
         "Scoring Status": "Skipped – Profile Too Thin", // was "Profile JSON too small" - not a defined choice in any base, so the write always failed

@@ -376,14 +376,14 @@ async function scoreChunk(records, clientId, clientBase, runId = 'UNKNOWN', pers
             profile = {}; 
         }
         
-        const aboutText = (profile.about || profile.summary || profile.linkedinDescription || "").trim();
+        const aboutText = require('./utils/profileText').profileAboutText(profile);
         
         // ***** DEBUG LOGGING for isMissingCritical *****
         if (debugProfileLogCount < 5) { // Log details for the first 5 profiles being checked in the chunk
             log.debug(`batchScorer.scoreChunk: Debugging profile for rec.id ${rec.id}:`);
             log.debug(`  - Profile URL: ${profile.linkedinProfileUrl || profile.profile_url || "unknown"}`);
             log.debug(`  - Has 'about' or 'summary' or 'linkedinDescription'? Length: ${aboutText.length}`);
-            log.debug(`  - Has 'headline'? : ${profile.headline ? 'Yes' : 'No'} (Value: ${profile.headline ? `"${profile.headline.substring(0,50)}..."` : 'N/A'})`);
+            log.debug(`  - Has 'headline'? : ${profile.headline ? 'Yes' : 'No'} (Value: ${profile.headline ? `"${String(profile.headline).substring(0,50)}..."` : 'N/A'})`);
             log.debug(`  - Has 'experience' array? : ${Array.isArray(profile.experience) && profile.experience.length > 0 ? `Yes, length ${profile.experience.length}` : 'No'}`);
             let orgFallbackFound = false;
             if (!(Array.isArray(profile.experience) && profile.experience.length > 0)) {
