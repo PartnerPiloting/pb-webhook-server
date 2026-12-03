@@ -2071,6 +2071,16 @@ try {
     moduleLogger.error('index.js: Error starting scheduled emails', e.message, e.stack);
 }
 
+// The client email queue (services/clientEmailQueue.js): Wednesday and Saturday 2pm Brisbane, each active
+// client gets the most important approved email they have not had, from Guy's own mailbox. OFF until Guy
+// starts it in chat; the send switch (off on staging) holds it; CLIENT_EMAIL_QUEUE_TICK=off stops the tick.
+try {
+    const { startClientEmailQueue } = require('./services/clientEmailQueue.js');
+    startClientEmailQueue();
+} catch (e) {
+    moduleLogger.error('index.js: Error starting client email queue', e.message, e.stack);
+}
+
 // "Network building, rethought" - the weekly email to Guy's list (services/listEditions.js): written
 // by the weekend, sent every Wednesday unless Guy holds it (since 9 Nov 2026). LIST_EDITION_SEND=off (or the scheduled
 // send switches, as on staging) holds it; LIST_EDITION_TICK=off stops it.
