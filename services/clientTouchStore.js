@@ -39,7 +39,7 @@ let pool;
 let schemaEnsured = false;
 
 // custom = an email written for one client from their brief, when nothing approved on the shelf fits (22 Oct 2026)
-const KINDS = ['one-pager', 'habit', 'mindset', 'setup', 'one-off', 'personal', 'call', 'intro', 'custom'];
+const KINDS = ['one-pager', 'habit', 'mindset', 'setup', 'one-off', 'personal', 'call', 'intro', 'custom', 'client-email'];
 const FORMS = ['full', 'short', 'one-off'];
 const SOURCES = ['planner', 'backfill', 'gmail', 'manual', 'wingguy'];
 // Kinds that count as "Guy touched base" for the planner's not-this-week rule and the Monday

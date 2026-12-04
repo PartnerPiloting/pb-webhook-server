@@ -40,6 +40,7 @@ const { registerWingguyTopUpTools } = require('./wingguyTopUpMcp');
 const { registerWingguyCampaignSettingsTools } = require('./wingguyCampaignSettingsMcp');
 const { registerWisprTools } = require('./wisprMcp');
 const { registerWingguyCodeJobsTools } = require('./wingguyCodeJobsMcp');
+const { registerWingguyEmailQueueTools } = require('./wingguyEmailQueueMcp');
 const connectorSeen = require('./connectorSeenStore');
 
 const BASE = '/mcp2';
@@ -575,6 +576,8 @@ function createRecallMcpServer(coachClientId = DEFAULT_COACH_CLIENT_ID, { hasFat
   registerWisprTools(server, coachClientId);
   // Claude Code jobs ("send that to Claude Code" - Chat's hand-off list for repo work). Guy only.
   registerWingguyCodeJobsTools(server, coachClientId);
+  // The queue of emails to all clients ("where's my queue", "send that one next"). Guy only.
+  registerWingguyEmailQueueTools(server, coachClientId);
 
   return server;
 }

@@ -187,6 +187,7 @@
     "wingguy_referrals": "Guy only - referral tracking",
     "wingguy_schedule_email": "Guy only - timed sending",
     "wingguy_scheduled_emails": "Guy only - the timed-send queue",
+    "wingguy_email_queue": "Guy only - the queue of emails that go to all clients",
     "wingguy_inbox": "not promoted (Guy, 10 Nov 2026) - it suits people who keep an empty inbox, so it is off the page; it still works for anyone who says go through my inbox",
     "wingguy_code_jobs": "Guy only - the hand-off list from Claude Chat to Claude Code (20 Nov 2026); only registered for the owner"
   },

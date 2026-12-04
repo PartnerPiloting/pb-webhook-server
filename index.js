@@ -1895,6 +1895,14 @@ try {
     moduleLogger.error("index.js: Error mounting scheduled email routes", e.message, e.stack);
 }
 
+// The coach's Client emails page (routes/clientEmailRoutes.js) - the queue of emails that go to all clients.
+try {
+    app.use('/api/client-emails', require('./routes/clientEmailRoutes.js'));
+    moduleLogger.info("index.js: Client email routes mounted at /api/client-emails");
+} catch(e) {
+    moduleLogger.error("index.js: Error mounting client email routes", e.message, e.stack);
+}
+
 // Guy's Monday screen - the weekly client touch planner on the client board
 // (routes/clientTouchRoutes.js, docs/CLIENT-TOUCH-PLANNER.md). Mounted BEFORE the board so
 // /touch-plan is not swallowed by the board's /:clientId/detail.
@@ -2069,6 +2077,16 @@ try {
     startScheduledEmails();
 } catch (e) {
     moduleLogger.error('index.js: Error starting scheduled emails', e.message, e.stack);
+}
+
+// The client email queue (services/clientEmailQueue.js): Wednesday and Saturday 2pm Brisbane, each active
+// client gets the most important approved email they have not had, from Guy's own mailbox. OFF until Guy
+// starts it in chat; the send switch (off on staging) holds it; CLIENT_EMAIL_QUEUE_TICK=off stops the tick.
+try {
+    const { startClientEmailQueue } = require('./services/clientEmailQueue.js');
+    startClientEmailQueue();
+} catch (e) {
+    moduleLogger.error('index.js: Error starting client email queue', e.message, e.stack);
 }
 
 // "Network building, rethought" - the weekly email to Guy's list (services/listEditions.js): written

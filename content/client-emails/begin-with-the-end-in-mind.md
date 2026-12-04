@@ -29,4 +29,4 @@ Book each first call for half an hour, with something else straight after it. Ab
 
 Book it before you hang up.
 
-**One thing for this week:** pick your number, and reply to tell me what it is.
+**One thing for this week:** pick the number of calls you can consistently commit to each week.

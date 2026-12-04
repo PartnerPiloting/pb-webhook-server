@@ -1321,6 +1321,8 @@ router.post('/mcp/:token', express.json(), async (req, res) => {
           ...require('../services/wisprMcp').legacyToolList(),
           // Claude Code jobs (Chat's hand-off list for repo work) - Guy only; this path is always Guy.
           ...require('../services/wingguyCodeJobsMcp').legacyToolList(),
+          // The client email queue - Guy only; this path is always Guy.
+          ...require('../services/wingguyEmailQueueMcp').legacyToolList(),
         ],
       },
     });
@@ -1346,7 +1348,8 @@ router.post('/mcp/:token', express.json(), async (req, res) => {
         || await require('../services/wingguyTopUpMcp').legacyToolCall(toolName, args)
         || await require('../services/wingguyCampaignSettingsMcp').legacyToolCall(toolName, args)
         || await require('../services/wisprMcp').legacyToolCall(toolName, args)
-        || await require('../services/wingguyCodeJobsMcp').legacyToolCall(toolName, args);
+        || await require('../services/wingguyCodeJobsMcp').legacyToolCall(toolName, args)
+        || await require('../services/wingguyEmailQueueMcp').legacyToolCall(toolName, args);
       if (result) return res.json({ jsonrpc: '2.0', id, result });
     }
 
