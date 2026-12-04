@@ -157,7 +157,7 @@ function world({ switchOn = true } = {}) {
     assert.strictEqual(by['roland@example.test'].subject, 'Subject walk-idea');   // had the essentials -> newest idea
     assert.strictEqual(by['owen@example.test'].subject, 'Subject walk-idea');     // his old one-pager touch counted
     assert.strictEqual(by['courtney@example.test'].subject, 'Subject e1');        // new -> essential 1
-    assert.ok(by['courtney@example.test'].html.includes('Hi Courtney,'));
+    assert.ok(by['courtney@example.test'].html.includes('Hi Network Builders,') && !by['courtney@example.test'].html.includes('Hi Courtney'));
     assert.ok(by['courtney@example.test'].html.includes('tok-courtney'));
     assert.ok(by['courtney@example.test'].html.includes('(I know a) Guy'));
   });
@@ -320,7 +320,7 @@ function world({ switchOn = true } = {}) {
   });
   await check('a real email renders with a greeting, the sign-off and its unsubscribe link', async () => {
     const { html, subject } = await queue.render({ email: real.emails[0], name: 'Roland Illyes', unsubUrl: 'https://knowaguy.com.au/series/unsubscribe?t=abc' });
-    assert.ok(subject && html.includes('Hi Roland,') && html.includes('(I know a) Guy') && html.includes('unsubscribe?t=abc'));
+    assert.ok(subject && html.includes('Hi Network Builders,') && html.includes('(I know a) Guy') && html.includes('unsubscribe?t=abc'));
     assert.ok(!/[–—]/.test(html), 'rendering must not turn " - " into a long dash');
   });
 

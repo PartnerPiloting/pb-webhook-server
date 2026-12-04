@@ -8,7 +8,7 @@
  *
  *   - Wednesday and Saturday, 2pm Brisbane: every active client gets ONE email - the most important
  *     approved one they have not had (services/clientEmailPicker.js decides; no AI at send time).
- *   - It goes FROM GUY'S OWN MAILBOX, each client their own copy ("Hi Roland,"), so replies come to
+ *   - It goes FROM GUY'S OWN MAILBOX, each client their own copy, so replies come to
  *     him and it lands in the main inbox. Not Mailgun - the weekly list email is the newsletter.
  *   - The emails are the files in content/client-emails. A file is only ever there because Guy said
  *     yes to its wording; nothing else can be sent.
@@ -95,15 +95,19 @@ const WRAP = 'max-width:620px;font-family:Arial,Helvetica,sans-serif;font-size:1
 const QUOTE = 'margin:16px 0;padding:10px 16px;border-left:3px solid #c9d6e3;background:#f5f8fb;color:#333';
 
 /** One client's copy. No unsubscribe link, no email - the same rule as every other client email. */
+const GREETING = 'Hi Network Builders,';
+
 async function render({ email, name, unsubUrl }, deps = {}) {
   const toHtml = deps.markdownToHtml || require('./onePagerContent').markdownToHtml;
-  const { greetingFor, absolutizeLinks } = require('./onePagerEmail');
+  const { absolutizeLinks } = require('./onePagerEmail');
+  // Guy, 4 Dec 2026: "Hi Network Builders", not the first name - it makes them part of a group, and a
+  // client who does not need this one knows why it came ("someone in the network does").
   let body = String(await toHtml(email.body));
   body = body.replace(/<blockquote>/g, `<blockquote style="${QUOTE}">`);
   const base = (process.env.SERIES_PUBLIC_BASE_URL || 'https://knowaguy.com.au').trim();
   const html = [
     `<div style="${WRAP}">`,
-    `<p>${greetingFor(name)}</p>`,
+    `<p>${GREETING}</p>`,
     body,
     '<p>Cheers,<br>(I know a) Guy</p>',
     unsubUrl ? `<p style="margin-top:28px;font-size:12px;color:#777">Rather not get these emails? <a href="${unsubUrl}">Unsubscribe</a></p>` : '',
