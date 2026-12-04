@@ -674,7 +674,8 @@
       "tool": "wingguy_create_draft",
       "note": "The playbook topic MAKING INTRODUCTIONS has told clients to say this since before the registry had it; Guy's group email 'I know a Guy.... Introducing' (drafted 3 Dec 2026) repeats it. The draft tool writes the two-sided introduction and logs it in Referrals.",
       "where": [
-        "docs/client-playbook.md"
+        "docs/client-playbook.md",
+        "content/client-emails/i-know-a-guy-introducing.md"
       ]
     },
     {
