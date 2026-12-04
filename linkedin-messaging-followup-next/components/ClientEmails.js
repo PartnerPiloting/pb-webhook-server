@@ -32,21 +32,48 @@ function KindTag({ kind }) {
   return <span className={`text-xs px-2 py-0.5 rounded ${KIND_TONE[kind] || 'bg-gray-100 text-gray-600'}`}>{KIND[kind] || kind}</span>;
 }
 
-/** Who gets what at one slot. */
+/** One email exactly as a client sees it, fetched the first time it is opened. */
+function EmailPreview({ slug }) {
+  const [detail, setDetail] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getClientEmail(slug)
+      .then((r) => { if (!live) return; if (r && r.success) setDetail(r.email); else setFailed(true); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [slug]);
+  if (failed) return <div className="text-sm text-red-700">That email could not be loaded. Press Refresh and try again.</div>;
+  if (!detail) return <div className="text-sm text-gray-500">Loading the email...</div>;
+  return (
+    <>
+      <div className="text-sm text-gray-700 mb-2"><span className="text-gray-500">Subject:</span> {detail.subject}</div>
+      <div className="border border-gray-200 rounded p-3 bg-white" dangerouslySetInnerHTML={{ __html: detail.html }} />
+      <div className="text-xs text-gray-500 mt-2">To change the words, tell Claude what you want changed. The new wording replaces this once you approve it.</div>
+    </>
+  );
+}
+
+/** Who gets what at one slot. Click an email's title to read it. */
 function Slot({ slot }) {
   const [showAll, setShowAll] = useState(false);
+  const [reading, setReading] = useState(null);
   if (!slot.emails.length) return <div className="text-sm text-gray-500">Nothing would go - every client has had everything that is ready.</div>;
   return (
     <div>
       {slot.emails.map((g) => (
-        <div key={g.slug} className="flex items-start justify-between gap-3 py-1">
+        <div key={g.slug} className="py-1">
           <div className="min-w-0">
-            <span className="font-medium text-gray-900">{g.subject}</span> <KindTag kind={g.kind} />
+            <button type="button" onClick={() => setReading(reading === g.slug ? null : g.slug)} title="Read this email" className="font-medium text-gray-900 hover:text-blue-700 hover:underline text-left">
+              {g.subject}
+            </button> <KindTag kind={g.kind} />
+            <button type="button" onClick={() => setReading(reading === g.slug ? null : g.slug)} className="ml-2 text-sm text-blue-700 underline">{reading === g.slug ? 'close' : 'read'}</button>
             <div className="text-sm text-gray-600">
               {showAll ? g.clients.join(', ') : people(g.clients)}
               {g.clients.length > 4 && <button type="button" onClick={() => setShowAll(!showAll)} className="ml-2 text-blue-700 underline">{showAll ? 'hide names' : 'who?'}</button>}
             </div>
           </div>
+          {reading === g.slug && <div className="mt-2 mb-2 border-t border-gray-200 pt-3"><EmailPreview slug={g.slug} /></div>}
         </div>
       ))}
       {slot.nothing && slot.nothing.length > 0 && (
@@ -59,12 +86,6 @@ function Slot({ slot }) {
 /** One email on file: its title, where it stands, and - opened - exactly what a client sees. */
 function EmailRow({ item, index, count, movable, onAct }) {
   const [open, setOpen] = useState(false);
-  const [detail, setDetail] = useState(null);
-
-  useEffect(() => {
-    if (!open || detail) return;
-    getClientEmail(item.slug).then((r) => { if (r && r.success) setDetail(r.email); }).catch(() => {});
-  }, [open, detail, item.slug]);
 
   const btn = 'inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40';
   return (
@@ -98,14 +119,7 @@ function EmailRow({ item, index, count, movable, onAct }) {
       </div>
       {open && (
         <div className="border-t border-gray-200 px-4 py-3 bg-white rounded-b-lg">
-          {!detail && <div className="text-sm text-gray-500">Loading the email...</div>}
-          {detail && (
-            <>
-              <div className="text-sm text-gray-700 mb-2"><span className="text-gray-500">Subject:</span> {detail.subject}</div>
-              <div className="border border-gray-200 rounded p-3 bg-white" dangerouslySetInnerHTML={{ __html: detail.html }} />
-              <div className="text-xs text-gray-500 mt-2">To change the words, tell Claude what you want changed. The new wording replaces this once you approve it.</div>
-            </>
-          )}
+          <EmailPreview slug={item.slug} />
         </div>
       )}
     </div>
