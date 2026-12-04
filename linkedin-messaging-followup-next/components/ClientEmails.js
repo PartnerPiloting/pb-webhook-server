@@ -48,7 +48,8 @@ function EmailPreview({ slug }) {
   return (
     <>
       <div className="text-sm text-gray-700 mb-2"><span className="text-gray-500">Subject:</span> {detail.subject}</div>
-      <div className="border border-gray-200 rounded p-3 bg-white" dangerouslySetInnerHTML={{ __html: detail.html }} />
+      {/* Its own frame, like the Scheduled page: the portal's styling strips paragraph gaps and list dots, so a plain div showed it tighter than a client sees it (Guy, 4 Dec 2026). */}
+      <iframe title={`client-email-${slug}`} sandbox="" srcDoc={`<!doctype html><html><body style="margin:12px">${detail.html}</body></html>`} className="w-full bg-white border border-gray-200 rounded" style={{ height: 520 }} />
       <div className="text-xs text-gray-500 mt-2">To change the words, tell Claude what you want changed. The new wording replaces this once you approve it.</div>
     </>
   );
