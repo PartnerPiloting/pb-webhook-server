@@ -302,6 +302,42 @@ function world({ switchOn = true } = {}) {
     assert.ok(r.text.includes('Subject e1') && r.text.includes('essential 1'));
   });
 
+  console.log('\n6b. the page');
+  await check('next slot, the slots after it, and how many have had each email', async () => {
+    const w = world();
+    const p = await queue.forPage('Guy-Wilson', FRI, w.deps);
+    assert.strictEqual(p.started, null);
+    assert.deepStrictEqual(p.next, { date: '2026-12-05', day: 'Saturday' });
+    assert.strictEqual(p.clients, 3);
+    const first = Object.fromEntries(p.nextSlot.emails.map((g) => [g.slug, g.clients]));
+    assert.deepStrictEqual(first.e1, ['Courtney Test']);
+    assert.strictEqual(p.nextSlot.off[0].name, 'Paused Test');
+    // the slot after: Courtney moves on to essential 2, the other two to the next any-time email
+    assert.strictEqual(p.later[0].date, '2026-12-09');
+    const second = Object.fromEntries(p.later[0].emails.map((g) => [g.slug, g.clients]));
+    assert.deepStrictEqual(second.e2, ['Courtney Test']);
+    assert.ok(!second.e1, 'nobody is planned the same email twice');
+    assert.deepStrictEqual(p.essentials.map((e) => [e.slug, e.had, e.of]), [['e1', 2, 3], ['e2', 2, 3]]);
+    assert.deepStrictEqual(p.notReady.map((e) => e.slug), ['draft-only']);
+    assert.strictEqual(w.sent.length, 0, 'looking at the page sends nothing');
+  });
+  await check('the any-time list is in the order Guy set, and a held email is marked', async () => {
+    const w = world();
+    await queue.moveTo('calendly', 1, ['walk-idea', 'calendly']);
+    await queue.hold('walk-idea');
+    const p = await queue.forPage('Guy-Wilson', FRI, w.deps);
+    assert.deepStrictEqual(p.anyTime.map((e) => e.slug), ['calendly', 'walk-idea']);
+    assert.strictEqual(p.anyTime[1].held, true);
+    assert.ok(!p.nextSlot.emails.some((g) => g.slug === 'walk-idea'), 'a held email is in no plan');
+    assert.ok(!p.later.some((sl) => sl.emails.some((g) => g.slug === 'walk-idea')));
+  });
+  await check('one email opens as a client sees it', async () => {
+    const w = world();
+    const p = await queue.preview('e1', w.deps);
+    assert.ok(p.html.includes('Hi Network Builders,') && p.html.includes('Body of'));
+    assert.strictEqual(await queue.preview('no-such-email', w.deps), null);
+  });
+
   console.log('\n7. the real files in content/client-emails');
   const real = queue.loadEmails();
   await check('every file loads with a valid kind, importance and body', async () => {

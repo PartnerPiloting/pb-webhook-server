@@ -1895,6 +1895,14 @@ try {
     moduleLogger.error("index.js: Error mounting scheduled email routes", e.message, e.stack);
 }
 
+// The coach's Client emails page (routes/clientEmailRoutes.js) - the queue of emails that go to all clients.
+try {
+    app.use('/api/client-emails', require('./routes/clientEmailRoutes.js'));
+    moduleLogger.info("index.js: Client email routes mounted at /api/client-emails");
+} catch(e) {
+    moduleLogger.error("index.js: Error mounting client email routes", e.message, e.stack);
+}
+
 // Guy's Monday screen - the weekly client touch planner on the client board
 // (routes/clientTouchRoutes.js, docs/CLIENT-TOUCH-PLANNER.md). Mounted BEFORE the board so
 // /touch-plan is not swallowed by the board's /:clientId/detail.

@@ -412,6 +412,73 @@ async function overview(tenantId = OWNER, nowMs = Date.now(), deps = {}) {
   return { ...p, started: startOn || null, sendSwitchOn: (deps.sendSwitchOn || sendSwitchOn)(), next: nextSlot(nowMs), recent };
 }
 
+/**
+ * The same facts shaped for the portal page (routes/clientEmailRoutes.js): the next slot, the few
+ * slots after it worked out by running the same rules forward, every email on file with how many
+ * clients have had it, and what has gone. Reads only.
+ */
+async function forPage(tenantId = OWNER, nowMs = Date.now(), deps = {}) {
+  const o = await overview(tenantId, nowMs, deps);
+  const held = o.queue.held;
+  const total = o.clients.length;
+  const hadCount = (slug) => o.clients.filter((c) => c.had.includes(slug)).length;
+  const card = (e) => ({
+    slug: e.slug, subject: e.subject, kind: e.kind, importance: e.importance, essentialOrder: e.essentialOrder,
+    approved: !!e.approved, held: held.has(e.slug), nextUp: o.queue.nextUp.includes(e.slug), had: hadCount(e.slug), of: total,
+  });
+  const group = (g) => ({ slug: g.email.slug, subject: g.email.subject, kind: g.email.kind, clients: g.clients.map((c) => c.name) });
+  const rank = new Map(o.queue.order.map((slug, i) => [slug, i]));
+  const place = (e) => (rank.has(e.slug) ? rank.get(e.slug) : 1e9);
+  const ready = o.emails.filter((e) => e.approved);
+
+  // The slots after the next one: the same rules, as if each slot went exactly as planned.
+  const later = [];
+  let people = o.clients.map((c) => ({ ...c, had: [...c.had] }));
+  let slot = { picks: o.picks };
+  let at = o.next ? o.next.atMs : nowMs;
+  for (let i = 0; i < 4; i++) {
+    const got = new Map(slot.picks.map((p) => [p.client.id, p.email]));
+    people = people.map((c) => (got.has(c.id) ? { ...c, had: [...c.had, got.get(c.id).slug], lastKind: got.get(c.id).kind } : c));
+    const when = nextSlot(at + 60 * 1000);
+    if (!when) break;
+    at = when.atMs;
+    slot = planSlot({ emails: o.emails, order: o.queue.order, nextUp: [], held, clients: people });
+    later.push({ date: when.dateStr, day: when.day, emails: slot.byEmail.map(group), nothing: slot.nothing.map((c) => c.name) });
+  }
+
+  const sentBy = new Map();
+  for (const r of o.recent) {
+    if (!sentBy.has(r.slot_date)) sentBy.set(r.slot_date, new Map());
+    const m = sentBy.get(r.slot_date);
+    const e = m.get(r.slug) || { slug: r.slug, subject: (o.emails.find((x) => x.slug === r.slug) || { subject: r.slug }).subject, sent: 0, notSent: 0 };
+    if (r.status === 'sent') e.sent += r.n; else if (r.status !== 'queued') e.notSent += r.n;
+    m.set(r.slug, e);
+  }
+
+  return {
+    started: o.started, sendSwitchOn: o.sendSwitchOn,
+    next: o.next ? { date: o.next.dateStr, day: o.next.day } : null,
+    nextSlot: { emails: o.byEmail.map(group), nothing: o.nothing.map((c) => c.name), off: o.off.map((x) => ({ name: x.name, reason: x.reason })) },
+    later,
+    essentials: ready.filter((e) => e.importance === 'essential').sort((a, b) => a.essentialOrder - b.essentialOrder).map(card),
+    anyTime: ready.filter((e) => e.importance === 'any-time').sort((a, b) => place(a) - place(b) || a.slug.localeCompare(b.slug)).map(card),
+    news: ready.filter((e) => e.importance === 'news').map(card),
+    notReady: o.emails.filter((e) => !e.approved).map(card),
+    sent: [...sentBy.entries()].map(([date, m]) => ({ date, emails: [...m.values()] })),
+    clients: total, slotsLeft: o.slotsLeft, weeksLeft: Math.floor(o.slotsLeft / 2),
+    problems: o.problems,
+  };
+}
+
+/** One email as a client would see it, for the page. */
+async function preview(slug, deps = {}) {
+  const { emails } = (deps.loadEmails || loadEmails)();
+  const email = emails.find((e) => e.slug === slug);
+  if (!email) return null;
+  const { subject, html } = await render({ email, name: '', unsubUrl: 'https://knowaguy.com.au/series/unsubscribe?t=preview' }, deps);
+  return { slug, subject, kind: email.kind, importance: email.importance, html };
+}
+
 let intervalHandle = null; let ticking = false;
 function startClientEmailQueue() {
   if (String(process.env.CLIENT_EMAIL_QUEUE_TICK || 'on').trim().toLowerCase() === 'off') return;
@@ -427,7 +494,7 @@ function startClientEmailQueue() {
 }
 
 module.exports = {
-  loadEmails, parseFrontmatter, render, plan, overview, tick, testSend, start, stop,
+  loadEmails, parseFrontmatter, render, plan, overview, forPage, preview, tick, testSend, start, stop,
   getQueue, putNext, clearNext, hold, release, moveTo, openSlot, nextSlot, pickFor,
   startClientEmailQueue, __setTestPool,
   OWNER, TOUCH_KIND, CONTENT_DIR, SLOT_HOUR, TZ,
