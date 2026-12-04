@@ -88,6 +88,15 @@
       ]
     },
     {
+      "phrase": "Ask Wingguy: the first meeting",
+      "tool": "wingguy_learn",
+      "topic": "THE FIRST MEETING",
+      "note": "Guy, 4 Dec 2026: the closing line of the client email Hints and tips for your next online meeting.",
+      "where": [
+        "content/client-emails/hints-and-tips-online-meeting.md"
+      ]
+    },
+    {
       "phrase": "how can I get better results?",
       "tool": "wingguy_learn",
       "topic": "GETTING BETTER RESULTS",

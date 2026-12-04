@@ -616,6 +616,9 @@ const TOPIC_ALIASES = [
   [[/^(?![\s\S]*\belevator\b)/, /\b(nervous|nerves|anxious|awkward|pitch|pitching|salesy|agenda)\b/], 'NETWORKING WITHOUT AN AGENDA'],
   [[/\bsell(ing)?\b/, /\b(call|calls|meeting|meetings|zoom)\b/], 'NETWORKING WITHOUT AN AGENDA'],
   [[/\bbefore (i|you|we) need\b/], 'NETWORKING WITHOUT AN AGENDA'],
+  // THE FIRST MEETING (4 Dec 2026): the client email "Hints and tips for your next online meeting" ends on
+  // "Ask Wingguy: the first meeting", which tied on "the" + "meeting" and was served BEFORE EVERY CALL.
+  [[/\bfirst meeting\b/], 'THE FIRST MEETING'],
 ];
 
 function findPlaybookTopic(topics, query) {
