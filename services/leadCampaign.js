@@ -62,7 +62,9 @@ const recentShortcut = (clientId) => RECENT_SHORTCUT.includes('*') || RECENT_SHO
 // Roland-Illyes: collection installed on his machine 26 Nov 2026 (first client; Guy said start with Roland).
 // Sam-Noble, Matthew-Bulat, Rick-Wong, Alex-Solti, Julian-Davis: installed 29 Nov 2026 (Guy: "go ahead with
 // these six"). Guy-McPhee was the sixth - his machine did not answer that day, so he is NOT here yet.
-const OWN_CONNECTIONS_ARRIVE = ['Guy-Wilson', 'Roland-Illyes', 'Sam-Noble', 'Matthew-Bulat', 'Rick-Wong', 'Alex-Solti', 'Julian-Davis'];
+// David-Gould: installed 5 Dec 2026 on his new OVH machine, the day he moved off his PC (Guy: "switch on my own
+// connections for David").
+const OWN_CONNECTIONS_ARRIVE = ['Guy-Wilson', 'Roland-Illyes', 'Sam-Noble', 'Matthew-Bulat', 'Rick-Wong', 'Alex-Solti', 'Julian-Davis', 'David-Gould'];
 const ownConnectionsArrive = (clientId) => OWN_CONNECTIONS_ARRIVE.includes('*') || OWN_CONNECTIONS_ARRIVE.includes(String(clientId || ''));
 
 /**
