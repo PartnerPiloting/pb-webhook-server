@@ -348,6 +348,61 @@ async function runBookMeeting({ start_iso, duration_mins, lead_name, lead_email,
 }
 
 // ---------------------------------------------------------------------------
+// Hold a time on request, no invite (2026-12-05) - see holdTimeGuarded in wingguyCalendar.js
+// ---------------------------------------------------------------------------
+
+async function runHoldTime({ lead_name, start_iso, duration_mins, action, confirm_double_book } = {}, tenant = TENANT, deps = {}) {
+  const given = String(lead_name || '').trim();
+  if (!given) return { text: 'Error: lead_name is required - the hold is titled with it, and the booking later recognises the hold by it.', isError: true };
+  const coach = await loadCoach(tenant, deps);
+  if (!coach) return { text: `Server config error: coach client "${tenant}" not found.`, isError: true };
+
+  // Title the hold with the name ON THE RECORD when there is one, so "Sarah" today and
+  // "Sarah Cann" at booking time are the same hold. No record is fine - a hold needs no email.
+  let found = null;
+  try {
+    const lookup = deps.lookupLeadContactByName || require('./coachingClientLookupService').lookupLeadContactByName;
+    found = await lookup(given, { clientId: tenant });
+  } catch (_) { /* the hold does not depend on the CRM */ }
+  const name = (found && found.lead && found.lead.leadName) || given;
+  const hasEmail = !!(found && found.lead && found.lead.email);
+  const coachTz = coach.timezone || 'Australia/Brisbane';
+
+  if (action === 'release') {
+    const clear = deps.deleteOfferHolds || wingguyCalendar.deleteOfferHolds;
+    let r = await clear(coach, { leadName: name });
+    if (!r.removed && !r.error && name !== given) r = await clear(coach, { leadName: given });
+    if (r.error) return { text: `NOTHING CHANGED. The diary could not be read to find ${name}'s hold (${r.error}).`, isError: true };
+    return { text: r.removed ? `Released: ${r.removed} hold${r.removed === 1 ? '' : 's'} for ${name} removed from the diary. That time is free again. Nobody was emailed.` : `No hold for ${name} was found in the diary - nothing to release.` };
+  }
+
+  if (!String(start_iso || '').trim()) return { text: 'Error: start_iso is required to hold a time - take it from wingguy_check_time or wingguy_check_availability.', isError: true };
+  const hold = deps.holdTimeGuarded || wingguyCalendar.holdTimeGuarded;
+  const r = await hold(coach, { startISO: start_iso, durationMins: duration_mins, leadName: name, confirmDoubleBook: !!confirm_double_book });
+  if (!r.ok) return { text: `NOT held. ${r.error}`, isError: true };
+
+  const prefs = await (deps.getBookingPrefsFor || getBookingPrefsFor)(tenant);
+  const flags = [];
+  const hoursProblem = wingguyCalendar.bookingHoursProblem(r.start, coachTz, prefs);
+  if (hoursProblem) flags.push(`this time is OUTSIDE the coach's booking hours (${hoursProblem}) - say so`);
+  if (wingguyCalendar.inLunch(r.start, coachTz, prefs, r.durationMins)) flags.push('this time hits the coach\'s lunch hold - say so');
+  if (r.earlierLeft > 0) flags.push(`${r.earlierLeft} earlier hold${r.earlierLeft === 1 ? '' : 's'} for ${name} could not be removed - tell the human so they can delete it from the diary`);
+  if (r.readError) flags.push(`could not check for an earlier hold for ${name} (${r.readError}) - if there was one it is still in the diary`);
+  const leadTz = leadTzFor((found && found.lead && found.lead.location) || '');
+  return {
+    text:
+      `Held: "${r.title}" - ${r.durationMins} mins. NO invite has gone to anyone and nobody was emailed.\n` +
+      `WHEN: ${clocksLine(r.start, coachTz, leadTz)}\n` +
+      (r.replaced ? `Their earlier hold was removed - ${name} has this one hold only.\n` : '') +
+      (flags.length ? `⚠ ${flags.join('\n⚠ ')}\n` : '') +
+      (hasEmail
+        ? `There IS an email on ${name}'s record, so the real invite can go whenever the human says "book it" - booking clears this hold by itself.`
+        : `There is no email on ${name}'s record yet. When they send one: file it with wingguy_update_lead, then wingguy_book_meeting for this same time - booking clears this hold by itself.`) +
+      '\nRestate the WHEN line to the human exactly as written - never convert a time yourself. Tell them it is a hold, not an invite.',
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Reschedule / cancel a booked meeting (2026-10-05)
 // ---------------------------------------------------------------------------
 
@@ -769,6 +824,29 @@ const TOOL_DEFS = [
     },
     run: runCancelMeeting,
   },
+  {
+    name: 'wingguy_hold_time',
+    description: 'HOLD one time in the coach\'s diary for one person, WITHOUT sending anyone an invite ("hold that time for Sarah", "reserve Thursday 1:30 for him", "pencil him in", "block it out until he sends his email"). Use it when a time is agreed but the real invite cannot go yet - most often because there is no email for the person. It puts a "HOLD: <name>" block in the diary: no guest, nobody emailed, and it stops anything else being booked over that time. When wingguy_book_meeting later books that person, it reads the hold as THEIR reservation (not a clash) and clears it. ONLY when the human ASKS for a hold, in their own words, for a specific time - NEVER on your own, and never as part of offering times: holds made unasked filled the coach\'s diary with clutter and were switched off for that reason. One hold per person: a new one REPLACES their earlier one. Take start_iso from wingguy_check_time or wingguy_check_availability - never build it. It refuses a time that clashes with something else unless confirm_double_book is true after the human\'s explicit OK. action="release" removes the person\'s holds ("release the hold for Sarah", "she is not coming, free that time up") - a hold is not a booked meeting, so wingguy_cancel_meeting cannot remove it. A hold is NOT an invite: after holding, say plainly that nothing has been sent to the person, and never tell them an invite is on its way.',
+    zodSchema: {
+      lead_name: z.string().describe('The person\'s full name as on their record - it titles the hold and is how the later booking recognises it as theirs'),
+      start_iso: z.string().optional().describe('The time to hold - from wingguy_check_time (startISO) or wingguy_check_availability (a slot\'s "time"). Never build this yourself. Not needed for action="release".'),
+      duration_mins: z.number().optional().describe('Length in minutes; omit for the coach\'s usual meeting length'),
+      action: z.enum(['hold', 'release']).optional().describe('"hold" (default) puts the block in the diary; "release" removes this person\'s holds'),
+      confirm_double_book: z.boolean().optional().describe('Set true ONLY after the human has explicitly OK\'d holding over a reported clash. Normally omit.'),
+    },
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        lead_name: { type: 'string', description: 'The person\'s full name as on their record - it titles the hold and is how the later booking recognises it as theirs' },
+        start_iso: { type: 'string', description: 'The time to hold - from wingguy_check_time (startISO) or wingguy_check_availability (a slot\'s "time"). Never build this yourself. Not needed for action="release".' },
+        duration_mins: { type: 'number', description: 'Length in minutes; omit for the coach\'s usual meeting length' },
+        action: { type: 'string', enum: ['hold', 'release'], description: '"hold" (default) puts the block in the diary; "release" removes this person\'s holds' },
+        confirm_double_book: { type: 'boolean', description: 'Set true ONLY after the human has explicitly OK\'d holding over a reported clash. Normally omit.' },
+      },
+      required: ['lead_name'],
+    },
+    run: runHoldTime,
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -815,4 +893,4 @@ async function legacyToolCall(toolName, args, tenant = TENANT) {
 // (content/client-phrases.json). Must run before export - see utils/clientPhrases.js for the why.
 require('../utils/clientPhrases').applyClientPhrases(TOOL_DEFS);
 
-module.exports = { registerWingguyBookingTools, legacyToolList, legacyToolCall, TOOL_DEFS, runBookingHours, runCheckAvailability, runListEvents, runRescheduleMeeting, runCancelMeeting, clocksLine };
+module.exports = { registerWingguyBookingTools, legacyToolList, legacyToolCall, TOOL_DEFS, runBookingHours, runCheckAvailability, runListEvents, runRescheduleMeeting, runCancelMeeting, runHoldTime, clocksLine };

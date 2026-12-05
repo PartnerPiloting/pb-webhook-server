@@ -900,8 +900,13 @@ function isHoldSummary(summary) {
 
 // A hold belonging to THIS lead (title carries the lead's name).
 function isHoldForLead(summary, leadName) {
-  const name = String(leadName || '').trim().toLowerCase();
-  return !!name && isHoldSummary(summary) && String(summary).toLowerCase().includes(name);
+  const name = foldName(leadName);
+  return !!name && isHoldSummary(summary) && foldName(summary).includes(name);
+}
+
+// Accents and case folded, so "Ramírez" on the record and "Ramirez" typed in a chat are one person.
+function foldName(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 }
 
 // Holds are read/written via the coach's WRITE provider (Nylas grant or a direct provider like Zoho),
@@ -948,6 +953,65 @@ async function deleteOfferHolds(coach, { leadName }) {
 
 // (createOfferHolds — the automatic hold writer — was REMOVED here 2026-07-06, same day it shipped.
 // If auto-holds ever return, the git history of this file has the accumulate-and-dedupe version.)
+
+// ── A hold ON REQUEST (2026-12-05) ──────────────────────────────────────────────────────────────
+// Paul-Benjamin Ramírez agreed Thursday 1:30pm on LinkedIn but had given no email, so no invite
+// could go. Guy asked his chat to "reserve the time without an email" and was told it could not:
+// the only hold was one he typed into his diary himself. This is that hold, made for him - and it
+// is NOT the July experiment coming back. That one held every slot Wingguy OFFERED, unasked. This
+// runs only when the human asks, for ONE person and ONE time, and what stops the pile-up is in
+// code: a new hold for a person REPLACES their earlier ones, so nobody ever has two.
+// Same clash guard as a booking (own holds are not a clash; anything else needs an explicit yes).
+// No guest, nobody emailed. book_meeting already treats it as the lead's reservation and clears it.
+async function holdTimeGuarded(coach, { startISO, durationMins, leadName, confirmDoubleBook }, deps = {}) {
+  const clashesFor = deps.getClashesForISO || getClashesForISO;
+  const create = deps.createCalendarEvent || createCalendarEvent;
+  const findHolds = deps.findOfferHolds || findOfferHolds;
+  const remove = deps.deleteCalendarEvent || deleteCalendarEvent;
+  const prefsFor = deps.getBookingPrefsFor || getBookingPrefsFor;
+  const nowMs = deps.nowMs != null ? deps.nowMs : Date.now();
+  const name = String(leadName || '').trim();
+  if (!name) return { ok: false, error: 'a hold needs the person\'s name - it is how the booking later recognises the hold as theirs' };
+  const startMs = Date.parse(startISO);
+  if (!Number.isFinite(startMs)) return { ok: false, error: 'start time is not a valid ISO - take it from wingguy_check_time or wingguy_check_availability' };
+  if (startMs <= nowMs) return { ok: false, error: 'that time is in the past' };
+  const prefs = await prefsFor(coach.clientId);
+  const len = Number(durationMins) > 0 ? Number(durationMins) : (prefs.meetingLengthMins || 30);
+  const start = new Date(startMs).toISOString();
+  const end = new Date(startMs + len * 60000).toISOString();
+
+  if (!confirmDoubleBook) {
+    const clashes = (await clashesFor(coach.clientId, start, len)).filter((c) => !isHoldForLead(c.summary, name));
+    if (clashes.length) {
+      return {
+        ok: false, clash: true, clashes,
+        error: `That time clashes with: ${clashes.map((c) => `${c.summary} (${c.display})`).join('; ')}. Tell the human and, if they still want it held, call again with confirm_double_book:true.`,
+      };
+    }
+  }
+  // Read the person's earlier holds BEFORE writing, so the new one can never be mistaken for an old
+  // one. A failed read does not stop the hold - it only means nothing is replaced, and says so.
+  let earlier = [];
+  let readError = '';
+  try { earlier = await findHolds(coach, { leadName: name }); } catch (e) { readError = e.message; }
+
+  const title = holdTitle(name);
+  const r = await create(coachForHolds(coach), {
+    title,
+    description: 'Held by Wingguy because you asked. No invite has gone to anyone. It clears itself when their meeting is booked.',
+    startISO: start, endISO: end, attendees: [], notifyParticipants: false,
+  });
+  if (!r.ok) return { ok: false, error: `the calendar would not take the hold: ${r.error}` };
+
+  let replaced = 0;
+  for (const h of earlier) {
+    if (h.id === r.eventId) continue;
+    const d = await remove(coachForHolds(coach), h.id);
+    if (d.ok) replaced++;
+    else console.warn(`[wingguyCalendar] earlier hold not removed (${h.id}): ${d.error}`);
+  }
+  return { ok: true, eventId: r.eventId, title, start, end, durationMins: len, replaced, earlierLeft: earlier.length - replaced, readError };
+}
 
 // ── Reschedule / cancel a BOOKED meeting (2026-10-05) ───────────────────────────────────────────
 // When a lead moves or cancels, Wingguy changes the calendar itself so no manual delete is left for
@@ -1132,7 +1196,7 @@ module.exports = {
   gapProblem,
   scanHoursFor,
   getAvailabilityForCoach, createBookingEvent, checkProposedTime, getClashesForISO, clashingSlots, overlappingEvents, buildDaysFromBusy, meetingPlatformLabel,
-  deleteOfferHolds, isHoldForLead, isHoldSummary, holdTitle,
+  deleteOfferHolds, findOfferHolds, holdTimeGuarded, isHoldForLead, isHoldSummary, holdTitle,
   // reschedule / cancel a booked meeting (2026-10-05)
   matchLeadMeetings, findLeadMeetings, rescheduleMeetingGuarded, cancelMeetingGuarded,
   formatInTz, wallClockToISO,

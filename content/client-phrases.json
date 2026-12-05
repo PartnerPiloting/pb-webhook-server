@@ -579,6 +579,18 @@
       "where": ["docs/client-playbook.md"]
     },
     {
+      "phrase": "hold that time for Sarah",
+      "tool": "wingguy_hold_time",
+      "note": "Built 5 Dec 2026 - a hold on request, no invite, for a time agreed before there is an email.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
+      "phrase": "release the hold for Sarah",
+      "tool": "wingguy_hold_time",
+      "note": "Built 5 Dec 2026.",
+      "where": ["docs/client-playbook.md"]
+    },
+    {
       "phrase": "take Tom off my list for good",
       "tool": "wingguy_cease_followups",
       "note": "Learning review, 29 Nov 2026.",

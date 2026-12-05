@@ -131,6 +131,7 @@
       "items": [
         { "say": "offer him three times", "does": "three real slots that suit you both - and if they sent a booking link, Wingguy reads it and finds where you overlap.", "tools": ["wingguy_check_availability", "wingguy_check_time"] },
         { "say": "book it", "does": "the invite, your meeting link and the reminders, all sent. Move or cancel it later just by saying so.", "tools": ["wingguy_book_meeting", "wingguy_reschedule_meeting", "wingguy_cancel_meeting"] },
+        { "say": "hold that time for Sarah", "does": "a block in your diary with their name on it, for when a time is agreed but you don't have their email for the invite yet. Nobody is emailed, and it clears itself when you book them.", "tools": ["wingguy_hold_time"], "added": "2026-12-05" },
         { "say": "set my booking hours", "does": "which days, what times, how much gap between meetings and how many a day - it is your diary, so you decide.", "tools": ["wingguy_booking_hours"], "added": "2026-11-10" },
         { "say": "prep me for my meetings", "does": "today's diary plus everything Wingguy knows about who you're meeting. I start every morning this way.", "tools": ["wingguy_list_events"], "start": true }
       ]

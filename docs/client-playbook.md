@@ -1990,6 +1990,14 @@ Wingguy shows you the meeting it found and the old and new time, and nothing cha
 yes. A move keeps the same invite and link - they get one updated notice. Don't delete it and book
 again - they'd get a cancellation and then a second invite.
 
+**When they've picked a time but you don't have their email.** The invite needs an address, and on
+LinkedIn you often don't have one yet. Say **hold that time for Sarah** and Wingguy puts a block in
+your diary with her name on it, so nothing else gets booked over it while you wait. Nobody is
+emailed - it's a note in your own diary, not an invite. Ask her for her best email in the same
+message. When she sends it, say **book it** - the real invite goes out and the hold clears itself.
+If she goes quiet or changes her mind, say **release the hold for Sarah** and the time is free
+again. Wingguy only holds a time when you ask it to - it won't fill your diary with holds by itself.
+
 **If an email comes back undelivered.** Sometimes an email or meeting invite bounces - it comes back
 because the address is wrong or out of date. If your email is connected to Wingguy, it emails you
 within about ten minutes to say whose it was. Ask them for the right address on LinkedIn, tell
