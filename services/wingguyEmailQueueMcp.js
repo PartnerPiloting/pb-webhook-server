@@ -16,7 +16,7 @@ const ACTIONS = ['show', 'read', 'why', 'next', 'hold', 'release', 'move', 'test
 const DESCRIPTION = [
   'OWNER ONLY (Guy). The queue of emails that go to ALL of Guy\'s clients by themselves - every Wednesday and Saturday at 2pm Brisbane, from Guy\'s own mailbox, each client getting the most important approved email they have not had yet (a new client starts at essential 1 while long-standing clients get the newest one).',
   'Use it when Guy asks "where\'s my queue", "what\'s going this week", "what\'s next", "what emails are waiting", "has that one gone", "why did Roland get that one", or tells you to reorder: "send the Calendly one next", "hold the introductions one", "move that one up".',
-  'Actions: show (default) = this week, what is coming, what has gone, and how many weeks are covered. read = one email in full (email). why = what one client gets next and the reason (client). next = everyone who has not had it gets it at the next slot (email). hold / release = keep one back / let it go again (email). move = place among the any-time emails (email, position). test = send the next slot\'s emails to Guy himself only. start / stop = switch the whole queue on from the next slot / off.',
+  'Actions: show (default) = this week, what is coming, what has gone, and how many weeks are covered. read = one email in full (email). why = what one client gets next and the reason (client). next = everyone who has not had it gets it at the next slot (email). hold / release = keep one back / let it go again (email). move = place among the any-time emails (email, position). test = send the next slot\'s emails to Guy himself only. start / stop = switch the whole queue on from the next slot / off; start with from (a date) = stay quiet until then, e.g. "start the client emails from 19 December".',
   'This tool cannot write or change an email\'s wording - say so and tell Guy to do that in Claude Code, where new emails are drafted and approved. Present what it returns plainly; do not invent emails that are not listed.',
 ].join(' ');
 
@@ -49,6 +49,7 @@ function showText(o) {
   const when = o.next ? `${o.next.day} ${o.next.dateStr}, 2pm Brisbane` : 'the next slot';
   if (!o.started) out.push('THE QUEUE IS OFF - nothing will send until you say "start the client emails". What follows is what would go.');
   else if (!o.sendSwitchOn) out.push('Started, but this server is not allowed to send to clients (the staging switch), so nothing goes from here.');
+  else if (o.waiting) out.push(`The queue is SET TO START BY ITSELF on ${o.started} - nothing goes to a client before then. After that it runs every Wednesday and Saturday.`);
   else out.push(`The queue is ON (since ${o.started}).`);
 
   out.push('', `NEXT SLOT - ${when}`);
@@ -97,7 +98,9 @@ async function runEmailQueue(args = {}, tenant = OWNER, deps = {}) {
   if (action === 'show') return { text: showText(await qd.overview(tenant, now, deps)) };
   if (action === 'test') { const r = await qd.testSend(tenant, deps); return { text: r.text, ...(r.ok ? {} : { isError: true }) }; }
   if (action === 'start') {
-    const next = await qd.start(now);
+    const from = String(args.from || '').trim();
+    if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return { text: 'Give the start date as YYYY-MM-DD.', isError: true };
+    const next = await qd.start(now, from ? { from } : {});
     return { text: `Started. The first emails go ${next.day} ${next.dateStr} at 2pm Brisbane, then every Wednesday and Saturday. Say "show my email queue" to see exactly who gets what, or "stop the client emails" to switch it off.` };
   }
   if (action === 'stop') { await qd.stop(); return { text: 'Stopped. Nothing more goes to clients from the queue until you start it again. Emails already sent stay on each client\'s record.' }; }
@@ -151,6 +154,7 @@ const TOOL_DEFS = [
       email: z.string().optional().describe('read / next / hold / release / move: the email\'s title, or a few words from it'),
       client: z.string().optional().describe('why: the client\'s name'),
       position: z.number().optional().describe('move: the place to put it, 1 = first'),
+      from: z.string().optional().describe('start: a date (YYYY-MM-DD) to stay quiet until - the first emails go at the first slot on or after it'),
     },
     jsonSchema: {
       type: 'object',
@@ -159,6 +163,7 @@ const TOOL_DEFS = [
         email: { type: 'string', description: 'read / next / hold / release / move: the email\'s title, or a few words from it' },
         client: { type: 'string', description: 'why: the client\'s name' },
         position: { type: 'number', description: 'move: the place to put it, 1 = first' },
+        from: { type: 'string', description: 'start: a date (YYYY-MM-DD) to stay quiet until - the first emails go at the first slot on or after it' },
       },
     },
     run: runEmailQueue,

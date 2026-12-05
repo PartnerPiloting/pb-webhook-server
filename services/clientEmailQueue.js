@@ -395,12 +395,57 @@ async function testSend(tenantId = OWNER, deps = {}) {
   return { ok: true, text: [`Test copies sent to ${to} only:`, ...out].join('\n') };
 }
 
-async function start(nowMs = Date.now()) {
-  const next = nextSlot(nowMs);
+/** The first slot on or after `dateStr` (never one already past). */
+function firstSlotFrom(dateStr, nowMs = Date.now()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) throw new Error(`"${dateStr}" is not a date (use YYYY-MM-DD)`);
+  const dayStart = require('./scheduledEmails').zonedToUtc(dateStr, 0, 0, TZ);
+  return nextSlot(Math.max(nowMs, dayStart - 1000));
+}
+
+/**
+ * Switch the queue on. With `from` it stays quiet until the first slot on or after that date, then
+ * runs by itself - Guy, 5 Dec 2026: "can I say start emails now so I don't have to think about it
+ * again", while three of his own Gmail-scheduled emails were still to go (the last on 16 Dec).
+ */
+async function start(nowMs = Date.now(), { from } = {}) {
+  const next = from ? firstSlotFrom(from, nowMs) : nextSlot(nowMs);
+  // A plain "start" (the page's button, or said in chat) while a later start date is already set must
+  // not pull it forward - that would send alongside the very emails the date was set to wait for.
+  const already = await getState('start');
+  if (!from && already && already > next.dateStr) return firstSlotFrom(already, nowMs);
   await setState('start', next.dateStr);
   return next;
 }
 async function stop() { await setState('start', ''); }
+
+/**
+ * Tell the queue that these people have ALREADY had an email, sent by hand before the queue ran -
+ * otherwise it would send it to them again. Matched to clients by email address; an address that
+ * is no client's (the tracking Bcc, someone who has left) is returned, never guessed at.
+ */
+async function recordHad({ slug, sentAt, addresses }, deps = {}) {
+  const { emails } = (deps.loadEmails || loadEmails)();
+  const email = emails.find((e) => e.slug === slug);
+  if (!email) throw new Error(`no email on file with the slug "${slug}"`);
+  const when = new Date(sentAt);
+  if (Number.isNaN(when.getTime())) throw new Error(`"${sentAt}" is not a date and time`);
+  const cs = deps.clientService || require('./clientService');
+  const touches = deps.touchStore || require('./clientTouchStore');
+  const lower = (s) => String(s || '').trim().toLowerCase();
+  const byAddress = new Map();
+  for (const c of (await cs.getAllClients()) || []) if (lower(c.clientEmailAddress)) byAddress.set(lower(c.clientEmailAddress), c);
+  const out = { slug, subject: email.subject, recorded: [], already: [], unknown: [], failed: [] };
+  for (const address of [...new Set((addresses || []).map(lower).filter(Boolean))]) {
+    const c = byAddress.get(address);
+    if (!c) { out.unknown.push(address); continue; }
+    const name = c.clientName || c.clientId;
+    if (await touches.hasHad(c.clientId, TOUCH_KIND, slug)) { out.already.push(name); continue; }
+    const r = await touches.record({ clientId: c.clientId, kind: TOUCH_KIND, key: slug, form: 'short', source: 'gmail', recipient: address,
+      sentAt: when, reason: 'sent by hand from Gmail before the queue started', meta: { subject: email.subject } });
+    (r && r.ok ? out.recorded : out.failed).push(name);
+  }
+  return out;
+}
 
 /** Everything the chat tool and the page show. */
 async function overview(tenantId = OWNER, nowMs = Date.now(), deps = {}) {
@@ -409,7 +454,11 @@ async function overview(tenantId = OWNER, nowMs = Date.now(), deps = {}) {
     q(`SELECT slot_date, slug, status, COUNT(*)::int AS n FROM client_email_sends WHERE tenant_id = $1
        GROUP BY slot_date, slug, status ORDER BY slot_date DESC LIMIT 60`, [tenantId]),
   ]);
-  return { ...p, started: startOn || null, sendSwitchOn: (deps.sendSwitchOn || sendSwitchOn)(), next: nextSlot(nowMs), recent };
+  // Started with a date still ahead: the next slot that really sends is that one, not this week's.
+  let next = nextSlot(nowMs);
+  const waiting = !!(startOn && next && startOn > next.dateStr);
+  if (waiting) next = firstSlotFrom(startOn, nowMs);
+  return { ...p, started: startOn || null, waiting, sendSwitchOn: (deps.sendSwitchOn || sendSwitchOn)(), next, recent };
 }
 
 /**
@@ -456,7 +505,7 @@ async function forPage(tenantId = OWNER, nowMs = Date.now(), deps = {}) {
   }
 
   return {
-    started: o.started, sendSwitchOn: o.sendSwitchOn,
+    started: o.started, waiting: o.waiting, sendSwitchOn: o.sendSwitchOn,
     next: o.next ? { date: o.next.dateStr, day: o.next.day } : null,
     nextSlot: { emails: o.byEmail.map(group), nothing: o.nothing.map((c) => c.name), off: o.off.map((x) => ({ name: x.name, reason: x.reason })) },
     later,
@@ -494,7 +543,7 @@ function startClientEmailQueue() {
 }
 
 module.exports = {
-  loadEmails, parseFrontmatter, render, plan, overview, forPage, preview, tick, testSend, start, stop,
+  loadEmails, parseFrontmatter, render, plan, overview, forPage, preview, tick, testSend, start, stop, recordHad, firstSlotFrom,
   getQueue, putNext, clearNext, hold, release, moveTo, openSlot, nextSlot, pickFor,
   startClientEmailQueue, __setTestPool,
   OWNER, TOUCH_KIND, CONTENT_DIR, SLOT_HOUR, TZ,

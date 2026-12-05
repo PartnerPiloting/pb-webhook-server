@@ -13561,4 +13561,46 @@ router.get("/api/cron/contacts-sweep", async (req, res) => {
   }
 });
 
+// ---------------------------------------------------------------
+// POST /api/cron/client-email-queue - the two things the client email queue needs done from
+// Claude Code, which cannot reach Guy's chat tool on this server (5 Dec 2026):
+//   { action: "status" }                               what would go at the next slot, and whether it is started
+//   { action: "record-had", slug, sentAt, addresses }  these people already had this email by hand - never send it again
+//   { action: "start-from", from: "YYYY-MM-DD" }       stay quiet until the first slot on or after that date
+// It cannot send, test-send or change an email. Stop is the chat tool or the page.
+// Auth: Bearer PB_WEBHOOK_SECRET
+// ---------------------------------------------------------------
+router.post("/api/cron/client-email-queue", express.json({ limit: '200kb' }), async (req, res) => {
+  const secret = process.env.PB_WEBHOOK_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+  try {
+    const queue = require('../services/clientEmailQueue');
+    const b = req.body || {};
+    if (b.action === 'record-had') return res.json({ ok: true, ...(await queue.recordHad({ slug: b.slug, sentAt: b.sentAt, addresses: b.addresses })) });
+    if (b.action === 'start-from') {
+      if (!b.from) return res.status(400).json({ ok: false, error: 'from (YYYY-MM-DD) is required' });
+      const next = await queue.start(Date.now(), { from: String(b.from) });
+      return res.json({ ok: true, firstSlot: next.dateStr, day: next.day });
+    }
+    if (b.action === 'status') {
+      const o = await queue.overview();
+      return res.json({
+        ok: true, started: o.started, waiting: o.waiting, sendSwitchOn: o.sendSwitchOn,
+        next: o.next ? { date: o.next.dateStr, day: o.next.day } : null,
+        nextSlot: o.byEmail.map((g) => ({ subject: g.email.subject, clients: g.clients.map((c) => c.name) })),
+        nothing: o.nothing.map((c) => c.name),
+        off: o.off.map((x) => ({ name: x.name, reason: x.reason })),
+        had: o.clients.map((c) => ({ name: c.name, had: c.had })),
+        problems: o.problems,
+      });
+    }
+    return res.status(400).json({ ok: false, error: 'action must be status, record-had or start-from' });
+  } catch (e) {
+    console.error(`[client-email-queue] ${e.message}`);
+    return res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
 module.exports = router;

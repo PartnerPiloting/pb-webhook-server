@@ -147,6 +147,41 @@ function world({ switchOn = true } = {}) {
     assert.strictEqual(next.dateStr, '2026-12-05'); assert.strictEqual(next.day, 'Saturday');
   });
 
+  await check('start from a date -> quiet at the slots before it, and the next slot shown is that date', async () => {
+    const w = world(); const next = await queue.start(FRI, { from: '2026-12-19' });
+    assert.strictEqual(next.dateStr, '2026-12-19'); assert.strictEqual(next.day, 'Saturday');
+    assert.strictEqual(await queue.tick(SAT_2PM, 'Guy-Wilson', w.deps), 'before-start');
+    assert.strictEqual(await queue.tick(Date.parse('2026-12-16T04:05:00Z'), 'Guy-Wilson', w.deps), 'before-start');
+    assert.strictEqual(w.sent.length, 0);
+    const o = await queue.overview('Guy-Wilson', FRI, w.deps);
+    assert.strictEqual(o.waiting, true); assert.strictEqual(o.next.dateStr, '2026-12-19');
+    assert.strictEqual(await queue.tick(Date.parse('2026-12-19T04:05:00Z'), 'Guy-Wilson', w.deps), 'ran');
+    assert.ok(w.sent.length > 0);
+    assert.strictEqual((await queue.overview('Guy-Wilson', Date.parse('2026-12-20T04:05:00Z'), w.deps)).waiting, false);
+  });
+  await check('start from a mid-week date -> the first slot after it; a bad date is refused', async () => {
+    const w = world(); const next = await queue.start(FRI, { from: '2026-12-17' });
+    assert.strictEqual(next.dateStr, '2026-12-19');
+    await assert.rejects(() => queue.start(FRI, { from: '19 Dec' }), /not a date/);
+    const again = await queue.start(FRI); // the Start button pressed while waiting: the date holds
+    assert.strictEqual(again.dateStr, '2026-12-19');
+    assert.strictEqual((await queue.overview('Guy-Wilson', FRI, w.deps)).started, '2026-12-19');
+  });
+  await check('record-had: sent by hand already -> on their record, so the queue never sends it again', async () => {
+    const w = world();
+    const deps = { ...w.deps,
+      clientService: { ...w.deps.clientService, getAllClients: async () => Object.values(w.people) },
+      touchStore: { ...w.deps.touchStore, hasHad: async (id, kind, key) => w.touches.some((t) => t.clientId === id && t.kind === kind && t.key === key) } };
+    const r = await queue.recordHad({ slug: 'e1', sentAt: '2026-12-05T04:00:00Z', addresses: ['Courtney@Example.test', 'roland@example.test', 'track@elsewhere.test'] }, deps);
+    assert.deepStrictEqual(r.recorded, ['Courtney Test']);
+    assert.deepStrictEqual(r.already, ['Roland Test']);
+    assert.deepStrictEqual(r.unknown, ['track@elsewhere.test']);
+    const p = await queue.plan('Guy-Wilson', deps);
+    const courtney = p.picks.find((x) => x.client.id === 'Courtney-Test');
+    assert.strictEqual(courtney.email.slug, 'e2');
+    await assert.rejects(() => queue.recordHad({ slug: 'nope', sentAt: '2026-12-05T04:00:00Z', addresses: [] }, deps), /no email on file/);
+  });
+
   console.log('\n2. a slot');
   await check('each client gets one email, their own copy, from Guy', async () => {
     const w = world(); await queue.start(FRI);

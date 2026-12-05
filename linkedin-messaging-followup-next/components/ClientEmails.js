@@ -183,9 +183,9 @@ export default function ClientEmails() {
           <div className={`mb-4 p-4 rounded-lg border ${running ? 'border-green-300 bg-green-50' : 'border-amber-300 bg-amber-50'}`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="font-semibold text-gray-900">{running ? 'Running' : 'Switched off - nothing will go to a client'}</div>
+                <div className="font-semibold text-gray-900">{running ? (data.waiting ? `Set to start by itself on ${niceDate(data.started)}` : 'Running') : 'Switched off - nothing will go to a client'}</div>
                 <div className="text-sm text-gray-700">
-                  {running ? `First slot was ${niceDate(data.started)}. ` : 'What you see below is what would go. '}
+                  {running ? (data.waiting ? 'Nothing goes to a client before then. ' : `First slot was ${niceDate(data.started)}. `) : 'What you see below is what would go. '}
                   {data.weeksLeft >= 1
                     ? `Enough ready for about ${data.weeksLeft} week${data.weeksLeft === 1 ? '' : 's'} if you write nothing more.`
                     : `Only ${data.slotsLeft} slot${data.slotsLeft === 1 ? '' : 's'} of emails left for at least one client.`}
