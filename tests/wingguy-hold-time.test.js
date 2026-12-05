@@ -213,6 +213,15 @@ function world({ clashes = [], earlier = [], createOk = true } = {}) {
       assert.ok(!/The system NEVER creates holds/.test(t));
       assert.ok(/call hold_time/.test(t));
     });
+    await check('a time agreed with no email is held and the email asked for, not put to Guy as a choice', () => {
+      const t = fs.readFileSync(require('path').join(__dirname, '..', 'config', 'wingguyTemplates.js'), 'utf8');
+      assert.ok(/TIME AGREED, NO EMAIL — HOLD IT AND ASK, IN ONE TURN/.test(t));
+      assert.ok(/do NOT ask Guy which he would like/.test(t));
+      assert.ok(/never create one while OFFERING times/.test(t), 'still no holds on offered slots');
+      assert.ok(!/You NEVER create one on your own/.test(t));
+      const c = fs.readFileSync(require('path').join(__dirname, '..', 'services', 'wingguyChat.js'), 'utf8');
+      assert.ok(!/ONLY when Guy ASKS for a hold in his own words/.test(c));
+    });
   }
 
   if (failures) { console.error(`\n${failures} failed`); process.exit(1); }
