@@ -172,7 +172,7 @@
 
       <div class="op-body">
 
-        <p class="asof">The OVH pictures were taken on <b>1 December 2026</b>, the Binary Lane ones on <b>19 September and 14 October 2026</b>. These companies change their sites from time to time - if what you're looking at doesn't match, go by what your Claude tells you rather than by the picture.</p>
+        <p class="asof">The OVH pictures were taken on <b>1 and 5 December 2026</b>, the Binary Lane ones on <b>19 September and 14 October 2026</b>. These companies change their sites from time to time - if what you're looking at doesn't match, go by what your Claude tells you rather than by the picture.</p>
 
         <p>Your Linked Helper machine is a small computer in a data centre, rented in your own name on your own card - so it's yours. This page is the renting. It takes about ten minutes, and it's best done a day or two before our session, because I need that long to set the machine up.</p>
 
@@ -225,7 +225,40 @@
             <figcaption><b>The order box, 1 December 2026.</b> If the total says A$142.80, the commitment is still on 12 months - go back to step 2.</figcaption>
           </figure></li>
           <li><b>Make your account and pay.</b> OVH asks you to create an account, then for your card. Use your own details - the machine is yours. Save the password somewhere you'll find it again.</li>
-          <li><b>Email me that it's bought.</b> OVH emails you when the machine is ready. There's one small step left to let me in to build it, and we do that together - it takes a couple of minutes.</li>
+          <li><b>Wait for OVH's email.</b> Within a few minutes OVH emails you to say your machine is installed. It has a link to make a password - <b>don't use it</b>. You won't need a password, and neither will I. The next steps let me in a safer way.</li>
+        </ol>
+
+        <h3 id="ovh-key">Letting me in - three minutes</h3>
+
+        <p><b>Why this part exists.</b> I set your machine up from here, so I need a way in. A password would mean sending it to me, which isn't safe. Instead you put my key on the machine - think of it as fitting a lock that only I can open. Nothing private leaves your hands. OVH only lets you add it by setting the machine up again, which sounds bigger than it is: the machine is empty, so nothing is lost, and it's the same few clicks every time.</p>
+
+        <ol class="steps" start="9">
+          <li><b>Open your machine's page.</b> Go to <a href="https://ca.ovh.com/manager" target="_blank" rel="noopener">ca.ovh.com/manager</a> and sign in. Australian accounts are run from OVH's Canadian site, so don't worry about the "ca". Under <b>Virtual private servers</b>, click your machine's name - it starts with <b>vps-</b>.</li>
+          <li><b>Find Reinstall.</b> In the <b>Your VPS</b> box, find <b>OS/Distribution - Ubuntu 26.04</b> and click the round <b>...</b> button beside it, then <b>Reinstall my VPS</b>.
+          <figure class="shot shot-narrow">
+            <img src="/assets/ovh-reinstall-menu.png" alt="OVH's Your VPS box - Status Active, Name, Boot, OS/Distribution Ubuntu 26.04, Zone and Location Sydney - with the OS/Distribution row and its round button outlined in red.">
+            <figcaption><b>Your VPS, 5 December 2026.</b> The round button on the OS/Distribution row, outlined in red.</figcaption>
+          </figure></li>
+          <li><b>Choose Ubuntu, add my key, tick one box.</b> In the window that opens:
+            <ul>
+              <li>Under <b>Select your operating system</b>, scroll down and choose plain <b>Ubuntu 26.04</b> - not one with Docker or anything else after it.</li>
+              <li>In the <b>Your Public SSH key</b> box, paste this exactly as it is:</li>
+            </ul>
+          <code class="keybox">ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMHSFmW3Yds7YTIVRUK+1Bz1P0YfmNX8JoYQT34LIy73 wingguy-client-machines</code>
+            <ul>
+              <li>Tick <b>I do not wish to receive my VPS authentication codes by email</b>.</li>
+              <li>Press <b>Confirm</b>. The warning that everything will be wiped is fine - there's nothing on it yet.</li>
+            </ul>
+          <figure class="shot shot-narrow">
+            <img src="/assets/ovh-reinstall-key.png" alt="OVH's Reinstall my VPS window: Ubuntu 26.04 chosen, the Wingguy key pasted in the Your Public SSH key box with ED25519 selected, and the I do not wish to receive my VPS authentication codes by email tick box - all three outlined in red.">
+            <figcaption><b>Reinstall my VPS, 5 December 2026.</b> The three things to do, outlined in red. Tick the box at the bottom before you confirm - in this picture it isn't ticked yet. It's a lock, not a key - safe to paste anywhere.</figcaption>
+          </figure></li>
+          <li><b>Email me the number.</b> About ten minutes later OVH emails you again to say it's installed. Back on your machine's page, the <b>IP</b> box on the right shows your <b>IPv4</b> address - four numbers with dots between them. Email me that number, and that's your part done. I build the machine from there, and send you its link when it's ready.
+          <figure class="shot shot-narrow">
+            <img src="/assets/ovh-ip.png" alt="OVH's IP box with the IPv4 row outlined in red, above the IPv6 and Gateway rows. The numbers are blurred.">
+            <figcaption><b>The IP box, 5 December 2026.</b> The IPv4 line, outlined in red - the short one with dots, not the long IPv6 one with colons. It's also in OVH's install email.</figcaption>
+          </figure></li>
+          <li><b>What happens next.</b> You're finished with OVH - you won't need to go back. I build the whole machine from here: Linked Helper, the self-restart, the nightly backup, the monitoring. You don't install anything, and it takes me a day or two. Then I email you a link and a Linked Helper login. You open your machine in your web browser, sign in, add your LinkedIn, and it finishes setting itself up. <a href="/open-your-machine">Here's how to get in, with pictures</a>.</li>
         </ol>
 
         <h2 id="binary-lane">If OVH has none - Binary Lane</h2>

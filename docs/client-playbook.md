@@ -939,8 +939,44 @@ still on 12 months - go back to step 2. Then press **Continue order**.
 **7. Make your account and pay.** Your email, a password you choose, and your card. **Save that
 password somewhere you'll find it again** - your password manager, if you use one.
 
-**8. Email me that it's bought.** OVH emails you when the machine is ready. There's one small step
-left to let me in to build it, and we do that together - it takes a couple of minutes.
+**8. Wait for OVH's email.** Within a few minutes OVH emails you to say your machine is installed.
+It has a link to make a password - **don't use it**. You won't need a password, and neither will I.
+
+#### Letting me in - three minutes
+
+Picture: https://knowaguy.com.au/your-machine#ovh-key
+
+**Why:** I set your machine up from here, so I need a way in. A password would mean sending it to
+me, which isn't safe. Instead you put my key on the machine - think of it as fitting a lock that
+only I can open. Nothing private leaves your hands. OVH only lets you add it by setting the machine
+up again, which sounds bigger than it is: the machine is empty, so nothing is lost.
+
+**9. Open your machine's page.** Go to ca.ovh.com/manager and sign in (Australian accounts are run
+from OVH's Canadian site). Under **Virtual private servers**, click your machine's name - it starts
+with **vps-**.
+
+**10. Find Reinstall.** In the **Your VPS** box, click the round **...** button beside
+**OS/Distribution - Ubuntu 26.04**, then **Reinstall my VPS**.
+
+**11. Choose Ubuntu, add my key, tick one box.**
+
+- Choose plain **Ubuntu 26.04** - not one with Docker or anything else after it.
+- In the **Your Public SSH key** box, paste this, exactly as it is, all one line:
+
+  `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMHSFmW3Yds7YTIVRUK+1Bz1P0YfmNX8JoYQT34LIy73 wingguy-client-machines`
+
+- Tick **I do not wish to receive my VPS authentication codes by email**.
+- Press **Confirm**. The warning that everything will be wiped is fine - there's nothing on it yet.
+
+**12. Email me the number.** About ten minutes later OVH emails you again to say it's installed. On
+your machine's page, the **IP** box on the right shows your **IPv4** address - four numbers with dots
+between them, not the long one with colons. Email me that number, and your part is done.
+
+**13. What happens next.** You're finished with OVH - you won't need to go back. I build the whole
+machine from here: Linked Helper, the self-restart, the nightly backup, the monitoring. You don't
+install anything, and it takes me a day or two. Then I email you a link and a Linked Helper login.
+You open your machine in your web browser, sign in, add your LinkedIn, and it finishes setting
+itself up. How to get in, with pictures: https://knowaguy.com.au/open-your-machine
 
 ### If OVH has none - Binary Lane
 
