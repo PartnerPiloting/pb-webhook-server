@@ -15,15 +15,18 @@ Before your first calls start, two things worth settling.
 - **Find out about them.** What they do, who they help, what's hard right now.
 - **Ask yourself one question while you listen:** who do I know that they should meet?
 
-Every new person you get to know is someone else you can refer people to. That's what being a connector is.
+Every new person you get to know is someone else you can refer people to.  
+That's what being a connector is.
 
 **How many a week? You pick.**
 
-Choose a number you can keep up every week - not your best week, your ordinary one. Two you do every week beats five you manage once.
+Choose a number you can keep up every week - not your best week, your ordinary one.  
+Two you do every week beats five you manage once.
 
 **Your turn comes in call two - so book it on call one**
 
-Book each first call for half an hour, with something else straight after it. About ten minutes before the end:
+Book each first call for half an hour, with something else straight after it.  
+About ten minutes before the end:
 
 > "Look, I've got another call in ten minutes. Let me give you a quick overview of what I'm about - but would you be up for booking another time to talk properly?"
 

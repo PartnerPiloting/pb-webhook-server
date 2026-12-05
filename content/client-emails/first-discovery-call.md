@@ -8,11 +8,15 @@ long_version: content/one-pagers/first-discovery-call.md
 approved: 2026-12-04
 ---
 
-Most people walk into their first call with a knot in their stomach. They've rehearsed how to explain what they do. They're braced for the polite brush-off.
+Most people walk into their first call with a knot in their stomach.  
+They've rehearsed how to explain what they do.  
+They're braced for the polite brush-off.
 
 That dread comes from one wrong idea about what the call is *for*.
 
-**The call isn't a pitch. It's a discovery.** You're not there to be assessed - you're there to learn. Nobody has ever been rejected for taking a genuine interest in another human being.
+**The call isn't a pitch. It's a discovery.**  
+You're not there to be assessed - you're there to learn.  
+Nobody has ever been rejected for taking a genuine interest in another human being.
 
 So what can you discover?
 
@@ -23,4 +27,5 @@ So what can you discover?
 
 When there is nothing to sell, there is nothing to be rejected about.
 
-**One thing for this week:** before your next call, don't prepare a word about yourself. Prepare a handful of genuine questions about them.
+**One thing for this week:** before your next call, don't prepare a word about yourself.  
+Prepare a handful of genuine questions about them.
