@@ -19,6 +19,7 @@
  * Run: node tests/wingguy-hold-time.test.js
  */
 const assert = require('assert');
+const fs = require('fs');
 const { holdTimeGuarded, bookMeetingGuarded, isHoldForLead, holdTitle } = require('../services/wingguyCalendar');
 const { runHoldTime, TOOL_DEFS } = require('../services/wingguyBookingMcp');
 
@@ -171,6 +172,48 @@ function world({ clashes = [], earlier = [], createOk = true } = {}) {
     assert.ok(/NEVER on your own/.test(d));
     assert.ok(/NOT an invite/.test(d));
   });
+
+  console.log('\nthe LinkedIn panel (its own tool list - the door Guy was actually using):');
+  {
+    const { runWingguyChatTurn } = require('../services/wingguyChat');
+    const fake = (name, input) => { let n = 0; return { messages: { create: async () => (++n === 1
+      ? { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name, input }] }
+      : { stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }) } }; };
+    const toolResult = (res) => { const m = (res.messages || []).find((x) => x.role === 'user' && Array.isArray(x.content) && x.content[0] && x.content[0].type === 'tool_result'); return m ? JSON.parse(m.content[0].content) : null; };
+    const base = { coach: { clientId: 'Guy-Wilson', clientName: 'Guy', timezone: BNE }, profile: { name: 'Sam Example', location: 'Brisbane' }, messages: [{ role: 'user', content: 'hold that time' }], leadEmail: '' };
+    let got = null;
+    const res = await runWingguyChatTurn({ ...base, deps: {
+      client: fake('hold_time', { startISO: THU }),
+      holdTimeGuarded: async (coach, a) => { got = a; return { ok: true, title: holdTitle(a.leadName), start: THU, durationMins: 30, replaced: 0, earlierLeft: 0 }; },
+    } });
+    const out = toolResult(res);
+    await check("holds for the thread's lead with NO email on file", () => {
+      assert.ok(got, 'holdTimeGuarded was not called');
+      assert.strictEqual(got.leadName, 'Sam Example');
+      assert.strictEqual(got.startISO, THU);
+      assert.strictEqual(out && out.ok, true, JSON.stringify(out));
+    });
+    await check('the result says it is a hold, not an invite, with the time worked out in code', () => {
+      assert.ok(/not an invite/.test(out.note), out.note);
+      assert.ok(/1:30/.test(out.when), out.when);
+    });
+    const res2 = await runWingguyChatTurn({ ...base, deps: {
+      client: fake('hold_time', { startISO: THU }),
+      holdTimeGuarded: async () => ({ ok: false, clash: true, error: 'That time clashes with: Dentist (Thu 1:30 pm).' }),
+    } });
+    await check('a clash comes back NOT held', () => assert.ok(/^NOT held\./.test(toolResult(res2).error)));
+    let cleared = '';
+    const res3 = await runWingguyChatTurn({ ...base, deps: {
+      client: fake('hold_time', { action: 'release' }),
+      deleteOfferHolds: async (c, { leadName }) => { cleared = leadName; return { removed: 1 }; },
+    } });
+    await check("release removes this lead's holds", () => { assert.strictEqual(cleared, 'Sam Example'); assert.strictEqual(toolResult(res3).released, 1); });
+    await check("the panel's instructions no longer say it cannot hold", () => {
+      const t = fs.readFileSync(require('path').join(__dirname, '..', 'config', 'wingguyTemplates.js'), 'utf8');
+      assert.ok(!/The system NEVER creates holds/.test(t));
+      assert.ok(/call hold_time/.test(t));
+    });
+  }
 
   if (failures) { console.error(`\n${failures} failed`); process.exit(1); }
   console.log('\nall passed');

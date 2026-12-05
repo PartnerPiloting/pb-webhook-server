@@ -108,6 +108,19 @@ const AGENT_TOOLS = [
     },
   },
   {
+    name: 'hold_time',
+    description: 'HOLD one time in Guy\'s diary for THIS lead, without sending anyone an invite ("hold that time", "reserve it", "pencil him in", "block it out until he sends his email"). Use it when a time is agreed but the real invite cannot go yet - most often because there is no email for the lead. It puts a "HOLD: <lead name>" block in the diary: no guest, nobody emailed, and nothing else can be booked over it. book_meeting later treats it as this lead\'s reservation and clears it. ONLY when Guy ASKS for a hold in his own words - NEVER on your own, and never as part of offering times (holds made unasked cluttered his diary and were switched off for that reason). One hold per lead: a new one replaces their earlier one. Use an ISO start from check_availability (a slot\'s "time") or check_time (its "startISO") - never build it. A clashing time is refused unless confirmDoubleBook:true after Guy\'s explicit yes. action:"release" removes this lead\'s holds. A hold is NOT an invite: tell Guy plainly nothing was sent to the lead, and never tell the lead an invite is on its way.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        startISO: { type: 'string', description: 'The time to hold - a slot\'s "time" from check_availability or "startISO" from check_time. Not needed for action:"release".' },
+        durationMins: { type: 'number', description: 'Optional length in minutes; omit to use Guy\'s default.' },
+        action: { type: 'string', enum: ['hold', 'release'], description: '"hold" (default) puts the block in the diary; "release" removes this lead\'s holds.' },
+        confirmDoubleBook: { type: 'boolean', description: 'Set true ONLY after Guy has explicitly OK\'d holding over a reported clash. Normally omit.' },
+      },
+    },
+  },
+  {
     name: 'check_time',
     description: 'Verify a SPECIFIC time Guy (or the lead) proposed — including off-grid times (e.g. 2:15) or times you didn\'t offer. Pass the calendar date + a clock time + whose timezone it\'s in; the system converts it correctly (never do timezone math yourself), then reports both-side display strings and any CLASH with an existing meeting. Use this whenever Guy names a particular time rather than picking one of your offered slots, THEN confirm with him before book_meeting. A clash does NOT block booking (Guy can choose to double-book) — it just must be surfaced.',
     input_schema: {
@@ -1914,6 +1927,26 @@ async function runWingguyChatTurn({ coach, profile = {}, conversation = [], mess
       const when = coachSlotLine(result.start || input.startISO, coachTz, leadTzForLine());
       bookedEvent = { ...result, when };
       return { ...result, when, note: 'Tell Guy the booking as WHEN reads, word for word - it was worked out in code for that date on both clocks. Never convert a time yourself, and never say the clocks match unless WHEN says so.' };
+    }
+    if (name === 'hold_time') {
+      // A hold ON REQUEST (2026-12-05) - see holdTimeGuarded in wingguyCalendar.js. Needs no email.
+      const who = String(profile.name || '').trim();
+      if (!who) return { ok: false, error: 'No lead name on this thread - a hold is titled with the lead\'s name.' };
+      if (input && input.action === 'release') {
+        const r = await deleteOfferHolds(coach, { leadName: who });
+        if (r.error) return { ok: false, error: `Nothing changed - the diary could not be read to find ${who}'s hold (${r.error}).` };
+        return { ok: true, released: r.removed || 0, note: r.removed ? `Hold for ${who} removed - that time is free again. Nobody was emailed.` : `No hold for ${who} was found - nothing to release.` };
+      }
+      if (!input || !input.startISO) return { ok: false, error: 'startISO is required to hold a time - take it from check_time or check_availability.' };
+      const holdTime = deps.holdTimeGuarded || wingguyCalendar.holdTimeGuarded;
+      const r = await holdTime(coach, { startISO: input.startISO, durationMins: input.durationMins, leadName: who, confirmDoubleBook: !!input.confirmDoubleBook }, { getClashesForISO });
+      if (!r.ok) return { ...r, error: `NOT held. ${r.error}` };
+      const when = coachSlotLine(r.start, coachTz, leadTzForLine());
+      return {
+        ok: true, held: r.title, when, durationMins: r.durationMins, replacedEarlierHold: r.replaced > 0,
+        ...(r.earlierLeft > 0 ? { warning: `An earlier hold for ${who} could not be removed - tell Guy so he can delete it from his diary.` } : {}),
+        note: `It is a HOLD in Guy's diary, not an invite - nothing was sent to ${who} and nobody was emailed. Tell Guy the time as WHEN reads, word for word. ${currentLeadEmail ? 'There is an email on file, so the real invite can go whenever Guy says to book it.' : `There is no email for ${who} yet - when one arrives, file it with update_lead_email and book_meeting this same time.`} Booking clears the hold by itself. Any message to ${who} must NOT say an invite has been sent.`,
+      };
     }
     if (name === 'propose_message') {
       const draft = unescapeModelNewlines(input && input.message).trim();
