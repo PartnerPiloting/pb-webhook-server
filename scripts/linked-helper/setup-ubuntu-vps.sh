@@ -62,6 +62,33 @@ LH_DEB_URL="https://do0ca1hx6twig.cloudfront.net/linked-helper/444657160c922f6b8
 echo "== timezone =="
 timedatectl set-timezone "$TZ_NAME"
 
+# OVH (first client build, David Gould, 5 Dec 2026). Binary Lane puts our key on root and the
+# client types the name linkedhelper at purchase; OVH does neither. Its reinstall puts the key on
+# user `ubuntu` only (this script then runs under sudo), and names the machine vps-xxxxxxxx - and
+# its cloud-init puts that name back on every reboot. machine-browser-link.js and the rest of the
+# fleet tools log in as root, so without these two steps both were fixed by hand on the day.
+echo "== our key on root, and the machine's name =="
+if [ ! -s /root/.ssh/authorized_keys ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+  SUDO_HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
+  if [ -s "$SUDO_HOME/.ssh/authorized_keys" ]; then
+    install -d -m 700 /root/.ssh
+    cp "$SUDO_HOME/.ssh/authorized_keys" /root/.ssh/authorized_keys
+    chmod 600 /root/.ssh/authorized_keys
+    echo "copied $SUDO_USER's key to root"
+  fi
+fi
+if [ "$(hostname)" != linkedhelper ]; then
+  OLD_NAME="$(hostname)"
+  hostnamectl set-hostname linkedhelper
+  grep -q "^127.0.1.1.*\blinkedhelper\b" /etc/hosts || sed -i "s/^127\.0\.1\.1\s\+/&linkedhelper /" /etc/hosts
+  grep -q "^127.0.1.1" /etc/hosts || echo "127.0.1.1 linkedhelper" >> /etc/hosts
+  echo "renamed $OLD_NAME -> linkedhelper"
+fi
+if [ -d /etc/cloud/cloud.cfg.d ]; then
+  printf '# Keep the name linkedhelper - cloud-init would put the provider name back on reboot\npreserve_hostname: true\n' \
+    > /etc/cloud/cloud.cfg.d/99-wingguy-hostname.cfg
+fi
+
 echo "== dedicated user =="
 id "$LH_USER" >/dev/null 2>&1 || adduser --disabled-password --gecos "Linked Helper" "$LH_USER"
 LH_HOME="$(getent passwd "$LH_USER" | cut -d: -f6)"

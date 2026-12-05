@@ -199,11 +199,20 @@ class Machine:
 
     def press(self, word):
         """Press Linked Helper's own 'Start/Stop campaigns runner' button. Exact text only - a looser
-        match for 'start' finds 'Stop' (see lh-watchdog.py)."""
+        match for 'start' finds 'Stop' (see lh-watchdog.py).
+
+        A visible button first; if there is none, the same button where Linked Helper has it out of
+        sight. On David Gould's machine (5 Dec 2026, LH 2.140.25) the window was on a campaign's page,
+        where the only runner button in the page is hidden - every press said NOT FOUND, the read ran
+        past its 20 minutes and kept the runner busy for hours. The element is still in the page, and
+        a click on it is the button's own action."""
         js = ("(function(){var re=/^" + word + " campaigns runner$/i;"
-              "var els=[].slice.call(document.querySelectorAll('button,[role=\"button\"],div,span'))"
-              ".filter(function(e){var t=(e.innerText||'').trim();return re.test(t)&&e.offsetParent!==null;});"
-              "if(!els.length)return 'NOT FOUND';els[els.length-1].click();return 'CLICKED';})()")
+              "var all=[].slice.call(document.querySelectorAll('button,[role=\"button\"],div,span'))"
+              ".filter(function(e){return re.test((e.innerText||e.textContent||'').trim());});"
+              "var shown=all.filter(function(e){return e.offsetParent!==null;});"
+              "var els=shown.length?shown:all;"
+              "if(!els.length)return 'NOT FOUND';els[els.length-1].click();"
+              "return shown.length?'CLICKED':'CLICKED (out of sight)';})()")
 
         async def go():
             import websockets

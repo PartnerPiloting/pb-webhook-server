@@ -13,8 +13,12 @@
 > (2) Binary Lane std-2vcpu (A$21.56), (3) Vultr Sydney 2 vCPU / 4 GB (about A$33). Binary Lane sold out
 > everywhere on 1 Dec 2026; the machines already there stay there. Where this doc says "Binary Lane" for
 > the purchase, read "the supplier" - the build itself is the same. **Supersedes:** Binary Lane as the only
-> supplier (9 Sep - 30 Nov 2026). Not yet proven: the client build on an OVH VPS-2 (Ubuntu 26.04) - the
-> first real one is the test. The client steps are on knowaguy.com.au/your-machine.
+> supplier (9 Sep - 30 Nov 2026). **OVH client build PROVEN 5 Dec 2026** (David Gould, VPS-2, Ubuntu
+> 26.04). OVH has no key box at purchase, so the client adds our key by "Reinstall my VPS" - steps 9-12
+> on knowaguy.com.au/your-machine - and the key lands on user `ubuntu`, not root. Run the build as
+> `ubuntu` with sudo; since 5 Dec the script copies the key to root and renames the machine
+> `linkedhelper` (and stops cloud-init putting the vps-... name back), the two things done by hand on
+> David's day. Everything after that is the same as Binary Lane.
 
 **Why this exists:** the common failure is not dramatic. The machine restarts, nobody is signed in,
 Linked Helper never reopens, and the client's collection is dead for weeks before anyone notices.
@@ -228,6 +232,41 @@ with Guy clicking over RDP and the client only typing their LinkedIn password an
 6. After the call (Claude): point the machine's autostart and watchdog at the NEW account id,
    rebuild the campaign with the client's saved settings (the first-run job has removed its own
    cron line and will not rebuild it), and check `lh.db` is growing.
+
+### Moving a client off Linked Helper on their own computer (PROVEN 5 Dec 2026, David Gould)
+
+For a client who already runs Linked Helper on their own PC (Paul Faix and Owen Pyrah, as at Dec
+2026). Their history comes across: everyone invited, every connection, every campaign. One call,
+about an hour with the build running in the middle. What happened on David's day, in order:
+
+1. **They buy the machine** from the client steps, including adding our key (OVH steps 9-12). You
+   build it as for anyone. **Skip the "Register a login and check for cloud" routine above** - they
+   already have a Linked Helper login, so nobody registers anything. Their account predates the cloud
+   test; check it is local anyway once they are in (`storageType` in the launcher log, below).
+2. **On their PC, campaigns stopped FIRST, then the backup.** The account window closed, back to the
+   launcher (the first screen); Linked Helper calls the export a **backup** and it is made from the
+   launcher only. It is a `.lhd2` file - David's was 11 MB for a 37 MB database. Anything the PC
+   does after the backup never reaches the machine, so check nothing ran after its time stamp.
+   **From here on the PC copy is never opened again** - two copies on one LinkedIn account is how
+   accounts get flagged. Uninstall it, or at least turn off its autostart.
+3. **The file reaches the machine by link:** they upload it to Google Drive (or OneDrive, Dropbox),
+   share it "anyone with the link", and tell their Claude "put this file on my machine" with the link
+   (`wingguy_send_file_to_machine`). The machine fetches it into `~/Downloads` within the hour -
+   David's arrived 16:07, proven. Fallback: copy it to `/home/lh/` yourself.
+4. **They open their web link and sign in to Linked Helper with their EXISTING login.** Their
+   LinkedIn accounts appear, licences included (David's Standard came across with them).
+5. **They start ONE account, with "Open and run campaigns".** Never "Open on remote machine" - that
+   runs the account on ANOTHER computer, which would be their PC. Leave any second account (David
+   had a lapsed one) alone: the machine only adopts and imports when exactly one account is running.
+6. **The LinkedIn password Linked Helper saved can be stale.** It fills it in by itself and LinkedIn
+   answers "Wrong email or password" - it looks like a stall. They clear the box, type the current
+   password themselves, and type the phone code. Nobody types it for them.
+7. **The machine does the rest** (`lh-first-run.py`): within three minutes of the account starting it
+   adopts the account number, imports the backup (Linked Helper closes and reopens once), and builds
+   recipe 03. `/var/log/lh-first-run.log` ends `finished - done - history imported, campaign built`.
+8. **Everything arrives PAUSED** - their old campaigns and the new recipe 03. Choose which one runs
+   with them, then and there. David's: his own "Next Chapter" ran; the 2025 campaign (a year-old
+   backlog) and the template one stayed paused.
 
 ### The machine finishes its own setup (29 Sep 2026 - UNPROVEN until Roland Illyes's first run)
 
@@ -974,6 +1013,13 @@ it on for a client without Guy saying so.
   another go", below) - a visit that fails is otherwise never tried again and nobody is told.
 - Look before it acts: `lh-own-connections.py --dry-run` lists who would go tonight and touches nothing.
 - Log: `/var/log/lh-own-connections.log`. State: `/var/lib/lh-own-connections.json`.
+- **The Stop press finds the button even when it is out of sight (5 Dec 2026).** On David Gould's
+  first run the Linked Helper window was on a campaign's page, where the "Stop campaigns runner"
+  button is in the page but hidden; the script only pressed visible buttons, every press said
+  `NOT FOUND`, and the read ran on past its 20 minutes, keeping the runner from his real campaign.
+  It now presses the hidden one when there is no visible one, and logs `CLICKED (out of sight)`.
+  The watchdog's Start press has the same visible-only rule and was left alone - it has worked
+  fleet-wide; change it only if a machine is seen stuck idle with `NOT FOUND` in its journal.
 - During the read (about three minutes) it holds the other running campaigns and then stops and
   restarts the campaigns runner - pausing a campaign does not stop a collect in flight. The list of
   what it paused is on disk first (`/var/lib/lh-own-connections-hold.json`), the restore runs even

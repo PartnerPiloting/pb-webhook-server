@@ -73,8 +73,12 @@ function fail(msg, code = 1) {
   process.exit(code);
 }
 
+// StrictHostKeyChecking=accept-new: a machine this laptop has never reached over Tailscale is
+// trusted on first sight, as a person answering "yes" would; a KNOWN machine whose key has changed
+// is still refused. Without it a brand-new machine failed with "Host key verification failed"
+// (David Gould, 5 Dec 2026) - BatchMode cannot answer the question.
 function ssh(login, address, remoteCommand) {
-  return spawnSync('ssh', ['-i', login.key, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', `${login.user}@${address}`, remoteCommand],
+  return spawnSync('ssh', ['-i', login.key, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=15', `${login.user}@${address}`, remoteCommand],
     { stdio: ['ignore', 'inherit', 'inherit'] });
 }
 
@@ -152,7 +156,7 @@ function ssh(login, address, remoteCommand) {
 
   if (!address) fail(`${client.clientId} has no 100.x address in Machine Tailscale - cannot reach the machine to install.`);
   const src = path.join(__dirname, 'linked-helper');
-  const copy = spawnSync('scp', ['-i', login.key, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15',
+  const copy = spawnSync('scp', ['-i', login.key, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=15',
     path.join(src, 'lh-browser-access.sh'), path.join(src, 'lh-browser-page.html'), path.join(src, 'lh-wake.py'),
     `${login.user}@${address}:${login.home}/`],
   { stdio: ['ignore', 'inherit', 'inherit'] });
