@@ -13283,6 +13283,29 @@ router.get("/api/cron/lh-backup-watch", async (req, res) => {
 });
 
 // ---------------------------------------------------------------
+// GET /api/cron/lh-silent-watch
+// One pass now (it also runs by itself every 15 minutes): has any Linked Helper machine stopped
+// reporting in for over an hour? Emails Guy once per machine per episode - see
+// services/lhSilentWatch.js (a new machine went dark two days unnoticed, 5-7 Dec 2026).
+// ?dry=1 reports without stamping or sending.
+// Auth: Bearer PB_WEBHOOK_SECRET
+// ---------------------------------------------------------------
+router.get("/api/cron/lh-silent-watch", async (req, res) => {
+  const secret = process.env.PB_WEBHOOK_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+  try {
+    const sw = require('../services/lhSilentWatch');
+    const result = await sw.runSilentWatch({ dryRun: req.query.dry === '1' });
+    return res.json({ ok: true, ...result, heartbeat: sw.getSilentWatchStatus() });
+  } catch (e) {
+    console.error(`[lh-silent-watch] ${e.message}`);
+    return res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// ---------------------------------------------------------------
 // GET  /api/cron/supplier-watch          - one pass now (it also runs by itself every hour)
 // POST /api/cron/supplier-watch/screens  - the weekly screen check reports what it found
 // Is there a client machine to rent today, at the price the pages state? Emails Guy only on

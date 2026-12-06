@@ -2019,6 +2019,17 @@ try {
     moduleLogger.error('index.js: Error starting bounce watch', e.message, e.stack);
 }
 
+// Silent-machine watch: every 15 min, has any Linked Helper machine stopped reporting for over an hour?
+// Emails Guy once per episode, all-clear on the next report (a new machine went dark 2 days unnoticed,
+// 5 Dec 2026). LH_SILENT_WATCH=off kills it.
+try {
+    const { startSilentWatch } = require('./services/lhSilentWatch.js');
+    startSilentWatch();
+    moduleLogger.info('index.js: LH silent watch init');
+} catch (e) {
+    moduleLogger.error('index.js: Error starting LH silent watch', e.message, e.stack);
+}
+
 // Supplier watch: hourly, is there a client Linked Helper machine to rent (OVH, then Binary Lane) and
 // at the price the pages state? Emails Guy only on a change (Binary Lane sold out everywhere, 2026-12-01).
 // SUPPLIER_WATCH=off kills it.

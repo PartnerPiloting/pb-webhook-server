@@ -355,6 +355,12 @@ const MASTER_FIELDS = [
     options: { timeZone: 'Australia/Brisbane', dateFormat: { name: 'iso' }, timeFormat: { name: '24hour' } }
   },
   {
+    name: 'Machine Silent Alerted',
+    type: 'dateTime',
+    description: 'When Guy was emailed that this Linked Helper machine has stopped reporting in for over an hour (switched off, frozen or cut off) - services/lhSilentWatch.js, checked every 15 minutes on the server. Set once per episode so the alert never repeats; cleared by the machine\'s next report, which also sends an all-clear. Added 2026-12-07 after a new machine went dark for two days unnoticed.',
+    options: { timeZone: 'Australia/Brisbane', dateFormat: { name: 'iso' }, timeFormat: { name: '24hour' } }
+  },
+  {
     name: 'LinkedIn Sign-Out Alerted',
     type: 'dateTime',
     description: 'When the coach was emailed that this machine has been signed out of LinkedIn (or restricted, or challenged) for over an hour - services/lhSignoutWatch.js. Set once per episode so the alert never repeats; cleared by the next report that reads signed in, which also sends the coach an all-clear. While set, the machine shows on the coach\'s Machine check (queue and Follow-Ups). Added 2026-10-08.',

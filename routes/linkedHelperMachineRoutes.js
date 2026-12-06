@@ -45,6 +45,7 @@ const { createSafeLogger } = require('../utils/loggerHelper');
 const clientService = require('../services/clientService');
 const lhSignoutWatch = require('../services/lhSignoutWatch');
 const lhCampaignWatch = require('../services/lhCampaignWatch');
+const lhSilentWatch = require('../services/lhSilentWatch');
 const { MASTER_TABLES } = require('../constants/airtableUnifiedConstants');
 
 const router = express.Router();
@@ -221,7 +222,10 @@ router.post('/webhooks/lh-machine/:clientId', express.json({ limit: '32kb' }), a
     health: { state: h.state },
     licence: licenceReport,
   });
-  const extra = { ...signout.fields, ...campaign.fields, ...licence.fields };
+  // Silent machine (services/lhSilentWatch.js, 7 Dec 2026): any report ends a silence the server
+  // timer alerted about, and earns an all-clear.
+  const silence = lhSilentWatch.recoveryStep({ alertedAt: client.machineSilentAlerted, lastSeen: client.machineLastSeen });
+  const extra = { ...signout.fields, ...campaign.fields, ...licence.fields, ...silence.fields };
   // Each campaign's week (16 Oct 2026), kept for the Monday numbers email
   // (services/lhWeeklyCampaignReport.js). Not awaited, never throws; an older watchdog sends none.
   if (campaignReport && Array.isArray(campaignReport.campaigns)) {
@@ -252,6 +256,7 @@ router.post('/webhooks/lh-machine/:clientId', express.json({ limit: '32kb' }), a
       campaign.pausedRecovered = false;
       licence.lapseAlert = false;
       licence.lapseCleared = false;
+      silence.recovered = false;
     }
     clientService.clearCache();
   } catch (e) {
@@ -268,6 +273,10 @@ router.post('/webhooks/lh-machine/:clientId', express.json({ limit: '32kb' }), a
   } else if (signout.recovered) {
     lhSignoutWatch.sendRecoveredNote({ client })
       .catch((e) => log.error(`LH-SIGNOUT ${clientId} recovered note failed: ${e.message}`));
+  }
+  if (silence.recovered) {
+    lhSilentWatch.sendAllClear({ client, silentMs: silence.silentMs })
+      .catch((e) => log.error(`LH-SILENT ${clientId} all-clear failed: ${e.message}`));
   }
   const fresh = { ...client, machineStatus: fields[FIELDS.status] };
   if (campaign.trialWarn) {

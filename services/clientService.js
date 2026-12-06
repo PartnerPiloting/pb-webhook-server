@@ -207,6 +207,7 @@ async function getAllClients() {
                 // machine last read signed in, and when the "signed out" alert went for this episode.
                 const linkedinLastSignedIn = record.get('LinkedIn Last Signed In') || null;
                 const linkedinSignOutAlerted = record.get('LinkedIn Sign-Out Alerted') || null;
+                const machineSilentAlerted = record.get('Machine Silent Alerted') || null;
                 // Campaign watch (services/lhCampaignWatch.js, 8 Oct 2026): what the campaign has done,
                 // as the machine reports it, and the once-per-episode warning stamps.
                 const lhFirstAction = record.get('LH First Action') || null;
@@ -380,6 +381,7 @@ async function getAllClients() {
                     machineStatus: machineStatus,
                     linkedinLastSignedIn: linkedinLastSignedIn,
                     linkedinSignOutAlerted: linkedinSignOutAlerted,
+                    machineSilentAlerted: machineSilentAlerted,
                     lhFirstAction: lhFirstAction,
                     lastInviteSent: lastInviteSent,
                     invitesWaiting: invitesWaiting,
