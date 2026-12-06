@@ -1300,7 +1300,8 @@ in your portal:
 
 1. Open your portal and go to **Setup and help**, then **Connect Wingguy to your Claude**.
 2. Press **Copy link**.
-3. In Claude, go to Settings, Connectors, **Add custom connector**, and paste it in.
+3. In claude.ai, click **Plugins** in the left-hand menu, then **Add**, then **Add custom connector**.
+   Name it **Wingguy**, paste the link, click **Continue**, then **Add**.
 
 The link is personal to you - it opens your Wingguy, so don't forward it.
 
@@ -1396,7 +1397,8 @@ is lost on LinkedIn either way.
 
 **Updates.** When there's a new version, the browser extension card on the Setup and help tab turns
 amber and says so. Click **Update it** and follow the three steps that page shows you: download the new version, unzip it into the same folder as before
-(choose Replace when Windows asks), and press the refresh arrow on the Wingguy card in your extensions
+(on Windows, choose Replace when it asks; on a Mac, move the old Wingguy folder to the Bin first, then
+put the new one exactly where it was), and press the refresh arrow on the Wingguy card in your extensions
 page. About 30 seconds. Most improvements happen on my side, so you won't need to do this often.
 
 **Messages at the top of the Wingguy window.** There are three you might see:
