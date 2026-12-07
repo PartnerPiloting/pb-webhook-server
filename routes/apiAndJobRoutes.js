@@ -64,6 +64,7 @@ const {
   isMissingCritical,
 } = require("../utils/appHelpers.js");
 const { stripCredentialSuffixes } = require("../utils/nameNormalizer.js");
+const { recordHasProfileMaterial } = require("../utils/leadRecordMaterial.js");
 
 const __PUBLIC_BASE__ = process.env.API_PUBLIC_BASE_URL
   || process.env.NEXT_PUBLIC_API_BASE_URL
@@ -10326,6 +10327,7 @@ router.get("/api/calendar/lookup-lead", async (req, res) => {
             headline: record.get('Headline') || '',
             company: record.get('Company') || '',
             aiScore: record.get('AI Score') || null,
+            readProfile: !recordHasProfileMaterial(record.fields),
           });
         }
       } catch (findErr) {
@@ -10453,6 +10455,11 @@ router.get("/api/calendar/lookup-lead", async (req, res) => {
         headline: fields['Headline'] || '',
         company: fields['Company Name'] || '',
         aiScore: fields['AI Score'] || null,
+        // THE INSTRUCTION to the Wingguy panel: read this lead's LinkedIn profile before drafting,
+        // or don't. The panel obeys it (0.3.47+), so the rule lives HERE - change when profiles get
+        // read by changing this line, with no extension update. Today: read when the record holds
+        // nothing to personalise from (utils/leadRecordMaterial.js).
+        readProfile: !recordHasProfileMaterial(fields),
       };
     });
 
@@ -10472,6 +10479,9 @@ router.get("/api/calendar/lookup-lead", async (req, res) => {
         found: true,
         lookupMethod,
         count: leads.length,
+        // Several people matched, and the draft may be built on any of them - so read the profile
+        // if any one of them is a bare record.
+        readProfile: leads.some((l) => l.readProfile),
         leads: leads
       });
     }

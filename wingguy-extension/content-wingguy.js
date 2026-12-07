@@ -3245,6 +3245,21 @@
   // the running `messages` array (incl. tool blocks) each turn and store what comes back.
   let chatState = null; // { profile, thread, messages, leadEmail, draft }
 
+  // ---- portalGate (pure; lifted by tests/wingguy-thin-portal-record.test.js) ----
+  // Should the panel read the lead's LinkedIn profile before drafting? THE SERVER DECIDES (0.3.47):
+  // its lookup answer carries readProfile true/false and the panel simply obeys, so the rule can
+  // change with no extension update. Until 0.3.47 the panel decided for itself - any Portal match
+  // counted as "the gaps are filled" - so a lead who was in the Portal as a bare record (a name, an
+  // address and a town) never got the read and was drafted blind on every turn (monitor alert,
+  // 8 Dec 2026 - one client, 6 of 7 turns in a day).
+  // No instruction (lookup failed, or a server from before the field) keeps the old rule: read
+  // only when the lead is not in the Portal.
+  function portalLeavesDraftBlind(inPortal) {
+    if (inPortal && typeof inPortal.readProfile === 'boolean') return inPortal.readProfile;
+    return !inPortal || !inPortal.found;
+  }
+  // ---- end portalGate ----
+
   async function startChat(profile, thread) {
     chatState = { profile, thread, messages: [], leadEmail: '', draft: '' };
     renderChatShell();
@@ -3285,8 +3300,8 @@
     if ((wantThin || wantPosts) && profile.profileUrl) {
       let fetchIt = wantPosts;
       if (!fetchIt) {
-        const inPortal = await portalLookup;
-        fetchIt = !inPortal || !inPortal.found;
+        // 0.3.47: the server's lookup answer says whether to read - the panel obeys.
+        fetchIt = portalLeavesDraftBlind(await portalLookup);
       }
       if (fetchIt) {
         const extras = await fetchProfileExtras(profile.profileUrl);
