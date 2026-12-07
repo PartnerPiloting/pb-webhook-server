@@ -479,6 +479,9 @@ const TOPIC_ALIASES = [
   // Learning weekly check, 7 Dec 2026 (Courtney Ives, 2 Dec): "I am on a Claude Team plan how do I connect Wingguy"
   // landed on WINGGUY LEARNING. A Team / Enterprise / organisation plan connects in SETTING UP WINGGUY.
   [[/\b(team plan|enterprise plan|claude team|claude enterprise|organi[sz]ation|business pays|work account|company account)\b/], 'SETTING UP WINGGUY'],
+  // Learning gap, Courtney Ives (Dec 2026): "What is the tracking BCC on my outbound emails for - is it Guy's CRM
+  // logging my emails, and do I need it?" - answered in IS MY EMAIL SAFE? (the notes address paragraph).
+  [[/\b(bcc|blind copy|notes@|track@|tracking address|tracking email|mg\.knowaguy|australiansidehustles)\b/], 'IS MY EMAIL SAFE?'],
   [[/\bbooking hours\b/], 'GETTING THE MEETING IN THE DIARY'],
   // Learning weekly check, 7 Dec 2026: "the lead agreed a time but I have no email, can wg hold it" landed on
   // NARROWING A SEARCH. Holding a time (by hand, or /wg doing it itself) lives in GETTING THE MEETING IN THE DIARY.

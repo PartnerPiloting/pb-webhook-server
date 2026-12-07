@@ -2699,6 +2699,8 @@ A fair question, and the right one to ask if your clients trust you with things.
 
 Either way, your client email never comes near Wingguy. When you want help with a client email, ask Claude in a chat and paste the result into your normal email. Ask me and I'll set up whichever you choose.
 
+**The notes address on your emails.** Some emails Wingguy drafts for you have notes@mg.knowaguy.com.au in the Bcc line. It's a drop box, not someone reading your mail. When you send with it in the Bcc, a copy lands on that person's record in your own Wingguy, next to your LinkedIn messages with them, and they come back up on your follow-up list in 14 days if they haven't replied. It only ever sees the emails you choose to Bcc. If you've kept your email out of Wingguy, keep it on - it's the only way Wingguy knows you've emailed someone. If your email is connected, it's a backup copy and does no harm. (You may see an older address, track@mail.australiansidehustles.com.au - same drop box, old name.)
+
 ---
 
 ## ASK ABOUT ANYONE - have they replied, read their email, your emails with them, what you have sent
