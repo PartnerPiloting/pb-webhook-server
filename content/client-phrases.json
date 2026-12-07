@@ -374,7 +374,8 @@
       "note": "The longer form Guy told every client to type in his 20 Nov 2026 group email 'A tip from the pool in Chiang Mai' - hand the whole review to Claude and let it save the patterns as instructions.",
       "where": [
         "content/one-pagers/let-claude-review-your-edits.md",
-        "docs/wingguy-onboarding-checklist.md"
+        "docs/wingguy-onboarding-checklist.md",
+        "content/client-emails/davids-three-line-morning.md"
       ]
     },
     {
@@ -414,7 +415,8 @@
       "where": [
         "docs/wingguy-onboarding-checklist.md",
         "docs/client-playbook.md",
-        "linkedin-messaging-followup-next/app/start-here/page.tsx"
+        "linkedin-messaging-followup-next/app/start-here/page.tsx",
+        "content/client-emails/davids-three-line-morning.md"
       ]
     },
     {
@@ -549,7 +551,9 @@
     {
       "phrase": "go through my inbox",
       "tool": "wingguy_inbox",
-      "where": []
+      "where": [
+        "content/client-emails/davids-three-line-morning.md"
+      ]
     },
     {
       "phrase": "can you ask Guy to explain this better in future?",
