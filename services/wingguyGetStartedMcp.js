@@ -470,6 +470,9 @@ const TOPIC_ALIASES = [
   [[/\b(person'?s|lead'?s|contact'?s|someone'?s|their|his|her) card\b/], 'YOUR CONTACTS'],
   [[/\b(recordings?|recorded calls?)\b/, /\b(hold\w*|delet\w*|privacy|private|keep\w*|kept)\b/], 'TRANSCRIPTS'],
   [[/\bbanned words?\b|\bwords? i never use\b/], 'YOUR INSTRUCTIONS'],
+  // Learning weekly check, 7 Dec 2026: "if I only connect my calendar do I still get my follow-up list" landed on
+  // YOUR MAILBOX SAYS "DISCONNECTED ACCOUNT". Choosing to keep email out (calendar only) is IS MY EMAIL SAFE?.
+  [[/\b(calendar only|only (connect\w* )?(my |the )?calendar|without (connecting )?my email|without connecting (my )?email|(don'?t|not|never) (want to )?connect (my )?email)\b/], 'IS MY EMAIL SAFE?'],
   [[/\bbooking hours\b/], 'GETTING THE MEETING IN THE DIARY'],
   // Learning weekly check, 7 Dec 2026: "the lead agreed a time but I have no email, can wg hold it" landed on
   // NARROWING A SEARCH. Holding a time (by hand, or /wg doing it itself) lives in GETTING THE MEETING IN THE DIARY.
