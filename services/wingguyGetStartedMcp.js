@@ -471,6 +471,9 @@ const TOPIC_ALIASES = [
   [[/\b(recordings?|recorded calls?)\b/, /\b(hold\w*|delet\w*|privacy|private|keep\w*|kept)\b/], 'TRANSCRIPTS'],
   [[/\bbanned words?\b|\bwords? i never use\b/], 'YOUR INSTRUCTIONS'],
   [[/\bbooking hours\b/], 'GETTING THE MEETING IN THE DIARY'],
+  // Learning weekly check, 7 Dec 2026: "the lead agreed a time but I have no email, can wg hold it" landed on
+  // NARROWING A SEARCH. Holding a time (by hand, or /wg doing it itself) lives in GETTING THE MEETING IN THE DIARY.
+  [[/^(?![\s\S]*\b(meeting rooms?|recordings?|recorded)\b)/, /\b(hold\w*|pencil\w*|reserv\w*)\b/, /\b(times?|slots?|meetings?|e-?mails?|diary|calendar)\b/], 'GETTING THE MEETING IN THE DIARY'],
   [[/\b(bounce[sd]?|undelivered|undeliverable|came back)\b/, /\b(emails?|invites?|invitations?)\b/], 'GETTING THE MEETING IN THE DIARY'],
   [[/\bcampaigns? runner\b|\ball campaigns\b/], 'OPEN YOUR LINKED HELPER MACHINE'],
   [[/\bpaused\b/, /\bcampaigns?\b/, /\b(emails?|emailed)\b/], 'OPEN YOUR LINKED HELPER MACHINE'],

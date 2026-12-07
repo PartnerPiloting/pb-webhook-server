@@ -2034,7 +2034,14 @@ your diary with her name on it, so nothing else gets booked over it while you wa
 emailed - it's a note in your own diary, not an invite. Ask her for her best email in the same
 message. When she sends it, say **book it** - the real invite goes out and the hold clears itself.
 If she goes quiet or changes her mind, say **release the hold for Sarah** and the time is free
-again. Wingguy only holds a time when you ask it to - it won't fill your diary with holds by itself.
+again.
+
+In the /wg window inside LinkedIn it goes one step further. When someone picks a time, you're free,
+and there's no email anywhere for the invite, Wingguy holds the time straight away and puts a reply
+in the box that confirms the day and time and asks for their best email. Nothing has been sent to
+them yet - send the reply, and when the email comes back, say **book it**. If something's already in
+that slot, it tells you what and asks before doing anything. Otherwise it never holds a time on its
+own - not while it's offering times, and not in Claude unless you ask.
 
 **If an email comes back undelivered.** Sometimes an email or meeting invite bounces - it comes back
 because the address is wrong or out of date. If your email is connected to Wingguy, it emails you
