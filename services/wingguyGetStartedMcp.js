@@ -473,6 +473,9 @@ const TOPIC_ALIASES = [
   // Learning weekly check, 7 Dec 2026: "if I only connect my calendar do I still get my follow-up list" landed on
   // YOUR MAILBOX SAYS "DISCONNECTED ACCOUNT". Choosing to keep email out (calendar only) is IS MY EMAIL SAFE?.
   [[/\b(calendar only|only (connect\w* )?(my |the )?calendar|without (connecting )?my email|without connecting (my )?email|(don'?t|not|never) (want to )?connect (my )?email)\b/], 'IS MY EMAIL SAFE?'],
+  // Learning weekly check, 7 Dec 2026: "why did someone disappear from new connections to welcome" landed on
+  // /WG ON PEOPLE YOU'RE ALREADY TALKING TO. Since 30 Nov a LinkedIn send takes them off the list by itself.
+  [[/\b(disappear\w*|vanish\w*|gone|dropp\w*|missing|left|tick\w*)\b/, /\b(welcome|new connections?|thanks for connecting|messaged)\b/], 'THANKS FOR CONNECTING'],
   [[/\bbooking hours\b/], 'GETTING THE MEETING IN THE DIARY'],
   // Learning weekly check, 7 Dec 2026: "the lead agreed a time but I have no email, can wg hold it" landed on
   // NARROWING A SEARCH. Holding a time (by hand, or /wg doing it itself) lives in GETTING THE MEETING IN THE DIARY.

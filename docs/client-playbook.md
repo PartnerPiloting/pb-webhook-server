@@ -1756,8 +1756,11 @@ properly. Your portal does the remembering: open it and the first box on the Tod
 connections to welcome** (on an older portal it's the **Thanks for Connecting** tab - same list). It lists everyone
 who's accepted and hasn't been thanked yet, with their score beside them - sort by highest score if
 you like. Click a name and their LinkedIn opens; type /wg in the message box and Wingguy reads their
-profile and writes the message right there. Mark them Messaged and they leave the list, or Skipped
-if they're not worth a personal note. Your place is kept, so you can do three today and ten
+profile and writes the message right there. Press Send and they leave the list by themselves -
+Wingguy sees the message go and marks them Messaged, and by the time you click back to the Today
+page they're gone. That works when you send from Chrome on your computer, where the extension is.
+Mark **Skipped** anyone not worth a personal note, and tick **Messaged** yourself for anyone you
+thanked another way, like from your phone. Your place is kept, so you can do three today and ten
 tomorrow.
 
 **Got a backlog? Clear it steadily, not in one sitting.** If acceptances have piled up, don't try to

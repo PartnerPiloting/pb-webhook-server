@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { matchesCampaign, tallyCampaigns } from '../utils/campaignFilter';
 import HelpButton from './HelpButton';
 import { getCurrentClientId, getCurrentPortalToken, getCurrentDevKey } from "../utils/clientUtils";
@@ -118,9 +118,10 @@ export default function ThanksForConnecting({ embedded = false, onCount = null, 
   const [error, setError] = useState(null);
   const [undo, setUndo] = useState(null); // { item, prevStatus, timer }
 
-  const load = useCallback(async (which, days) => {
-    setLoading(true);
-    setError(null);
+  // `quiet` (7 Dec 2026): a background re-check - no "Loading..." flash, and a failure keeps the
+  // list already on screen rather than replacing it with an error.
+  const load = useCallback(async (which, days, { quiet = false } = {}) => {
+    if (!quiet) { setLoading(true); setError(null); }
     try {
       const q = `/worklist?view=${which}` + (days != null ? `&days=${days}` : '');
       const data = await apiGet(q, clientId);
@@ -130,14 +131,41 @@ export default function ThanksForConnecting({ embedded = false, onCount = null, 
       // Adopt the client's configured default the first time (so the selector reflects it).
       if (days == null && data?.lookbackDays != null) setWindowDays(data.lookbackDays);
     } catch (e) {
+      if (quiet) return;
       setError(e?.message || 'Failed to load worklist');
       setItems([]);
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [clientId]);
 
   useEffect(() => { load(view, windowDays); }, [view, windowDays, load]);
+
+  // Coming back to this page re-checks the list (Guy, 7 Dec 2026). A welcome sent on LinkedIn ticks
+  // the person Messaged on the server (utils/thanksAutoTick.js), but the list on screen was loaded
+  // before the send - so they sat there until a full refresh, which also re-ran the slow follow-up
+  // check and folded every box shut. Now switching back to the tab (or the window) quietly fetches
+  // this one list, and whoever was messaged is gone. Skipped while an Undo is on offer, so a row the
+  // client just ticked by hand can't reappear under the Undo bar; at most once every 3 seconds.
+  const undoRef = useRef(null);
+  useEffect(() => { undoRef.current = undo; }, [undo]);
+  const lastQuiet = useRef(0);
+  useEffect(() => {
+    const recheck = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (undoRef.current) return;
+      const now = Date.now();
+      if (now - lastQuiet.current < 3000) return;
+      lastQuiet.current = now;
+      load(view, windowDays, { quiet: true });
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('focus', recheck);
+    return () => {
+      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('focus', recheck);
+    };
+  }, [view, windowDays, load]);
 
   // With a campaign picked, the count is the outstanding rows from that campaign.
   const shownOutstanding = campaignFilter === 'all'
