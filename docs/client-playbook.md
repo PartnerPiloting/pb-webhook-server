@@ -1305,6 +1305,14 @@ in your portal:
 
 The link is personal to you - it opens your Wingguy, so don't forward it.
 
+**On a Claude Team plan?** (Your business pays for Claude.) It's two steps instead of one. First,
+whoever owns your Claude organisation adds Wingguy for everyone: **Organisation settings**, then
+**Connectors**, then **Add**, then **Custom**, then **Web** - name it **Wingguy**, paste your link,
+and click through to **Add**. If that's you, do it yourself; if not, send them your link and ask.
+Then switch it on for yourself: **Plugins** in the left-hand menu, find **Wingguy** (it may say
+Custom) and click **Connect**. Others in your organisation will see Wingguy in their list too - ask
+them to leave it alone, because connecting it would open your Wingguy, not their own.
+
 **What needs connecting.** It can do some things the moment it's added, but the parts you'll actually
 want need a few connections made:
 

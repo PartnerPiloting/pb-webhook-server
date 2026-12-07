@@ -476,6 +476,9 @@ const TOPIC_ALIASES = [
   // Learning weekly check, 7 Dec 2026: "why did someone disappear from new connections to welcome" landed on
   // /WG ON PEOPLE YOU'RE ALREADY TALKING TO. Since 30 Nov a LinkedIn send takes them off the list by itself.
   [[/\b(disappear\w*|vanish\w*|gone|dropp\w*|missing|left|tick\w*)\b/, /\b(welcome|new connections?|thanks for connecting|messaged)\b/], 'THANKS FOR CONNECTING'],
+  // Learning weekly check, 7 Dec 2026 (Courtney Ives, 2 Dec): "I am on a Claude Team plan how do I connect Wingguy"
+  // landed on WINGGUY LEARNING. A Team / Enterprise / organisation plan connects in SETTING UP WINGGUY.
+  [[/\b(team plan|enterprise plan|claude team|claude enterprise|organi[sz]ation|business pays|work account|company account)\b/], 'SETTING UP WINGGUY'],
   [[/\bbooking hours\b/], 'GETTING THE MEETING IN THE DIARY'],
   // Learning weekly check, 7 Dec 2026: "the lead agreed a time but I have no email, can wg hold it" landed on
   // NARROWING A SEARCH. Holding a time (by hand, or /wg doing it itself) lives in GETTING THE MEETING IN THE DIARY.
