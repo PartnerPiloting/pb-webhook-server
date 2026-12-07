@@ -14,6 +14,8 @@
 #   3. The current watchdog (lh-watchdog.py) - lh-browser-access.sh does not replace it.
 #   4. Mozilla's Firefox instead of the Snap (lh-firefox.sh) - so "Sign in with Google" works.
 #   5. The nightly backup and reboot that wait for a collect instead of cutting it short.
+#   6. Campaign top-ups and settings.
+#   7. No Shut Down from the desktop (lh-no-power.sh) - a client pressed it by mistake.
 #
 # The screen connection restarts, so anyone looking sees a few seconds of "Reconnecting".
 # Linked Helper itself keeps running. NEVER run it while a client is on a call on that machine.
@@ -88,6 +90,9 @@ else
 fi
 python3 -c "import websockets" 2>/dev/null || apt-get install -y -qq python3-websockets >/dev/null
 echo "installed"
+
+echo "== 7. the desktop cannot switch the machine off (David Gould, 7 Dec 2026) =="
+LH_USER="$LH_USER" bash "$SRC_DIR/lh-no-power.sh"
 
 echo
 echo "DONE - $(hostname): page $(grep -o "PAGE_VERSION = '[0-9][^']*'" /usr/local/share/lh-browser/index.html | head -1)"

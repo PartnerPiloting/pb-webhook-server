@@ -443,6 +443,10 @@ cat > /etc/cron.d/lh-nightly-reboot <<'EOF'
 0 3 * * * root /usr/local/bin/lh-nightly-reboot.sh
 EOF
 
+echo "== the desktop cannot switch the machine off (lh-no-power.sh) =="
+# David Gould pressed Shut Down by mistake on 5 Dec 2026 and his machine sat dark for 41 hours.
+LH_USER="$LH_USER" bash "$SRC_DIR/lh-no-power.sh"
+
 echo
 if [ "${NO_REPORTING:-no}" = yes ]; then
   echo "*** THIS MACHINE IS NOT WIRED FOR REPORTING - see the WARNING above. ***"
