@@ -2878,6 +2878,7 @@ function extractForwardedRecipients(body) {
         const lower = email.toLowerCase();
         return lower.includes('track@') || 
                lower.includes('mail.australiansidehustles') ||
+               lower.includes('notes@mg.knowaguy') ||
                lower.includes('mail.partnerbuild');
     };
     
@@ -3019,6 +3020,7 @@ function extractEmailsFromFullBody(body, clientEmails = new Set(), existing = []
         const lower = email.toLowerCase();
         return lower.includes('track@') ||
             lower.includes('mail.australiansidehustles') ||
+               lower.includes('notes@mg.knowaguy') ||
             lower.includes('mail.partnerbuild');
     };
 
@@ -3097,7 +3099,8 @@ async function processInboundEmail(mailgunData) {
     const toIsTrackingAddress = leadEmail && recipient && 
         (leadEmail.toLowerCase() === recipient.toLowerCase() || 
          leadEmail.includes('track@') || 
-         leadEmail.includes('mail.australiansidehustles'));
+         leadEmail.includes('mail.australiansidehustles') ||
+         leadEmail.includes('notes@mg.knowaguy'));
     
     // Debug: Log the detection values
     logger.info(`Forward detection: isForward=${isForward}, toIsTrackingAddress=${toIsTrackingAddress}`);

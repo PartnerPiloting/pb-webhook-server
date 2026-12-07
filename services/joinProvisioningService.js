@@ -520,7 +520,7 @@ async function stepDraftWelcome(job) {
     subject,
     html,
     to: [{ email: p.email, name: `${p.firstName} ${p.lastName}`.trim() }],
-    bcc: [{ email: 'track@mail.australiansidehustles.com.au' }],
+    bcc: [{ email: 'notes@mg.knowaguy.com.au' }],
   });
   if (!res.ok) throw new Error(`Draft creation failed (${res.provider}): ${res.error}`);
   const { recordComm } = require('./commsLog');

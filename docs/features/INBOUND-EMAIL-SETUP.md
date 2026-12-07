@@ -1,5 +1,12 @@
 # Inbound Email (BCC-to-CRM) Setup Guide
 
+> **Address status (7 Dec 2026):** the current tracking address is **notes@mg.knowaguy.com.au** (Mailgun
+> route `match_recipient("notes@mg.knowaguy.com.au")` in the same Mailgun account, forwarding to
+> /api/webhooks/inbound-email). It supersedes track@mail.australiansidehustles.com.au, which read like
+> Guy's own CRM watching client mail. The old route is kept so habits and old drafts still land; the
+> rest of this page describes the old domain's setup.
+
+
 ## Overview
 
 This feature allows clients to automatically log email conversations with leads by BCCing a special email address. When they BCC an email, the system:

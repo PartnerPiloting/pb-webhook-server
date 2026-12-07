@@ -1172,7 +1172,12 @@ module.exports = function mountWingguy(app) {
   // Filled here rather than remembered by the coach - onboarding steps that live only in someone's
   // head get skipped, and Julian's rulebook has been rendering literal braces because of it.
   // Idempotent: only ever fills a blank, never overwrites an answer.
-  const TRACKING_BCC = (process.env.WINGGUY_TRACKING_BCC || 'track@mail.australiansidehustles.com.au').trim();
+  // The address that files a Bcc'd email on the lead's record (services/inboundEmailService.js).
+  // notes@mg.knowaguy.com.au since 7 Dec 2026: "track@...australiansidehustles" read like Guy's own CRM
+  // watching the client's mail (Courtney Ives asked). The old address still works - its Mailgun route
+  // is untouched - but a client still holding it is moved to the new one below.
+  const TRACKING_BCC = (process.env.WINGGUY_TRACKING_BCC || 'notes@mg.knowaguy.com.au').trim();
+  const RETIRED_TRACKING_BCC = new Set(['track@mail.australiansidehustles.com.au']);
 
   /** Surname from the record: the explicit field if present, else whatever follows the first name. */
   function lastNameFrom(client) {
@@ -1211,7 +1216,9 @@ module.exports = function mountWingguy(app) {
     ];
     let filled = 0;
     for (const [key, value] of wanted) {
-      if (!value || !blank(key)) continue;
+      // A client still holding a retired tracking address gets the current one (never client-editable).
+      const retired = key === 'tracking_bcc' && RETIRED_TRACKING_BCC.has(String(have.get(key) || '').trim().toLowerCase());
+      if (!value || (!blank(key) && !retired)) continue;
       try {
         await wingguyStore.setVariable({ tenantId, varKey: key, value, actor: 'system:coach-managed' });
         filled++;

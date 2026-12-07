@@ -265,7 +265,7 @@ one is five promises in an email that all work first go.
 - Patterns and worked examples: [email-templates.md](email-templates.md) in this folder.
 - House style: plain ` - ` dash never an em dash, Australian English, "instructions" never
   "rules" in client-facing wording, first person Guy, never praise Wingguy's own drafting.
-- BCC `track@mail.australiansidehustles.com.au` on client emails (Guy's standing pattern).
+- BCC `notes@mg.knowaguy.com.au` on client emails (Guy's standing pattern; the old track@mail.australiansidehustles.com.au still works, retired 7 Dec 2026).
 - Show Guy the finished draft content in chat when reporting it done.
 
 ## WRAP specifics
