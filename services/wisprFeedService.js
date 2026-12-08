@@ -206,6 +206,18 @@ function otherRecorder(coach) {
 // One recording
 // ---------------------------------------------------------------------------
 
+/**
+ * Does this title name at least one of these people (a first or last name as a whole word)?
+ * The coach's own name words are ignored, so a guest who shares the coach's first name does not
+ * count as named by "Guy Wilson - 30 minutes meeting".
+ */
+function titleNamesSomeone(title, names, coachNames = []) {
+  const words = (s) => String(s || '').toLowerCase().split(/[^a-z0-9'À-ɏ]+/).filter((w) => w.length > 1);
+  const coachWords = new Set((coachNames || []).flatMap(words));
+  const inTitle = new Set(words(title).filter((w) => !coachWords.has(w)));
+  return (names || []).some((n) => words(n).some((w) => !coachWords.has(w) && inTitle.has(w)));
+}
+
 async function matchPeople({ coach, participants, span, transcript, events: knownEvents }, deps) {
   const user = (participants && participants.user) || {};
   const coachEmails = [coach.googleCalendarEmail, coach.calendarEmail, coach.clientEmailAddress, user.email]
@@ -376,7 +388,12 @@ async function processRecording({ tenant, coach, m, session, onDemand }, deps) {
   const coachName = coach.clientName || 'Coach';
   let title = String(m.title || '').trim();
   if (!title && who.aligned && who.aligned.summary) title = String(who.aligned.summary).trim();
-  if (!title && who.matched.length) title = `${who.matched.map((x) => x.name).join(' & ')} & ${coachName}`;
+  // A booking title that never names the guest ("Guy Wilson - 30 minutes meeting", the GUEST's own
+  // booking page) leaves the call unfindable by name: Wispr labels every line "Speaker 1", so the
+  // title is the only place a name can be. Michael Farag, 8 Dec 2026. Title it the way Fathom does.
+  if (who.matched.length && !titleNamesSomeone(title, who.matched.map((x) => x.name), who.coachNames)) {
+    title = `${who.matched.map((x) => x.name).join(' & ')} & ${coachName}`;
+  }
   if (!title) title = `Unnamed Wispr recording - ${fmtLocal(span.startMs, coach.timezone)}`;
 
   const one = await fileOne({
@@ -1213,5 +1230,5 @@ module.exports = {
   // status
   getConnectionStatus, getFeedStatus, statusLine,
   // pure, for tests
-  spanOf, isDouble, nameCandidates, attendeesMention, fmtLocal, planRecordingSplit, removeSupersededCopies, _resetForTests,
+  spanOf, isDouble, nameCandidates, attendeesMention, titleNamesSomeone, fmtLocal, planRecordingSplit, removeSupersededCopies, _resetForTests,
 };

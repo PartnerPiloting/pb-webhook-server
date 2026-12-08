@@ -398,6 +398,25 @@ const NIMAN = { id: 'recNIMAN', firstName: 'Niman', lastName: 'Sample', email: '
     participants: [{ name: 'Roland Example', emails: ['roland@client.example'], role: 'organizer', is_self: false }],
   });
 
+  await check('a booking title that never names the guest is retitled "Guest & Coach" (Michael Farag, 8 Dec 2026)', async () => {
+    feed._resetForTests();
+    const nowRef = { t: NOW0 };
+    const store = await connectedStore();
+    const w = fakeWispr([{ ...booked(), id: 'w-bookpage', title: 'Casey Coach - 30 minutes meeting' }]);
+    const { deps, filed } = world({ store, wispr: w, leads: [ROLAND], nowRef });
+    await feed.syncTenant(T, {}, deps);
+    assert.strictEqual(filed.length, 1);
+    assert.ok(/^Roland\b.* & Casey Coach$/.test(filed[0].title), `got "${filed[0].title}"`);
+  });
+
+  await check('titleNamesSomeone: a first or last name counts; the coach\'s own name never does', async () => {
+    assert.strictEqual(feed.titleNamesSomeone('Roland & Casey catch-up', ['Roland Example'], ['Casey Coach']), true);
+    assert.strictEqual(feed.titleNamesSomeone('Intro with Mr Example', ['Roland Example'], ['Casey Coach']), true);
+    assert.strictEqual(feed.titleNamesSomeone('Guy Wilson - 30 minutes meeting', ['Michael Farag'], ['Guy Wilson']), false);
+    assert.strictEqual(feed.titleNamesSomeone('Guy Wilson - 30 minutes meeting', ['Guy McPhee'], ['Guy Wilson']), false);
+    assert.strictEqual(feed.titleNamesSomeone('', ['Michael Farag'], ['Guy Wilson']), false);
+  });
+
   await check('a booked call is filed once, as source "wispr", under Wispr\'s own id, linked to the lead by attendee email', async () => {
     feed._resetForTests();
     const nowRef = { t: NOW0 };
