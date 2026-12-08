@@ -381,6 +381,48 @@ function fakeClient({ archiveOk = true } = {}) {
     assert.ok(d.includes('YOUR OWN EMAILS SCHEDULED (only when') && d.includes('never trim it') && d.includes('Edit, move or cancel ONLY on their word'), 'the description opens with them and lists them all');
   });
 
+  // Guy, 9 Dec 2026: a guest who has not accepted (or has declined) an invite for a meeting in the
+  // next week is put in front of him - Anthony Walker's acceptance never reached the calendar.
+  await t("meetings in the next 7 days whose guest has not accepted are listed; accepted ones are not", async () => {
+    const mk = (threads) => ({ list: async () => ({ threads, more: false, next: null, total: threads.length }) });
+    const one = { id: 'T1', subject: 's', count: 1, unread: false, last: { date: Date.UTC(2026, 11, 30), from: 'a@b.com', to: 'me@x.com', text: 't', attachments: [] } };
+    const bris = (y, m, d, h, min = 0) => Date.UTC(y, m - 1, d, h - 10, min);
+    const me = { email: 'guy@x.com', self: true, organizer: true, responseStatus: 'accepted' };
+    const events = [
+      { summary: 'Dr Anthony Walker & Guy Wilson', start: new Date(bris(2027, 1, 4, 15)).toISOString(), attendees: [me, { email: 'anthony@oh.com.au', responseStatus: 'needsAction' }] },
+      { summary: 'Jay Critchley & Guy Wilson', start: { dateTime: new Date(bris(2027, 1, 6, 10)).toISOString() }, attendees: [me, { email: 'jay@jay.associates', displayName: 'Jay Critchley', responseStatus: 'accepted' }] },
+      { summary: 'Kirsty & Guy', start: new Date(bris(2027, 1, 7, 13, 30)).toISOString(), attendees: [{ email: 'kirsty@s.com.au', displayName: 'Kirsty Mooney', responseStatus: 'declined' }] },
+      { summary: 'Lunch', start: new Date(bris(2027, 1, 4, 12, 30)).toISOString(), attendees: [] },
+      { summary: 'Already started', start: new Date(bris(2027, 1, 2, 9)).toISOString(), attendees: [me, { email: 'x@y.com', responseStatus: 'needsAction' }] },
+      { summary: 'Cancelled one', status: 'cancelled', start: new Date(bris(2027, 1, 5, 9)).toISOString(), attendees: [me, { email: 'x@y.com', responseStatus: 'needsAction' }] },
+    ];
+    let asked = null;
+    const base = {
+      clientService: { getClientById: async (id) => ({ clientId: id, unipileAccountId: 'a', emailProvider: 'unipile' }), getAllClients: async () => [] },
+      mailProvider: { hasMailbox: () => true, activeMailProvider: () => 'unipile' },
+      approvals: async () => [], scheduledAhead: async () => [],
+      upcomingMeetings: async (_t, from, to) => { asked = { from, to }; return events; },
+      nowMs: bris(2027, 1, 3, 8),
+    };
+    const out = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, backendOverride: mk([one]) });
+    assert.ok(/MEETINGS IN THE NEXT 7 DAYS WHERE THE GUEST HAS NOT ACCEPTED \(2\)/.test(out.text), out.text);
+    assert.ok(/Monday,? 4 Jan,? 3:00 ?pm - "Dr Anthony Walker & Guy Wilson" - anthony@oh.com.au/.test(out.text), out.text);
+    assert.ok(/Kirsty Mooney \(DECLINED\)/.test(out.text), out.text);
+    assert.ok(!/Jay Critchley/.test(out.text) && !/Lunch/.test(out.text) && !/Already started/.test(out.text) && !/Cancelled one/.test(out.text), out.text);
+    assert.strictEqual(asked.to - asked.from, 7 * 86400000, 'looks exactly a week ahead');
+    assert.ok(out.text.indexOf('HAS NOT ACCEPTED') < out.text.indexOf('thread_id=T1'), 'before the inbox');
+    const later = await runInbox({ action: 'list', page_token: '50~P2' }, 'Guy-Wilson', { ...base, backendOverride: mk([one]) });
+    assert.ok(!/HAS NOT ACCEPTED/.test(later.text), 'not repeated on the next batch');
+    const client = await runInbox({ action: 'list' }, 'Sam-Noble', { ...base, backendOverride: mk([one]) });
+    assert.ok(!/HAS NOT ACCEPTED/.test(client.text), 'a client never sees it');
+    const allIn = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, upcomingMeetings: async () => [events[1]], backendOverride: mk([one]) });
+    assert.ok(!/HAS NOT ACCEPTED/.test(allIn.text), 'everyone accepted, nothing said');
+    const broken = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, upcomingMeetings: async () => { throw new Error('calendar down'); }, backendOverride: mk([one]) });
+    assert.ok(/thread_id=T1/.test(broken.text) && !/HAS NOT ACCEPTED/.test(broken.text), 'a calendar that cannot be read never hides the inbox');
+    const d = TOOL_DEFS[0].description;
+    assert.ok(d.includes('NOT ACCEPTED YET (only when') && d.includes('Never say an invite "failed"') && d.includes('never re-book or move the meeting unless asked'), 'the description says what it is and is not');
+  });
+
   // ---- Outlook: an email sits in ONE folder, so archive is a move, not a label coming off.
   // A fake of Wingguy's mail link (Unipile) behind global.fetch. `moves` is how the fake mailbox
   // behaves: 'thread' = one PUT carries the whole conversation, 'one' = one message per PUT,

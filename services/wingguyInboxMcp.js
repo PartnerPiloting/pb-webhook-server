@@ -534,6 +534,58 @@ async function goingOutLines(tenant, deps = {}) {
   return lines;
 }
 
+/**
+ * Guy only: meetings in the next 7 days where a guest has not accepted the invite (or has declined).
+ * Guy, 9 Dec 2026: Anthony Walker "accepted" two invites running and neither acceptance reached
+ * the calendar, nor the entry his; nobody knew for four weeks. Other people's mail systems cannot
+ * be fixed from here - but an invite still unanswered a week out can be put in front of him while
+ * there is time to re-send it or drop them a line.
+ */
+const NOT_ACCEPTED_DAYS = 7;
+
+async function upcomingMeetings(tenant, fromMs, toMs) {
+  const coach = await require('./clientService').getClientById(tenant);
+  if (!coach) return [];
+  const r = await require('./calendarProvider').getMeetingsInWindow(coach, new Date(fromMs), new Date(toMs));
+  if (r.error) throw new Error(r.error);
+  return r.events || [];
+}
+
+function eventStartMs(ev) {
+  const s = ev && ev.start;
+  const v = s && typeof s === 'object' ? (s.dateTime || s.date) : s;
+  const ms = v ? new Date(v).getTime() : NaN;
+  return Number.isNaN(ms) ? null : ms;
+}
+
+async function notAcceptedLines(tenant, deps = {}) {
+  if (tenant !== TENANT) return [];
+  const q = require('./scheduledEmails');
+  const now = deps.nowMs || Date.now();
+  // The live server passes no stand-ins. A run that brings any (the tests) never reads the real
+  // calendar unless it brings its own meetings too.
+  if (!deps.upcomingMeetings && Object.keys(deps).length) return [];
+  let events = [];
+  try { events = await (deps.upcomingMeetings || upcomingMeetings)(tenant, now, now + NOT_ACCEPTED_DAYS * 86400000, deps); } catch (_) { events = []; }
+  const rows = [];
+  for (const ev of events || []) {
+    const at = eventStartMs(ev);
+    if (at === null || at <= now || ev.allDay || String(ev.status || '').toLowerCase() === 'cancelled') continue;
+    const guests = (ev.attendees || []).filter((a) => a && a.email && !a.self && !a.resource);
+    const waiting = guests.filter((a) => ['needsaction', 'declined'].includes(String(a.responseStatus || '').toLowerCase()));
+    if (!waiting.length) continue;
+    const who = waiting.map((a) => `${a.displayName || a.email}${String(a.responseStatus).toLowerCase() === 'declined' ? ' (DECLINED)' : ''}`).join(' + ');
+    rows.push({ at, text: `${q.whenLabel(at)} - "${ev.summary || 'Untitled meeting'}" - ${who}` });
+  }
+  if (!rows.length) return [];
+  rows.sort((a, b) => a.at - b.at);
+  return [
+    `MEETINGS IN THE NEXT ${NOT_ACCEPTED_DAYS} DAYS WHERE THE GUEST HAS NOT ACCEPTED (${rows.length}) - read live from the calendar, your time. See NOT ACCEPTED YET:`,
+    ...rows.map((r) => `  - ${r.text}`),
+    '',
+  ];
+}
+
 /** Why this mailbox cannot clear emails right now (words to pass on), or null. Never throws. */
 async function clearBlock(inbox) {
   if (typeof inbox.backend.clearBlock !== 'function') return null;
@@ -659,7 +711,7 @@ async function runList(args, inbox, tenant, deps) {
   }
 
   // Guy, 2 Nov 2026: an empty inbox must not hide them, so they come first and on every first page.
-  const head = [...await instructionLines(tenant, deps), ...(offset ? [] : [...await goingOutLines(tenant, deps), ...await approvalLines(tenant, deps)])];
+  const head = [...await instructionLines(tenant, deps), ...(offset ? [] : [...await goingOutLines(tenant, deps), ...await notAcceptedLines(tenant, deps), ...await approvalLines(tenant, deps)])];
   if (!offset && threads.length) head.push(...clearBlockLines(await clearBlock(inbox)));
   if (!threads.length) {
     let empty = offset ? 'No more emails - that was the end of the inbox.' : 'Your inbox is empty.';
@@ -887,6 +939,7 @@ const TOOL_DEFS = [
       'If they ask to see everything at once, show it - but one at a time is the default, every time.\n\n' +
       'YOUR OWN EMAILS WAITING (only when the list has a YOUR OWN EMAILS WAITING FOR YOUR OK section): these are emails the person is SENDING, not inbox emails - never count them in the inbox numbers or mix them into the jobs. Straight after "That\'s your inbox done." - or, when the inbox is empty, straight after "Your inbox is clear." - ask in one message, with the real count and the soonest send: "4 of your own emails need your OK before Wednesday - they won\'t go without it. Go through them now?" then "1 Yes" / "2 Later" and "Type a number." On 1, take them ONE AT A TIME the same way: show each with the tool named on its line (action=show), then choices 1 Approve it / 2 Change it / 3 Skip this week (for a one-off: 3 Cancel it) / 4 Later. Approve, change, skip or cancel ONLY on their number. Weekly client emails that are not approved never go. When there is no such section, say nothing about it. Guy, 2 Nov 2026 - his approvals were lapsing on days he did not open the review.\n\n' +
       'YOUR OWN EMAILS SCHEDULED (only when the list has a YOUR OWN EMAILS SCHEDULED TO SEND section): these are emails the person has ALREADY agreed and scheduled to one person each - they send by themselves, no OK needed, and they are not inbox emails: never count them in the inbox numbers or make jobs of them. They are the FIRST thing you say, before the one-line inbox count, as a short block: a line "Going out today and tomorrow:" then one line each - who, the subject, the time (TODAY / TOMORROW as the list gives it); when the list says none, say "Nothing of yours goes out today or tomorrow." Then "Later:" with one SHORT line each - the day, who - for EVERY one the list gives, in order: never trim it, never "and 4 more" (Guy, 9 Dec 2026: he wants all of his individual scheduled emails in front of him, not only the next two days). Finish the block with one line - "They go by themselves - say \'show me Joe\'s\' to read one, or tell me to move or cancel one." - then go straight on to the inbox in the same message; do not stop and wait. On "show me X\'s": wingguy_scheduled_emails action=show with that id, in full. Edit, move or cancel ONLY on their word. If they have rescheduled a meeting an email names, say so and offer to move or cancel it. When there is no such section, say nothing about it.\n\n' +
+      'NOT ACCEPTED YET (only when the list has a MEETINGS IN THE NEXT 7 DAYS WHERE THE GUEST HAS NOT ACCEPTED section): these are the person\'s own upcoming meetings where the guest has not answered the calendar invite, or has declined - a fact from the calendar, not an inbox email: never count them in the inbox numbers. Say them straight after the scheduled-emails block (or first, when there is none), before the inbox count, as one short block: "Not accepted yet:" then one line each - the day and time, who - for every one the list gives; a DECLINED one is said as declined and comes first. Then one line: "Not accepting is often nothing - but an invite can also fail to land. Say \'chase Anthony\' and I\'ll draft a short note with the time and the link." and go straight on to the inbox in the same message. Never say an invite "failed" or "did not arrive" - all the calendar knows is that no answer has come back (Guy, 9 Dec 2026: Anthony Walker accepted on his side twice and neither answer reached the calendar). On "chase X": wingguy_lead_correspondence first - if they have written to that person since the meeting was booked, say so - then a short draft with wingguy_create_draft giving the day, the time on both clocks and the meeting link; never re-book or move the meeting unless asked. When there is no such section, say nothing about it.\n\n' +
       'PILE NAMES: when you name groups, use Needs you (the jobs), Worth knowing and Can go (the easy clear) - the names the person has been told.\n\n' +
       'QUICK THANKS: when a real person wrote to them personally and a short reply would be the courteous thing - a client explaining something, someone answering their question, a favour, good news, a kind word - it is a job: "Worth a quick thanks?" with a one-line reply drafted in their voice, NEVER in the easy clear. Its choices are exactly: 1 Put it in my Drafts (wingguy_create_draft as a threaded reply, reply_to_message_id from the list - it lands in their Drafts and THEY press send; Wingguy never sends, so never say "send"), 2 Change it (they say how, you rewrite and show it again), 3 No reply needed. Archive it only after they have decided. Not for emails that expect no reply: calendar acceptances, automatic notices, their own system reports, newsletters, receipts, copies of mail they sent. Their business runs on relationships - an email from a person never disappears unanswered without their say-so.\n\n' +
       'NEW SINCE YOU LAST LOOKED: some people empty their inbox and some live with thousands in it. When the inbox is too full to go through whole, the list comes back headed "NEW SINCE YOU LAST LOOKED" - only what has arrived since their last finished run, plus anything they said "later" to then. That IS the whole job, done exactly the same way (one line, the easy clear, the jobs one at a time). Your one line is "8 new emails since Thu 3:10pm - 3 need you, 5 can go" and the close is "That\'s everything new - you\'re done." NEVER mention, count or offer the older emails underneath: they have chosen to live with a full inbox, and being walked back over it every time is what this exists to stop (Guy, 13 Nov 2026). Only if they ask for them ("show me the older ones", "go through all of it") call action=list with scope=all. "Nothing new since ..." is a complete, good answer. If they say they only ever want what is new, even with a small inbox, save that with action=remember and list with scope=new from then on.\n\n' +
