@@ -62,12 +62,25 @@ function renderBlocks(lines) {
   const flushQuote = () => {
     if (quote.length) { out.push(`<blockquote><p>${inline(quote.join(' '))}</p></blockquote>`); quote = []; }
   };
-  const flushAll = () => { flushPara(); flushList(); flushQuote(); };
+  // Tables (8 Dec 2026): the CRM topic is the first to use one. The |---| rule row is dropped.
+  let table = [];
+  const cells = (row) => row.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+  const flushTable = () => {
+    if (!table.length) return;
+    const [head, ...body] = table.filter((r) => !/^\|[\s|:-]+\|$/.test(r));
+    const row = (r, tag) => `<tr>${cells(r).map((c) => `<${tag}>${inline(c)}</${tag}>`).join('')}</tr>`;
+    out.push(`<table>\n<thead>${row(head, 'th')}</thead>\n<tbody>\n${body.map((r) => row(r, 'td')).join('\n')}\n</tbody>\n</table>`);
+    table = [];
+  };
+  const flushAll = () => { flushPara(); flushList(); flushQuote(); flushTable(); };
 
   for (const line of lines) {
     const t = line.trim();
     if (!t) { flushAll(); continue; }
     if (t === '---') { flushAll(); continue; }
+
+    if (/^\|.*\|$/.test(t)) { flushPara(); flushList(); flushQuote(); table.push(t); continue; }
+    flushTable();
 
     const bullet = t.match(/^[-*]\s+(.*)$/);
     const numbered = t.match(/^(\d+)\.\s+(.*)$/);
@@ -223,6 +236,9 @@ const html = `<title>The client playbook - full review copy</title>
   .prose p { font-size: 1.02rem; }
   .prose ul, .prose ol { padding-inline-start: 1.35rem; display: flex; flex-direction: column; gap: 0.6rem; }
   .prose li { padding-inline-start: 0.2rem; }
+  .prose table { border-collapse: collapse; font-size: 0.93rem; }
+  .prose th, .prose td { border: 1px solid var(--hair); padding: 0.45rem 0.7rem; text-align: start; vertical-align: top; }
+  .prose th { background: var(--surface); font-weight: 600; }
   .prose blockquote { border-inline-start: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1.1rem; color: var(--muted); font-style: italic; }
   .prose strong { font-weight: 700; }
 

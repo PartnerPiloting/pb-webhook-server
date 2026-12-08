@@ -164,6 +164,15 @@ function partsOf(text) {
       cur().html.push(`<blockquote class="quote">${bare.split(/\n\s*\n/).map((p) => `<p>${inline(p)}</p>`).join('')}${copyBtn(bare)}</blockquote>`);
       continue;
     }
+    // a side-by-side table (8 Dec 2026 - the CRM topic is the first): every line is |cell|cell|, the |---| rule is dropped
+    const rows = b.split('\n').map((ln) => ln.trim()).filter(Boolean);
+    if (rows.length > 1 && rows.every((ln) => /^\|.*\|$/.test(ln))) {
+      const cells = (r) => r.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const [head, ...body] = rows.filter((r) => !/^\|[\s|:-]+\|$/.test(r));
+      const tr = (r, tag) => `<tr>${cells(r).map((c) => `<${tag}>${inline(c)}</${tag}>`).join('')}</tr>`;
+      cur().html.push(`<div class="cmp-wrap"><table class="cmp"><thead>${tr(head, 'th')}</thead><tbody>${body.map((r) => tr(r, 'td')).join('')}</tbody></table></div>`);
+      continue;
+    }
     const flat = b.replace(/\s*\n\s*/g, ' ').trim();
     if (!flat) continue;
     const code = flat.match(/^`([^`]+)`$/);
@@ -330,6 +339,11 @@ function page(o) {
   .steps { list-style:none; counter-reset:s; margin:.3rem 0 1.3rem; padding:0; }
   .steps li { counter-increment:s; position:relative; padding:0 0 .8rem 40px; font-size:17px; line-height:1.6; color:var(--ink); }
   .steps li::before { content:counter(s); position:absolute; left:0; top:.1em; width:26px; height:26px; border-radius:50%; border:1px solid var(--gold); color:var(--gold-ink); font-size:14px; display:flex; align-items:center; justify-content:center; }
+  .cmp-wrap { overflow-x:auto; margin:.4rem 0 1.4rem; }
+  .cmp { border-collapse:collapse; inline-size:100%; font-size:.95em; background:#fff; }
+  .cmp th, .cmp td { border:1px solid var(--rule); padding:9px 12px; text-align:left; vertical-align:top; }
+  .cmp th { font-weight:600; }
+  .cmp td:first-child { font-weight:600; }
   .quote { margin:.4rem 0 1.4rem; padding:16px 18px 12px; background:#fff; border:1px solid var(--rule); border-left:3px solid var(--gold); border-radius:4px; }
   .body .quote p { font-size:16.5px; line-height:1.6; margin:0 0 .7rem; color:var(--ink-deep); }
   .say.cp { font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-size:13px; font-weight:600; color:var(--gold-ink); padding:4px 12px; }

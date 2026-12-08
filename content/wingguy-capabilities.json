@@ -27,7 +27,9 @@
     },
     {
       "q": "I already have a CRM. Why would I need this?",
-      "a": "Keep it. A CRM is where you keep people once you know them - your clients, your deals, what was said. Wingguy is the part before that. It finds the people on LinkedIn, starts the conversation, and makes sure nobody gets dropped along the way. Your CRM can't see LinkedIn at all - not who accepted you yesterday, not the chat you left hanging two years ago. There is some overlap, and that's fine. One looks after the people you have. The other is how you get to know the next ones."
+      "a": "Keep it. A CRM is where you keep people once you know them - your clients, your deals, what was said. Wingguy is the part before that. It finds the people on LinkedIn, starts the conversation, and makes sure nobody gets dropped along the way. The CRM you already have can't see LinkedIn at all - not who accepted you yesterday, not the chat you left hanging two years ago. There is some overlap, and that's fine. One looks after the people you have. The other is how you get to know the next ones.",
+      "say": "How is Wingguy different from HubSpot?",
+      "say_note": "side by side, with whichever CRM you use."
     },
     {
       "id": "why-linked-helper",

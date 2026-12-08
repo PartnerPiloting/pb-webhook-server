@@ -634,6 +634,17 @@ const TOPIC_ALIASES = [
   // THE FIRST MEETING (4 Dec 2026): the client email "Hints and tips for your next online meeting" ends on
   // "Ask Wingguy: the first meeting", which tied on "the" + "meeting" and was served BEFORE EVERY CALL.
   [[/\bfirst meeting\b/], 'THE FIRST MEETING'],
+  // I ALREADY HAVE A CRM (Guy, 8 Dec 2026): Joe Papadatos asked "how does it differ from HubSpot?" on a sales
+  // call, and Guy now types that live with whatever CRM the person names. A named CRM is the subject by itself.
+  // Bare "crm" is NOT a key - "Your CRM" is a tab in the portal, so it needs a comparing word beside it.
+  // LAST on purpose: "export my people to HubSpot" stays with the export alias.
+  [[/\b(hubspot|salesforce|activecampaign|active campaign|pipedrive|zoho|keap|monday\.com|dynamics 365)\b/], 'I ALREADY HAVE A CRM'],
+  [[/\bcrms?\b/, /\b((have|use|using|got|keep) (a|an|my own|our own|another) crm|differen\w*|differs?|compar\w*|versus|vs|instead of|replac\w*|as well as|own crm|another crm|other crms?)\b/], 'I ALREADY HAVE A CRM'],
+  // The word CRM is now in a title, so a question about the portal's Your CRM tab with no other title word
+  // would score onto the comparison topic ("how do I add a person in Your CRM" did). Send those where the
+  // tab is explained: adding someone is NEW LEADS, everything else in the tab is YOUR CONTACTS.
+  [[/\b(in|into|to|on|from|inside) (your|my|the) crm\b/, /\b(add|adding|put|enter)\b/], 'NEW LEADS'],
+  [[/\b(in|into|to|on|from|inside) (your|my|the) crm\b|\bcrm (tab|page|screen|box|list)\b/], 'YOUR CONTACTS'],
 ];
 
 function findPlaybookTopic(topics, query) {

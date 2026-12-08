@@ -251,6 +251,21 @@
       ]
     },
     {
+      "phrase": "How is Wingguy different from HubSpot?",
+      "tool": "wingguy_learn",
+      "topic": "I ALREADY HAVE A CRM",
+      "note": "8 Dec 2026: Joe Papadatos asked it on a sales call. Guy types it live on a shared screen, with whatever CRM the person names - so the other names are near misses that must land too.",
+      "where": [
+        "content/wingguy-capabilities.json"
+      ],
+      "near_misses": [
+        { "text": "How is Wingguy different from Salesforce?", "expect": "I ALREADY HAVE A CRM" },
+        { "text": "how does wingguy differ from ActiveCampaign", "expect": "I ALREADY HAVE A CRM" },
+        { "text": "I already have a CRM, why would I need this?", "expect": "I ALREADY HAVE A CRM" },
+        { "text": "what does Wingguy do that Pipedrive doesn't", "expect": "I ALREADY HAVE A CRM" }
+      ]
+    },
+    {
       "phrase": "is my Linked Helper licence OK?",
       "tool": "wingguy_learn",
       "topic": "LINKED HELPER - THE TRIAL",

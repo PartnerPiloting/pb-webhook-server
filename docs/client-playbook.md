@@ -3016,6 +3016,35 @@ different it feels. For how the half hour itself runs, ask:
 
 ---
 
+## I ALREADY HAVE A CRM - HOW WINGGUY IS DIFFERENT FROM HUBSPOT AND THE REST
+
+Fair question, and the first thing to say is: keep it. I'm not asking you to move anything.
+
+A CRM - HubSpot, Salesforce, ActiveCampaign, Pipedrive, whichever you have - is where you keep
+people once you know them. Your clients, your deals, what was said, what's due. It's a good filing
+cabinet, and some of them are very good ones.
+
+Wingguy is the part before that. It's how a stranger becomes someone you know.
+
+| | The CRM you have | Wingguy |
+|---|---|---|
+| Where people come from | You put them in | Everyone who accepts your LinkedIn invitation lands on your list by themselves |
+| LinkedIn conversations | Doesn't read them | Reads the profile and the conversation, and writes your reply right there |
+| Old conversations | Knows only what was logged | Goes back through your LinkedIn history and finds the ones you dropped |
+| Who's worth your time | Scores on forms filled and emails opened | Reads each person's LinkedIn profile against who you're after |
+| Who you owe a reply | Reminders you set yourself | Worked out overnight, across LinkedIn, email and calls, with the draft written |
+| Booking a call | Sends a booking link | Offers three times in their time zone, then books the one they pick |
+| What it's built for | A sales pipeline | Getting to know people - no pitch, no pipeline |
+
+There is overlap, and I won't pretend otherwise. Both keep a record of a person. Both can draft an
+email. Both can hold your call notes. Wingguy even has a tab called Your CRM - a plain list of your
+people, nothing more.
+
+So use each for what it's for. When someone you met through Wingguy becomes a client, they go in
+your CRM like any other client. Wingguy's job was getting you to that conversation.
+
+---
+
 ## RECOMMENDING WINGGUY - WHO TO SEND MY WAY, AND WHAT'S IN IT FOR YOU
 
 You never have to sell Wingguy to anyone, and I'd rather you didn't try. Here's what works instead.
