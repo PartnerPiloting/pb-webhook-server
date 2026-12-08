@@ -479,6 +479,61 @@ async function approvalLines(tenant, deps = {}) {
   return [`YOUR OWN EMAILS WAITING FOR YOUR OK (${items.length}) - not inbox emails; ask about these at the end, see YOUR OWN EMAILS WAITING:`, ...items.map((i) => `  - ${i}`), ''];
 }
 
+/**
+ * Guy only: every email he has scheduled to ONE person (wingguy_schedule_email) that has not gone
+ * yet - soonest first. These need no OK; they send by themselves. Guy, 9 Dec 2026: he schedules
+ * individual emails weeks ahead (a refresher before each January meeting) and wants the last look
+ * to come to him in the inbox run, not on a page he has to remember to open - and ALL of them, not
+ * only the next two days. Group emails and the prospect weekly live in their own tables and are
+ * never here.
+ */
+async function scheduledAhead(tenant) {
+  const q = require('./scheduledEmails');
+  return (await q.listRows(tenant, { statuses: ['scheduled'] })).map((r) => ({
+    id: r.id, sendAt: r.sendAt, subject: r.subject,
+    who: [...(r.to || []), ...(r.cc || [])].map((p) => p.name || p.email).join(' + '),
+  }));
+}
+
+/**
+ * The last day that counts as "today and tomorrow" in Guy's zone. From Friday it runs to Monday -
+ * he does not clear his inbox at the weekend, and Monday's 7:30am email would otherwise first show
+ * after it had gone.
+ */
+function soonCutoff(nowMs, q) {
+  const today = q.localParts(nowMs, q.COACH_TZ);
+  const ahead = today.weekday === 4 ? 3 : today.weekday === 5 ? 2 : 1; // 0 = Monday
+  return { today: today.dateStr, last: q.addDays(today.dateStr, ahead) };
+}
+
+async function goingOutLines(tenant, deps = {}) {
+  if (tenant !== TENANT) return [];
+  const q = require('./scheduledEmails');
+  const now = deps.nowMs || Date.now();
+  let rows = [];
+  try { rows = await (deps.scheduledAhead || scheduledAhead)(tenant); } catch (_) { rows = []; }
+  rows = rows.filter((r) => r.sendAt > now).sort((a, b) => a.sendAt - b.sendAt);
+  if (!rows.length) return [];
+  const { today, last } = soonCutoff(now, q);
+  const day = (r) => q.localParts(r.sendAt, q.COACH_TZ).dateStr;
+  const soon = rows.filter((r) => day(r) <= last);
+  const later = rows.filter((r) => day(r) > last);
+  const label = (r) => {
+    const d = day(r);
+    const w = q.whenLabel(r.sendAt);
+    return d === today ? `TODAY ${w.split(', ').pop()}` : d === q.addDays(today, 1) ? `TOMORROW ${w.split(', ').pop()}` : w;
+  };
+  const lines = [`YOUR OWN EMAILS SCHEDULED TO SEND (${rows.length}) - not inbox emails; each goes by itself at the time shown (your time), no OK needed. Open the run with these, see YOUR OWN EMAILS SCHEDULED:`];
+  lines.push(soon.length ? `  GOING OUT TODAY AND TOMORROW (${soon.length}):` : '  GOING OUT TODAY AND TOMORROW: none');
+  for (const r of soon) lines.push(`    - ${label(r)} - to ${r.who} - "${r.subject}" (wingguy_scheduled_emails id=${r.id}: show, edit, move, cancel)`);
+  if (later.length) {
+    lines.push(`  LATER (${later.length}):`);
+    for (const r of later) lines.push(`    - ${q.whenLabel(r.sendAt)} - to ${r.who} - "${r.subject}" (id=${r.id})`);
+  }
+  lines.push('');
+  return lines;
+}
+
 /** Why this mailbox cannot clear emails right now (words to pass on), or null. Never throws. */
 async function clearBlock(inbox) {
   if (typeof inbox.backend.clearBlock !== 'function') return null;
@@ -604,7 +659,7 @@ async function runList(args, inbox, tenant, deps) {
   }
 
   // Guy, 2 Nov 2026: an empty inbox must not hide them, so they come first and on every first page.
-  const head = [...await instructionLines(tenant, deps), ...(offset ? [] : await approvalLines(tenant, deps))];
+  const head = [...await instructionLines(tenant, deps), ...(offset ? [] : [...await goingOutLines(tenant, deps), ...await approvalLines(tenant, deps)])];
   if (!offset && threads.length) head.push(...clearBlockLines(await clearBlock(inbox)));
   if (!threads.length) {
     let empty = offset ? 'No more emails - that was the end of the inbox.' : 'Your inbox is empty.';
@@ -831,6 +886,7 @@ const TOOL_DEFS = [
       '4. AT THE END: "That\'s your inbox done." plus one line listing anything they said "later" to. Then WHEN YOU FINISH, below.\n' +
       'If they ask to see everything at once, show it - but one at a time is the default, every time.\n\n' +
       'YOUR OWN EMAILS WAITING (only when the list has a YOUR OWN EMAILS WAITING FOR YOUR OK section): these are emails the person is SENDING, not inbox emails - never count them in the inbox numbers or mix them into the jobs. Straight after "That\'s your inbox done." - or, when the inbox is empty, straight after "Your inbox is clear." - ask in one message, with the real count and the soonest send: "4 of your own emails need your OK before Wednesday - they won\'t go without it. Go through them now?" then "1 Yes" / "2 Later" and "Type a number." On 1, take them ONE AT A TIME the same way: show each with the tool named on its line (action=show), then choices 1 Approve it / 2 Change it / 3 Skip this week (for a one-off: 3 Cancel it) / 4 Later. Approve, change, skip or cancel ONLY on their number. Weekly client emails that are not approved never go. When there is no such section, say nothing about it. Guy, 2 Nov 2026 - his approvals were lapsing on days he did not open the review.\n\n' +
+      'YOUR OWN EMAILS SCHEDULED (only when the list has a YOUR OWN EMAILS SCHEDULED TO SEND section): these are emails the person has ALREADY agreed and scheduled to one person each - they send by themselves, no OK needed, and they are not inbox emails: never count them in the inbox numbers or make jobs of them. They are the FIRST thing you say, before the one-line inbox count, as a short block: a line "Going out today and tomorrow:" then one line each - who, the subject, the time (TODAY / TOMORROW as the list gives it); when the list says none, say "Nothing of yours goes out today or tomorrow." Then "Later:" with one SHORT line each - the day, who - for EVERY one the list gives, in order: never trim it, never "and 4 more" (Guy, 9 Dec 2026: he wants all of his individual scheduled emails in front of him, not only the next two days). Finish the block with one line - "They go by themselves - say \'show me Joe\'s\' to read one, or tell me to move or cancel one." - then go straight on to the inbox in the same message; do not stop and wait. On "show me X\'s": wingguy_scheduled_emails action=show with that id, in full. Edit, move or cancel ONLY on their word. If they have rescheduled a meeting an email names, say so and offer to move or cancel it. When there is no such section, say nothing about it.\n\n' +
       'PILE NAMES: when you name groups, use Needs you (the jobs), Worth knowing and Can go (the easy clear) - the names the person has been told.\n\n' +
       'QUICK THANKS: when a real person wrote to them personally and a short reply would be the courteous thing - a client explaining something, someone answering their question, a favour, good news, a kind word - it is a job: "Worth a quick thanks?" with a one-line reply drafted in their voice, NEVER in the easy clear. Its choices are exactly: 1 Put it in my Drafts (wingguy_create_draft as a threaded reply, reply_to_message_id from the list - it lands in their Drafts and THEY press send; Wingguy never sends, so never say "send"), 2 Change it (they say how, you rewrite and show it again), 3 No reply needed. Archive it only after they have decided. Not for emails that expect no reply: calendar acceptances, automatic notices, their own system reports, newsletters, receipts, copies of mail they sent. Their business runs on relationships - an email from a person never disappears unanswered without their say-so.\n\n' +
       'NEW SINCE YOU LAST LOOKED: some people empty their inbox and some live with thousands in it. When the inbox is too full to go through whole, the list comes back headed "NEW SINCE YOU LAST LOOKED" - only what has arrived since their last finished run, plus anything they said "later" to then. That IS the whole job, done exactly the same way (one line, the easy clear, the jobs one at a time). Your one line is "8 new emails since Thu 3:10pm - 3 need you, 5 can go" and the close is "That\'s everything new - you\'re done." NEVER mention, count or offer the older emails underneath: they have chosen to live with a full inbox, and being walked back over it every time is what this exists to stop (Guy, 13 Nov 2026). Only if they ask for them ("show me the older ones", "go through all of it") call action=list with scope=all. "Nothing new since ..." is a complete, good answer. If they say they only ever want what is new, even with a small inbox, save that with action=remember and list with scope=new from then on.\n\n' +

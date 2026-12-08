@@ -783,7 +783,7 @@ function startScheduledEmails() {
 
 module.exports = {
   // time (pure)
-  localParts, zonedToUtc, nextSlot, weekKey, defaultSendAt, parseWhen, spaceIntroduction, inAway, afterAway, whenLabel, asksForGuy,
+  localParts, zonedToUtc, addDays, nextSlot, weekKey, defaultSendAt, parseWhen, spaceIntroduction, inAway, afterAway, whenLabel, asksForGuy,
   // queue
   schedule, listText, cancel, move, sendNow, approve, editEmail, preview, showText, forPage, setAway, clearAway, getAway,
   // engine

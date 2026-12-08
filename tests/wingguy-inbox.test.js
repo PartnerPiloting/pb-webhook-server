@@ -338,6 +338,49 @@ function fakeClient({ archiveOk = true } = {}) {
     assert.ok(d.includes('YOUR OWN EMAILS WAITING (only when') && d.includes('when the inbox is empty, straight after "Your inbox is clear."') && d.includes('Approve, change, skip or cancel ONLY on their number'), 'the description asks at the end, one at a time');
   });
 
+  // Guy, 9 Dec 2026: every individual email he has scheduled shows at the top of an inbox run -
+  // the next two days in full, the rest below - so the last look comes to him.
+  await t("Guy's scheduled one-off emails open the inbox run: today and tomorrow first, then ALL the later ones", async () => {
+    const mk = (threads) => ({ list: async () => ({ threads, more: false, next: null, total: threads.length }) });
+    const one = { id: 'T1', subject: 's', count: 1, unread: false, last: { date: Date.UTC(2027, 0, 3), from: 'a@b.com', to: 'me@x.com', text: 't', attachments: [] } };
+    const bris = (y, m, d, h, min = 0) => Date.UTC(y, m - 1, d, h - 10, min); // Brisbane is UTC+10 all year
+    const rows = [
+      { id: 14, sendAt: bris(2027, 1, 14, 8, 30), subject: 'Next Wednesday - getting you set up', who: 'Joe Papadatos' },
+      { id: 11, sendAt: bris(2027, 1, 4, 6, 30), subject: 'This afternoon at 4pm', who: 'Anthony Walker' },
+      { id: 12, sendAt: bris(2027, 1, 5, 11, 30), subject: 'Thursday at 11:30', who: 'Kirsty Mooney' },
+      { id: 9, sendAt: bris(2027, 1, 2, 9, 0), subject: 'Already gone', who: 'Nobody' },
+    ];
+    const base = {
+      clientService: { getClientById: async (id) => ({ clientId: id, unipileAccountId: 'a', emailProvider: 'unipile' }), getAllClients: async () => [] },
+      mailProvider: { hasMailbox: () => true, activeMailProvider: () => 'unipile' },
+      approvals: async () => [], scheduledAhead: async () => rows,
+    };
+    // Monday 4 Jan 2027, 6:00am Brisbane: Anthony's goes today, Kirsty's tomorrow, Joe's later.
+    const mon = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, nowMs: bris(2027, 1, 4, 6), backendOverride: mk([one]) });
+    assert.ok(/YOUR OWN EMAILS SCHEDULED TO SEND \(3\)/.test(mon.text), mon.text);
+    assert.ok(/GOING OUT TODAY AND TOMORROW \(2\):\n\s+- TODAY 6:30 ?am - to Anthony Walker - "This afternoon at 4pm" \(wingguy_scheduled_emails id=11/.test(mon.text), mon.text);
+    assert.ok(/- TOMORROW 11:30 ?am - to Kirsty Mooney/.test(mon.text), mon.text);
+    assert.ok(/LATER \(1\):\n\s+- Thursday,? 14 Jan,? 8:30 ?am - to Joe Papadatos - "Next Wednesday - getting you set up" \(id=14\)/.test(mon.text), mon.text);
+    assert.ok(!/Already gone/.test(mon.text), 'one whose time has passed is not listed');
+    assert.ok(mon.text.indexOf('YOUR OWN EMAILS SCHEDULED TO SEND') < mon.text.indexOf('thread_id=T1'), 'before the inbox');
+    // Friday 1 Jan 2027: Monday's 6:30am email counts as soon - there is no inbox run at the weekend.
+    const fri = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, nowMs: bris(2027, 1, 1, 9), backendOverride: mk([one]) });
+    assert.ok(/GOING OUT TODAY AND TOMORROW \(2\):/.test(fri.text) && /Already gone/.test(fri.text) && /Monday,? 4 Jan,? 6:30 ?am - to Anthony Walker/.test(fri.text), fri.text);
+    // Tuesday 8 Dec 2026: nothing soon, but every later one is still listed.
+    const dec = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, nowMs: bris(2026, 12, 8, 9), backendOverride: mk([]) });
+    assert.ok(/GOING OUT TODAY AND TOMORROW: none/.test(dec.text) && /LATER \(4\):/.test(dec.text) && /Your inbox is empty/.test(dec.text), dec.text);
+    const later = await runInbox({ action: 'list', page_token: '50~P2' }, 'Guy-Wilson', { ...base, nowMs: bris(2027, 1, 4, 6), backendOverride: mk([one]) });
+    assert.ok(!/SCHEDULED TO SEND/.test(later.text), 'not repeated on the next batch');
+    const client = await runInbox({ action: 'list' }, 'Sam-Noble', { ...base, nowMs: bris(2027, 1, 4, 6), backendOverride: mk([one]) });
+    assert.ok(!/SCHEDULED TO SEND/.test(client.text), 'a client never sees it');
+    const none = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, scheduledAhead: async () => [], backendOverride: mk([one]) });
+    assert.ok(!/SCHEDULED TO SEND/.test(none.text), 'nothing scheduled, nothing said');
+    const broken = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, scheduledAhead: async () => { throw new Error('db down'); }, backendOverride: mk([one]) });
+    assert.ok(/thread_id=T1/.test(broken.text) && !/SCHEDULED TO SEND/.test(broken.text), 'a failing check never hides the inbox');
+    const d = TOOL_DEFS[0].description;
+    assert.ok(d.includes('YOUR OWN EMAILS SCHEDULED (only when') && d.includes('never trim it') && d.includes('Edit, move or cancel ONLY on their word'), 'the description opens with them and lists them all');
+  });
+
   // ---- Outlook: an email sits in ONE folder, so archive is a move, not a label coming off.
   // A fake of Wingguy's mail link (Unipile) behind global.fetch. `moves` is how the fake mailbox
   // behaves: 'thread' = one PUT carries the whole conversation, 'one' = one message per PUT,
