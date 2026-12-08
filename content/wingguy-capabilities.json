@@ -26,6 +26,10 @@
       "a": "You could start. What makes it work is the things nobody thinks of until they go wrong: offering someone a time before you know which city they're in, chasing a person who already replied by email, a thank-you note that opens the same way as the last three. I've spent thousands of hours finding those and fixing them, one at a time, and I'm still at it. That's the part you don't have to do."
     },
     {
+      "q": "I already have a CRM. Why would I need this?",
+      "a": "Keep it. A CRM is where you keep people once you know them - your clients, your deals, what was said. Wingguy is the part before that. It finds the people on LinkedIn, starts the conversation, and makes sure nobody gets dropped along the way. Your CRM can't see LinkedIn at all - not who accepted you yesterday, not the chat you left hanging two years ago. There is some overlap, and that's fine. One looks after the people you have. The other is how you get to know the next ones."
+    },
+    {
       "id": "why-linked-helper",
       "q": "Why Linked Helper, and not the tool someone just told me about?",
       "a": "I get told about a new one most weeks, and plenty of them look better. I examined every possibility I could find before choosing. Most of them run your LinkedIn from their own servers, and every customer looks the same to LinkedIn - so when one gets spotted, they all do, and it's your account that goes. Linked Helper runs on a machine that is yours alone, through a real browser, one thing at a time, at a person's pace. They're obsessed with not getting you flagged. In all my time running this, I've not seen one person using it lose their account. Nobody can honestly promise zero risk, but it's the safest I could find.",
