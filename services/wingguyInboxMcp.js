@@ -544,10 +544,11 @@ async function goingOutLines(tenant, deps = {}) {
 const NOT_ACCEPTED_DAYS = 7;
 
 async function upcomingMeetings(tenant, fromMs, toMs) {
-  const coach = await require('./clientService').getClientById(tenant);
-  if (!coach) return [];
-  const r = await require('./calendarProvider').getMeetingsInWindow(coach, new Date(fromMs), new Date(toMs));
-  if (r.error) throw new Error(r.error);
+  // The same reader wingguy_list_events uses - it knows which calendars the coach keeps.
+  const q = require('./scheduledEmails');
+  const day = (ms) => q.localParts(ms, q.COACH_TZ).dateStr;
+  const r = await require('./wingguyCalendar').listEventsForCoach(tenant, { date: day(fromMs), endDate: day(toMs) });
+  if (!r.ok) throw new Error(r.error || 'calendar not readable');
   return r.events || [];
 }
 
@@ -566,11 +567,11 @@ async function notAcceptedLines(tenant, deps = {}) {
   // calendar unless it brings its own meetings too.
   if (!deps.upcomingMeetings && Object.keys(deps).length) return [];
   let events = [];
-  try { events = await (deps.upcomingMeetings || upcomingMeetings)(tenant, now, now + NOT_ACCEPTED_DAYS * 86400000, deps); } catch (_) { events = []; }
+  try { events = await (deps.upcomingMeetings || upcomingMeetings)(tenant, now, now + NOT_ACCEPTED_DAYS * 86400000); } catch (e) { console.warn(`[wingguyInbox] not-accepted check: ${e.message}`); events = []; }
   const rows = [];
   for (const ev of events || []) {
     const at = eventStartMs(ev);
-    if (at === null || at <= now || ev.allDay || String(ev.status || '').toLowerCase() === 'cancelled') continue;
+    if (at === null || at <= now || at > now + NOT_ACCEPTED_DAYS * 86400000 || ev.allDay || String(ev.status || '').toLowerCase() === 'cancelled') continue;
     const guests = (ev.attendees || []).filter((a) => a && a.email && !a.self && !a.resource);
     const waiting = guests.filter((a) => ['needsaction', 'declined'].includes(String(a.responseStatus || '').toLowerCase()));
     if (!waiting.length) continue;
