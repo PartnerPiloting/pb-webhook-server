@@ -151,6 +151,7 @@ const PROFILE_SYSTEM = [
   '- offers: who they could help and how - what they are good at, who they know. Empty string if unclear.',
   '- not_a_fit: true only when this was not a real conversation with them (a group webinar, a sales demo to the client, a tech-support session).',
   'Facts said on the call only - never invent. Australian English. Short spaced dashes " - ", never an em dash.',
+  'Refer to people by name or "they" - never he, she, his or her: a name never tells you their pronouns.',
 ].join('\n');
 
 async function buildProfile(llm, { tenantName, personName, transcript }) {
@@ -253,6 +254,7 @@ const SUGGEST_SYSTEM = [
   'Never suggest a pair listed under ALREADY INTRODUCED.',
   'Answer with ONE JSON object: {"suggestions": [{"a": <number>, "b": <number>, "why": "<one sentence: why these two, now>", "for_a": "<what a gets>", "for_b": "<what b gets>"}]}',
   'Plain Australian English, facts from the profiles only, no hype, no exclamation marks, short spaced dashes " - " never an em dash.',
+  'Refer to people by name or "they" - never he, she, his or her: a name never tells you their pronouns.',
 ].join('\n');
 
 /**
