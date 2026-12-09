@@ -673,7 +673,7 @@ async function prepareFollowupBrief(tenant) {
     // received (services/introductionsLog.js), and read any new calls into the profiles behind "who
     // should I introduce?" (services/introductionMatcher.js). Decoration - never costs the brief.
     try {
-      const swept = await require('./introductionsLog').sweepIntroductions(tenant);
+      const swept = await require('./introductionsLog').sweepIntroductions(tenant, { backfill: true });
       console.log(`[followupBrief] introductions read from mailbox: ${JSON.stringify(swept)}`);
     } catch (e) { console.warn(`[followupBrief] introductions mailbox read failed (brief unaffected): ${e.message}`); }
     try {

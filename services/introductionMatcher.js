@@ -136,7 +136,7 @@ async function recentCalls(tenant, days = PROFILE_DAYS) {
        FROM recall_meetings m JOIN recall_meeting_leads l ON l.meeting_id = m.id
       WHERE m.coach_client_id = $1 AND m.meeting_start > now() - ($2::int * interval '1 day')
         AND length(coalesce(m.transcript_text, '')) > 2000
-      ORDER BY l.airtable_lead_id, m.meeting_start DESC`,
+      ORDER BY l.airtable_lead_id, m.meeting_start DESC, m.id DESC`,
     [tenant, days],
   );
   return r.rows;

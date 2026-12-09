@@ -38,6 +38,10 @@ const REPLY_OR_FORWARD = /^\s*(re|fw|fwd|aw|sv)\s*:/i;
 // a robot address with both people on it, which would otherwise read as the robot introducing them.
 const CALENDAR_SUBJECT = /^\s*(invitation|updated invitation|new event|accepted|declined|tentatively accepted|cancel+ed( event)?|event canceled)\b/i;
 const ROBOT_SENDER = /(^|[._+-])(no-?reply|do-?not-?reply|notifications?|calendar(-notification)?|mailer-daemon|bounces?)([._+-]|@)/i;
+// "Thanks for the introduction, David" sent to the new person with the introducer on cc is the
+// client ANSWERING an introduction, not making one. On Guy's first read (10 Dec 2026) his "Great to
+// meet you, Ivan" was recorded as Guy introducing Ivan Ang to David Gould - David had introduced Ivan.
+const THANKS_FOR_INTRO = /thank(s| you)( so much| very much| again)? for (the |your |that |this |making the |such a )?(kind |warm |lovely |great |generous )?(e-?intro|intro\b|introduc|connection|connecting)/i;
 const FIRST_SWEEP_DAYS = 120;   // the first read of a mailbox looks back this far
 const LIVE_SWEEP_DAYS = 45;     // a sweep run from the chat never reads further back than this
 const STALE_HOURS = 24;         // the chat re-reads the mailbox when the last read is older than this (overnight keeps it fresh)
@@ -77,9 +81,13 @@ function detectFromMessage(msg, selfEmails) {
   if (REPLY_OR_FORWARD.test(subject) || CALENDAR_SUBJECT.test(subject)) return null;
   if (ROBOT_SENDER.test(String(msg.fromEmail || ''))) return null;
   if (!INTRO_WORDS.test(`${subject}\n${msg.snippet || ''}`)) return null;
+  if (THANKS_FOR_INTRO.test(`${subject}\n${msg.snippet || ''}`)) return null;
   const self = selfEmails || new Set();
   const names = new Map((msg.parties || []).map((p) => [lower(p.email), p.name || null]));
-  const person = (email) => ({ email: lower(email), name: displayName({ email, name: names.get(lower(email)) }) });
+  const person = (email) => {
+    const given = String(names.get(lower(email)) || '').trim();
+    return { email: lower(email), name: displayName({ email, name: given }), named: /\S\s+\S/.test(given) && !given.includes('@') };
+  };
   const from = lower(msg.fromEmail);
   const recipients = [...new Set([...(msg.toEmails || []), ...(msg.ccEmails || [])].map(lower).filter(Boolean))];
   const sameCompany = (x, y) => domainOf(x) === domainOf(y) && !isFreemailEmail(x);
@@ -118,6 +126,33 @@ function introductionsIn(messages, selfEmails) {
 }
 
 /**
+ * Strike the echoes of an introduction already known. Once two people have been introduced - by the
+ * client, or one of them introducing the other TO the client - a later email among the same people
+ * is the conversation carrying on, not a second introduction: the new person writing back with the
+ * introducer on cc ("Dave Abbot introduced David Gould to you", when David had introduced Dave), or
+ * the client's own first note to them. `found` is introductionsIn's output (oldest first);
+ * `existingRows` is what the store already holds. The same introduction seen again passes through -
+ * the store keeps one row for it.
+ */
+function strikeEchoes(found, existingRows) {
+  const known = [...(existingRows || [])];
+  const kept = [];
+  for (const f of found || []) {
+    const x = f.kind === 'made' ? f.a : f.introducer;
+    const y = f.kind === 'made' ? f.b : f.person;
+    const hit = pairCovered(known.filter((r) => r.kind !== 'skip'), x, y);
+    const sameIntro = hit && hit.kind === f.kind
+      && (f.kind === 'made' || samePerson({ email: hit.introducer_email, name: hit.introducer_name }, f.introducer.email, f.introducer.name));
+    if (hit && !sameIntro) continue;
+    kept.push(f);
+    known.push(f.kind === 'made'
+      ? { kind: 'made', status: 'made', a_name: f.a.name, a_email: f.a.email, b_name: f.b.name, b_email: f.b.email }
+      : { kind: 'received', status: 'made', introducer_name: f.introducer.name, introducer_email: f.introducer.email, a_name: f.person.name, a_email: f.person.email });
+  }
+  return kept;
+}
+
+/**
  * Is a draft (To + Cc, with names) a two-person introduction? Same rules as Guy's own log, minus the
  * "one of them must be a client" part - for a client, anyone they introduce counts.
  * Returns null or { a, b }.
@@ -152,12 +187,20 @@ function rowMentions(row, who) {
   return hay.some((h) => h && h.includes(q));
 }
 
-/** One person on a row matches one side of a candidate pair - by email when both have one, else by name. */
+/**
+ * One person on a row matches one side of a candidate pair: the same address, or the same full name
+ * (or the same first two words - "Amanda Karpeles BA LLB" is "Amanda Karpeles"). A person has several
+ * addresses, so two different addresses under one name are still one person. A first name alone
+ * never matches a full name - David Gray is not David Gould.
+ */
 function samePerson(p, email, name) {
   const pe = lower(p.email); const e = lower(email);
-  if (pe && e) return pe === e;
-  const pn = lower(p.name); const n = lower(name);
-  return !!(pn && n && (pn === n || pn.split(' ')[0] === n.split(' ')[0] && pn.split(' ').pop() === n.split(' ').pop()));
+  if (pe && e && pe === e) return true;
+  const words = (v) => lower(v).replace(/[^\p{L}\p{M}' -]/gu, ' ').split(/\s+/).filter(Boolean);
+  const pn = words(p.name); const n = words(name);
+  if (!pn.length || !n.length) return false;
+  if (pn.join(' ') === n.join(' ')) return true;
+  return pn.length > 1 && n.length > 1 && pn[0] === n[0] && pn[1] === n[1];
 }
 
 /**
@@ -167,6 +210,7 @@ function samePerson(p, email, name) {
  */
 function pairCovered(rows, x, y) {
   for (const r of rows || []) {
+    if (r.status === 'dropped') continue; // a draft never sent - the pair is open again
     if (r.kind === 'made' || r.kind === 'skip') {
       const A = { email: r.a_email, name: r.a_name }; const B = { email: r.b_email, name: r.b_name };
       if ((samePerson(A, x.email, x.name) && samePerson(B, y.email, y.name))
@@ -178,6 +222,48 @@ function pairCovered(rows, x, y) {
     }
   }
   return null;
+}
+
+const rowDay = (r) => (r.introduced_on ? String(r.introduced_on instanceof Date ? r.introduced_on.toISOString() : r.introduced_on).slice(0, 10) : '?');
+
+/**
+ * Everything on record between the client and ONE person, for the dossier a meeting is prepped from
+ * (Guy, 10 Dec 2026: "prep me for today's meetings" showed only the introductions in that person's
+ * recent emails - it missed Neville and Ivan for David Gould because they were older than the emails
+ * it reads). who = { name, emails: [] }. Returns
+ *   { youIntroducedThemTo: [{name,date}], theyIntroducedToYou: [{name,date}], introducedToYouBy: [{name,date}], drafted: [{name,date}] }
+ */
+function forPerson(rows, who) {
+  const emails = (who.emails || []).map(lower).filter(Boolean);
+  const is = (name, email) => (email && emails.includes(lower(email))) || samePerson({ name, email: null }, null, who.name);
+  const out = { youIntroducedThemTo: [], theyIntroducedToYou: [], introducedToYouBy: [], drafted: [] };
+  for (const r of rows || []) {
+    if (r.kind === 'skip' || r.status === 'dropped') continue;
+    if (r.kind === 'made') {
+      const other = is(r.a_name, r.a_email) ? r.b_name : is(r.b_name, r.b_email) ? r.a_name : null;
+      if (!other) continue;
+      (r.status === 'drafted' ? out.drafted : out.youIntroducedThemTo).push({ name: other, date: rowDay(r) });
+    } else if (r.kind === 'received') {
+      if (is(r.introducer_name, r.introducer_email)) out.theyIntroducedToYou.push({ name: r.a_name, date: rowDay(r) });
+      else if (is(r.a_name, r.a_email)) out.introducedToYouBy.push({ name: r.introducer_name, date: rowDay(r) });
+    }
+  }
+  return out;
+}
+
+/** The dossier block for forPerson's answer - [] when there is nothing, so nothing is printed. */
+function personBlock(found, firstName) {
+  const f = found || {};
+  const n = (f.youIntroducedThemTo || []).length + (f.theyIntroducedToYou || []).length + (f.introducedToYouBy || []).length + (f.drafted || []).length;
+  if (!n) return [];
+  const who = firstName || 'them';
+  const list = (arr) => arr.map((x) => `${x.name} (${x.date})`).join(', ');
+  const lines = [`\nINTRODUCTIONS (the full record, from the human's own email and what they logged - not just recent messages. When prepping a meeting, relay this: who is owed a thank-you, who to ask after, and who NOT to introduce again):`];
+  if (f.introducedToYouBy.length) lines.push(`- ${who} was introduced to you by: ${list(f.introducedToYouBy)}`);
+  if (f.theyIntroducedToYou.length) lines.push(`- ${who} has introduced to you (${f.theyIntroducedToYou.length}): ${list(f.theyIntroducedToYou)}`);
+  if (f.youIntroducedThemTo.length) lines.push(`- You have introduced ${who} to (${f.youIntroducedThemTo.length}): ${list(f.youIntroducedThemTo)}`);
+  if (f.drafted.length) lines.push(`- Drafted, not sent yet - an introduction of ${who} to: ${list(f.drafted)}`);
+  return lines;
 }
 
 /** One line per row, newest first, for the chat. */
@@ -240,6 +326,9 @@ async function query(sql, params) {
           last_result TEXT
         );
       `);
+      // backfilled_at (10 Dec 2026): the first read from the CHAT is kept short (45 days), so it
+      // must not count as the full first read - the overnight pass still owes the long look back.
+      await c.query(`ALTER TABLE wingguy_introductions_sweeps ADD COLUMN IF NOT EXISTS backfilled_at TIMESTAMPTZ;`);
       schemaReady = true;
     }
     return await c.query(sql, params);
@@ -261,6 +350,10 @@ async function upsert(tenant, rec) {
         [row.id, day(rec.date) || day(new Date().toISOString()), rec.threadId || null, rec.subject || null],
       );
       return { row: upd.rows[0], created: false, promoted: true };
+    }
+    if (rec.kind === 'made' && rec.status === 'drafted' && row.status === 'dropped') {
+      const upd = await query(`UPDATE wingguy_introductions SET status = 'drafted', created_at = now(), updated_at = now() WHERE id = $1 RETURNING *`, [row.id]);
+      return { row: upd.rows[0], created: true, promoted: false };
     }
     return { row, created: false, promoted: false };
   }
@@ -292,6 +385,47 @@ async function lastSweep(tenant) {
   return r.rows[0] ? new Date(r.rows[0].last_run_at) : null;
 }
 
+async function isBackfilled(tenant) {
+  const r = await query('SELECT backfilled_at FROM wingguy_introductions_sweeps WHERE tenant_id = $1', [tenant]);
+  return !!(r.rows[0] && r.rows[0].backfilled_at);
+}
+
+/**
+ * Forget what the mailbox reads found (never what was drafted, logged by hand or turned down) and
+ * the read stamps, so the next sweep starts again from scratch. For re-reading after the rules for
+ * what counts as an introduction change.
+ */
+async function resetMailboxRows(tenant) {
+  const del = await query(`DELETE FROM wingguy_introductions WHERE tenant_id = $1 AND source = 'mailbox' RETURNING id`, [tenant]);
+  await query('DELETE FROM wingguy_introductions_sweeps WHERE tenant_id = $1', [tenant]);
+  return del.rowCount || 0;
+}
+
+/** The day an email went, on the client's own calendar - a 7am Brisbane email is not "yesterday". */
+function localDay(iso, timeZone) {
+  if (!iso) return null;
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timeZone || 'Australia/Brisbane', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+  } catch (_) { return day(iso); }
+}
+
+/** Real names for people the email header did not name ("tomsmith0611@..." -> "Tom Smith"), from the contacts warehouse. */
+async function fillNames(tenant, found) {
+  const people = [];
+  for (const f of found) for (const k of ['a', 'b', 'introducer', 'person']) if (f[k] && !f[k].named && f[k].email) people.push(f[k]);
+  if (!people.length) return;
+  try {
+    const r = await query(
+      `SELECT DISTINCT ON (lower(email)) lower(email) AS email, name FROM wingguy_contacts
+        WHERE coach_client_id = $1 AND lower(email) = ANY($2) AND name ~ '\\S\\s+\\S'
+        ORDER BY lower(email), ('lead' = ANY(sources)) DESC`,
+      [tenant, [...new Set(people.map((x) => x.email))]],
+    );
+    const byEmail = new Map(r.rows.map((row) => [row.email, row.name]));
+    for (const x of people) if (byEmail.has(x.email)) x.name = String(byEmail.get(x.email)).trim();
+  } catch (e) { console.warn(`[introductionsLog] name lookup failed (names from the email kept): ${e.message}`); }
+}
+
 // ---------------------------------------------------------------------------------------------
 // 1. DRAFT - called by wingguy_create_draft for every tenant. Returns a line for the tool's reply,
 // or '' when the draft is not an introduction. Never throws.
@@ -320,7 +454,7 @@ async function logDrafted({ tenant, recipients, subject, text, selfEmails, repli
 // ---------------------------------------------------------------------------------------------
 // 2. MAILBOX - read the mailbox since the last read and record every introduction in it.
 
-async function sweepIntroductions(tenant, { days, maxMessages = 3000 } = {}) {
+async function sweepIntroductions(tenant, { days, maxMessages = 3000, backfill = false } = {}) {
   const out = { read: 0, made: 0, received: 0, sentDrafts: 0, dropped: 0, skipped: null };
   const clientService = require('./clientService');
   const mailProvider = require('./mailProvider');
@@ -330,14 +464,20 @@ async function sweepIntroductions(tenant, { days, maxMessages = 3000 } = {}) {
   const self = coachOwnEmails(coach);
 
   const last = await lastSweep(tenant);
-  const lookback = days || (last ? null : FIRST_SWEEP_DAYS);
+  // backfill = the overnight pass: it owes the long first look back until it has done one, even
+  // when a short read from the chat got there first.
+  const owesBackfill = backfill && !(await isBackfilled(tenant));
+  const lookback = days || (owesBackfill || !last ? FIRST_SWEEP_DAYS : null);
   // Overlap the last read by a day: a message dated before the read can arrive after it.
   const afterMs = lookback ? Date.now() - lookback * 86400000 : last.getTime() - 86400000;
   const listed = await mailProvider.listRecent(coach, { after: Math.floor(afterMs / 1000), max: maxMessages });
   if (!listed.ok) throw new Error(`mailbox read failed: ${listed.error}`);
   out.read = listed.messages.length;
 
-  for (const f of introductionsIn(listed.messages, self)) {
+  const found = strikeEchoes(introductionsIn(listed.messages, self), await listRows(tenant));
+  await fillNames(tenant, found);
+  for (const f of found) {
+    f.date = localDay(f.date, coach.timezone);
     const res = await upsert(tenant, f.kind === 'made'
       ? { kind: 'made', a: f.a, b: f.b, subject: f.subject, threadId: f.threadId, date: f.date, status: 'made', source: 'mailbox' }
       : { kind: 'received', introducer: f.introducer, person: f.person, subject: f.subject, threadId: f.threadId, date: f.date, status: 'made', source: 'mailbox' });
@@ -354,9 +494,10 @@ async function sweepIntroductions(tenant, { days, maxMessages = 3000 } = {}) {
   out.dropped = dropped.rowCount || 0;
 
   await query(
-    `INSERT INTO wingguy_introductions_sweeps (tenant_id, last_run_at, last_result) VALUES ($1, now(), $2)
-     ON CONFLICT (tenant_id) DO UPDATE SET last_run_at = now(), last_result = EXCLUDED.last_result`,
-    [tenant, JSON.stringify(out)],
+    `INSERT INTO wingguy_introductions_sweeps (tenant_id, last_run_at, last_result, backfilled_at) VALUES ($1, now(), $2, $3)
+     ON CONFLICT (tenant_id) DO UPDATE SET last_run_at = now(), last_result = EXCLUDED.last_result,
+       backfilled_at = COALESCE(wingguy_introductions_sweeps.backfilled_at, EXCLUDED.backfilled_at)`,
+    [tenant, JSON.stringify(out), lookback === FIRST_SWEEP_DAYS ? new Date() : null],
   );
   return out;
 }
@@ -366,7 +507,7 @@ async function sweepIfStale(tenant) {
   try {
     const last = await lastSweep(tenant);
     if (last && Date.now() - last.getTime() < STALE_HOURS * 3600000) return { fresh: true };
-    return await sweepIntroductions(tenant, { days: last ? undefined : LIVE_SWEEP_DAYS, maxMessages: 1500 });
+    return await sweepIntroductions(tenant, { days: last ? undefined : LIVE_SWEEP_DAYS, maxMessages: 1000 });
   } catch (e) {
     console.warn(`[introductionsLog] live sweep failed (non-fatal): ${e.message}`);
     return { error: e.message };
@@ -393,6 +534,11 @@ module.exports = {
   pairKey,
   detectFromMessage,
   introductionsIn,
+  strikeEchoes,
+  forPerson,
+  personBlock,
+  localDay,
+  resetMailboxRows,
   detectDraft,
   rowMentions,
   samePerson,

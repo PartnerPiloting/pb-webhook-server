@@ -797,6 +797,12 @@
       ]
     },
     {
+      "phrase": "show me everyone I've introduced and everyone introduced to me",
+      "tool": "wingguy_introductions",
+      "note": "Guy, 10 Dec 2026: his own wording for the whole list, both ways. Naming a person narrows it (\"show me Owen's introductions\").",
+      "where": []
+    },
+    {
       "phrase": "who do I know in hospitality?",
       "tool": "wingguy_search_people",
       "note": "Guy, 10 Dec 2026: David Gould asked for a search by role or industry - Wingguy only searched by name, company or email.",

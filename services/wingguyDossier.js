@@ -616,7 +616,7 @@ async function buildLiveMiniDossier(tenant, { name, email } = {}) {
 }
 
 /** Render the live mini-dossier — same conventions as formatDossier, honestly labelled. */
-function formatLiveDossier(live) {
+function formatLiveDossier(live, opts = {}) {
   if (!live || !live.payload) return null;
   const p = live.payload;
   const lines = [
@@ -640,6 +640,7 @@ function formatLiveDossier(live) {
     lines.push(`\n⚠ EMAIL SEEN IN THE THREAD, NOT ON THE RECORD: ${p.unrecordedEmails.join(', ')} — they handed this over in conversation but the record's Email/Alt Emails never learned it. Suggest the human confirm and update the record; NEVER change it silently.`);
   }
   lines.push(...ownNotesBlock(p.ownNotes));
+  lines.push(...(opts.introductions || []));
   if ((p.meetings || []).length) {
     lines.push(`\nMEETINGS (transcript store):`);
     for (const m of p.meetings) lines.push(`- ${m.date || '?'} "${m.title}"${m.summary ? `: ${String(m.summary).slice(0, 500)}` : ' (no summary stored)'}`);
@@ -1000,6 +1001,9 @@ function formatDossier(row, opts = {}) {
     for (const r of p.personal) lines.push(`- ${r}`);
   }
   lines.push(...ownNotesBlock(opts.ownNotes));
+  // The full introductions record, read live at serve time (services/introductionsLog.js) - the
+  // email facts further down only see this person's recent thread.
+  lines.push(...(opts.introductions || []));
   lines.push(`\nWHERE IT STANDS: ${p.standing}`);
   if ((p.commitmentsYou || []).length) lines.push(`\nYOU promised: ${p.commitmentsYou.join(' · ')}`);
   if ((p.commitmentsThem || []).length) lines.push(`THEY promised/delivered: ${p.commitmentsThem.join(' · ')}`);

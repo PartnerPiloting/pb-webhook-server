@@ -1282,12 +1282,33 @@ router.post("/api/followup-brief/prepare", async (req, res) => {
         console.error(`[followup-brief] cron/endpoint prepare crashed for ${tenant}: ${e.message}`);
       }
     }
+    // Introductions for the clients the brief does not cover (10 Dec 2026). Inside the brief the
+    // mailbox read for introductions and the call profiles ride along; a client without the brief
+    // would otherwise only ever get the short read the chat does. Cron path only, one at a time.
+    if (!explicit) {
+      try {
+        const clientService = require('../services/clientService');
+        const done = new Set(tenants);
+        const rest = (await clientService.getAllActiveClients()).map((c) => c.clientId).filter((id) => id && !done.has(id));
+        for (const tenant of rest) {
+          try {
+            const swept = await require('../services/introductionsLog').sweepIntroductions(tenant, { backfill: true });
+            const prof = await require('../services/introductionMatcher').refreshProfiles(tenant, { maxBuilds: 40 });
+            console.log(`[introductions] nightly pass for ${tenant}: ${JSON.stringify({ swept, prof })}`);
+          } catch (e) {
+            console.warn(`[introductions] nightly pass failed for ${tenant}: ${e.message}`);
+          }
+        }
+      } catch (e) { console.warn(`[introductions] nightly pass could not list clients: ${e.message}`); }
+    }
   });
   return res.status(202).json({ ok: true, tenants, message: `Preparation started in the background for ${tenants.length} client(s).` });
 });
 
 /**
- * POST /api/introductions/run?tenant=X[&suggest=1][&days=N][&builds=N]
+ * POST /api/introductions/run?tenant=X[&suggest=1][&days=N][&builds=N][&rebuild=1]
+ * rebuild=1 first forgets what earlier mailbox reads found (never drafts, hand-logged or turned-down
+ * pairs) so the mailbox is read again from scratch - for after the detection rules change.
  * One client's introductions pass by hand (services/introductionsLog.js + introductionMatcher.js):
  * read their mailbox for introductions made and received, read new calls into the profiles, and -
  * with suggest=1 - return today's suggested introductions (nothing is drafted or sent). The same
@@ -1303,8 +1324,11 @@ router.post("/api/introductions/run", async (req, res) => {
   const tenant = typeof req.query.tenant === 'string' ? req.query.tenant.trim() : '';
   if (!tenant) return res.status(400).json({ ok: false, error: 'tenant is required' });
   const out = { ok: true, tenant };
+  if (req.query.rebuild) {
+    try { out.forgotten = await require('../services/introductionsLog').resetMailboxRows(tenant); } catch (e) { out.forgotten = { error: e.message }; }
+  }
   try {
-    out.mailbox = await require('../services/introductionsLog').sweepIntroductions(tenant, { days: parseInt(req.query.days, 10) || undefined });
+    out.mailbox = await require('../services/introductionsLog').sweepIntroductions(tenant, { days: parseInt(req.query.days, 10) || undefined, backfill: true });
   } catch (e) { out.mailbox = { error: e.message }; }
   try {
     out.profiles = await require('../services/introductionMatcher').refreshProfiles(tenant, { maxBuilds: Math.min(parseInt(req.query.builds, 10) || 20, 80) });

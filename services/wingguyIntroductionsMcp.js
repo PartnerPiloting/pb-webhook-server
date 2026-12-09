@@ -102,8 +102,16 @@ async function runIntroductions(args = {}, tenant = TENANT, deps = {}) {
   const lines = [];
   if (who) lines.push(`INTRODUCTIONS INVOLVING ${who.toUpperCase()} - ${made.length} you made, ${received.length} made to you:`);
   else lines.push(`YOUR INTRODUCTIONS - ${made.length} you made, ${received.length} other people made to you:`);
-  if (made.length) { lines.push('', 'You introduced:'); made.slice(0, 40).forEach((r) => lines.push(log.formatRow(r))); }
-  if (received.length) { lines.push('', 'Introduced to you:'); received.slice(0, 40).forEach((r) => lines.push(log.formatRow(r))); }
+  // A long list is cut, and SAYS so - a silent cut reads as "that is all of them".
+  const SHOW = Math.min(Math.max(parseInt(args.limit, 10) || 40, 1), 200);
+  const section = (title, list) => {
+    if (!list.length) return;
+    lines.push('', title);
+    list.slice(0, SHOW).forEach((r) => lines.push(log.formatRow(r)));
+    if (list.length > SHOW) lines.push(`... and ${list.length - SHOW} more, older than these - tell the human there are more, and call again with limit=${Math.min(list.length, 200)} or with person=<name> to see them.`);
+  };
+  section('You introduced:', made);
+  section('Introduced to you:', received);
   if (!mine.length) lines.push('', 'None on record.');
   lines.push('', 'Read from your email (one email to two people that reads as an introduction) plus any you logged by hand. One made on LinkedIn, by phone or in person is only here if logged - say "log that I introduced Sarah to Tom".');
   if (swept && swept.skipped) lines.push(`Note: ${swept.skipped} - only introductions drafted through Wingguy or logged by hand are here.`);
@@ -190,6 +198,7 @@ async function runSearchPeople(args = {}, tenant = TENANT, deps = {}) {
         WHERE coach_client_id = $1
           AND (headline ILIKE ANY($2) OR company ILIKE ANY($2))
           AND ($3::text IS NULL OR location ILIKE $3)
+        ORDER BY (lead_record_id IS NOT NULL) DESC, last_seen_at DESC NULLS LAST
         LIMIT 400`,
       [tenant, patterns, loc],
     );
@@ -227,7 +236,7 @@ async function runSearchPeople(args = {}, tenant = TENANT, deps = {}) {
 const TOOL_DEFS = [
   {
     name: 'wingguy_introductions',
-    description: 'INTRODUCTIONS - who the human has introduced to whom, who has introduced people TO them, whether two people have already been introduced, and suggested introductions from their own recent calls. Read from their own email (any email to two people that reads as an introduction, whether drafted through Wingguy or written by hand, and any email where someone introduced a person to them), plus ones logged by hand. action=list (default): every introduction, or pass person to narrow - "who have I introduced Sarah to?", "who has Sarah introduced to me?". action=met: have person_a and person_b already been introduced? - run it BEFORE suggesting or drafting any introduction. action=suggest: "who should I introduce?" - pairs from the people they have had a recorded call with in the last 90 days, each with why; draft only the ones they say yes to. action=skip: they said no to a suggested pair - never suggest it again. action=log: record one made outside email (LinkedIn, phone, in person) - person_a + person_b, or introducer + person_a for one made TO them. Introductions drafted with wingguy_create_draft record themselves - never log those again. This tracks THAT people were introduced, never whether they met - never ask how it went.',
+    description: 'INTRODUCTIONS - who the human has introduced to whom, who has introduced people TO them, whether two people have already been introduced, and suggested introductions from their own recent calls. Read from their own email (any email to two people that reads as an introduction, whether drafted through Wingguy or written by hand, and any email where someone introduced a person to them), plus ones logged by hand. action=list (default): every introduction both ways - "show me everyone I have introduced and everyone introduced to me" - or pass person to narrow to one person on either side: "who have I introduced Sarah to?", "who has Sarah introduced to me?", "show me Owen\'s introductions". action=met: have person_a and person_b already been introduced? - run it BEFORE suggesting or drafting any introduction. action=suggest: "who should I introduce?" - pairs from the people they have had a recorded call with in the last 90 days, each with why; draft only the ones they say yes to. action=skip: they said no to a suggested pair - never suggest it again. action=log: record one made outside email (LinkedIn, phone, in person) - person_a + person_b, or introducer + person_a for one made TO them. Introductions drafted with wingguy_create_draft record themselves - never log those again. This tracks THAT people were introduced, never whether they met - never ask how it went.',
     zodSchema: {
       action: z.enum(['list', 'met', 'suggest', 'skip', 'log']).optional().describe('list (default) | met | suggest | skip | log'),
       person: z.string().optional().describe('list: narrow to introductions involving this person (name or email)'),
@@ -239,7 +248,7 @@ const TOOL_DEFS = [
       date: z.string().optional().describe('log: YYYY-MM-DD it was made (default today)'),
       how: z.string().optional().describe('log: LinkedIn, phone, in person, at an event...'),
       note: z.string().optional().describe('skip / log: one line'),
-      limit: z.number().optional().describe('suggest: how many (default and most 5)'),
+      limit: z.number().optional().describe('suggest: how many (default and most 5). list: how many each way (default 40, most 200)'),
     },
     jsonSchema: {
       type: 'object',
@@ -254,7 +263,7 @@ const TOOL_DEFS = [
         date: { type: 'string', description: 'log: YYYY-MM-DD it was made (default today)' },
         how: { type: 'string', description: 'log: LinkedIn, phone, in person, at an event...' },
         note: { type: 'string', description: 'skip / log: one line' },
-        limit: { type: 'number', description: 'suggest: how many (default and most 5)' },
+        limit: { type: 'number', description: 'suggest: how many (default and most 5). list: how many each way (default 40, most 200)' },
       },
     },
     run: runIntroductions,

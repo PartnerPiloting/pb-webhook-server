@@ -204,5 +204,78 @@ check('people from calls first, then leads, then connections; only matches', () 
   assert.deepStrictEqual(ranked.map((p) => p.name), ['Call Person', 'Lee Venue', 'Conn Hotel']);
 });
 
+console.log('\nreview fixes (10 Dec 2026)');
+
+check('a thank-you for an introduction is not the client making one (Guy -> Ivan, David on cc)', () => {
+  const guy = new Set(['guy@knowaguy.com.au']);
+  assert.strictEqual(log.detectFromMessage(msg({
+    from: 'guy@knowaguy.com.au', to: ['ivan@mypath.example'], cc: ['dajomigo@gmail.com'],
+    subject: 'Great to meet you, Ivan', snippet: 'Hi Ivan, Thanks for the introduction, David. Ivan - great to meet you',
+  }), guy), null);
+});
+check('"thanks for the chat - I would like to introduce you" is still an introduction', () => {
+  assert.ok(log.detectFromMessage(msg({ from: 'dajomigo@gmail.com', to: ['a@x.com', 'b@y.com'], subject: 'Hi both', snippet: 'Thanks for the chat today. I would like to introduce you two' }), david));
+});
+
+const F = (o) => ({ threadId: 't', subject: 's', date: '2026-11-21T00:00:00Z', ...o });
+const P = (name, email) => ({ name, email });
+check('echo: the new person writing back with the introducer on cc is not a second introduction', () => {
+  const kept = log.strikeEchoes([
+    F({ kind: 'received', introducer: P('David Gould', 'dajomigo@gmail.com'), person: P('Dave Abbot', 'dave@abbot.example') }),
+    F({ kind: 'received', introducer: P('Dave Abbot', 'dave@abbot.example'), person: P('David Gould', 'dajomigo@gmail.com') }),
+  ], []);
+  assert.strictEqual(kept.length, 1);
+  assert.strictEqual(kept[0].introducer.name, 'David Gould');
+});
+check('echo: the client writing to the two of them after one introduced the other is not "made"', () => {
+  const existing = [{ kind: 'received', status: 'made', introducer_name: 'David Gould', introducer_email: 'dajomigo@gmail.com', a_name: 'Ivan Ang', a_email: 'ivan@mypath.example' }];
+  const kept = log.strikeEchoes([F({ kind: 'made', a: P('Ivan Ang', 'ivan@mypath.example'), b: P('David Gould', 'dajomigo@gmail.com') })], existing);
+  assert.strictEqual(kept.length, 0);
+});
+check('echo: the same introduction seen again passes through (the store keeps one row), and so does a sent draft', () => {
+  const existing = [{ kind: 'made', status: 'drafted', a_name: 'Ann Lee', a_email: 'ann@x.com', b_name: 'Bo Chan', b_email: 'bo@y.com' }];
+  assert.strictEqual(log.strikeEchoes([F({ kind: 'made', a: P('Bo Chan', 'bo@y.com'), b: P('Ann Lee', 'ann@x.com') })], existing).length, 1);
+});
+check('echo: a turned-down pair does not stop a real introduction being recorded', () => {
+  assert.strictEqual(log.strikeEchoes([F({ kind: 'made', a: P('Pip Meecham', 'pip@x.com'), b: P('Adam Nixon', 'adam@y.com') })], rows).length, 1);
+});
+check('a draft that was never sent covers nothing - the pair can be suggested again', () => {
+  assert.strictEqual(log.pairCovered([{ kind: 'made', status: 'dropped', a_name: 'Ann Lee', a_email: 'ann@x.com', b_name: 'Bo Chan', b_email: 'bo@y.com' }], P('Ann Lee', 'ann@x.com'), P('Bo Chan', 'bo@y.com')), null);
+});
+check('one person with two addresses is one person; letters after a name do not make a stranger', () => {
+  assert.ok(log.samePerson({ name: 'Guy Wilson', email: 'guy@knowaguy.com.au' }, 'guyralphwilson@gmail.com', 'Guy Wilson'));
+  assert.ok(log.samePerson({ name: 'Amanda Karpeles BA LLB MHlthSci' }, null, 'Amanda Karpeles'));
+  assert.ok(!log.samePerson({ name: 'David' }, null, 'David Gould'));
+});
+check('the day is the client\'s own day, not UTC', () => {
+  assert.strictEqual(log.localDay('2026-12-09T21:35:00Z', 'Australia/Brisbane'), '2026-12-10');
+  assert.strictEqual(log.localDay('2026-12-09T21:35:00Z', 'not/a-zone'), '2026-12-09');
+});
+
+console.log('\nforPerson - what meeting prep shows');
+
+const guyRows = [
+  { kind: 'received', status: 'made', introducer_name: 'David Gould', introducer_email: 'dajomigo@gmail.com', a_name: 'Hasan Sharif', a_email: 'hasan@nv.ai', introduced_on: '2026-12-06' },
+  { kind: 'received', status: 'made', introducer_name: 'Dave Abbot', introducer_email: 'dave@abbot.example', a_name: 'David Gould', a_email: 'dajomigo@gmail.com', introduced_on: '2026-10-01' },
+  { kind: 'made', status: 'made', a_name: 'Owen Pyrah', a_email: 'owen@pyrah.example', b_name: 'David Gould', b_email: 'other-address@gmail.com', introduced_on: '2026-12-09' },
+  { kind: 'made', status: 'drafted', a_name: 'David Gould', a_email: 'dajomigo@gmail.com', b_name: 'Sam Noble', b_email: 'sam@n.example', introduced_on: '2026-12-10' },
+  { kind: 'made', status: 'made', a_name: 'David Gray', a_email: 'dg@iatric.example', b_name: 'Paul Boyd', b_email: 'paul@b.example', introduced_on: '2026-12-01' },
+  { kind: 'skip', status: 'made', a_name: 'David Gould', b_name: 'Pip Meecham', introduced_on: '2026-12-01' },
+];
+check('all four directions, by address or by name, and never the other David', () => {
+  const f = log.forPerson(guyRows, { name: 'David Gould', emails: ['dajomigo@gmail.com'] });
+  assert.deepStrictEqual(f.theyIntroducedToYou.map((x) => x.name), ['Hasan Sharif']);
+  assert.deepStrictEqual(f.introducedToYouBy.map((x) => x.name), ['Dave Abbot']);
+  assert.deepStrictEqual(f.youIntroducedThemTo.map((x) => x.name), ['Owen Pyrah']);
+  assert.deepStrictEqual(f.drafted.map((x) => x.name), ['Sam Noble']);
+});
+check('the block names each direction with dates; nothing on record prints nothing', () => {
+  const block = log.personBlock(log.forPerson(guyRows, { name: 'David Gould', emails: ['dajomigo@gmail.com'] }), 'David').join('\n');
+  assert.ok(/David has introduced to you \(1\): Hasan Sharif \(2026-12-06\)/.test(block), block);
+  assert.ok(/You have introduced David to \(1\): Owen Pyrah \(2026-12-09\)/.test(block), block);
+  assert.ok(/David was introduced to you by: Dave Abbot/.test(block), block);
+  assert.deepStrictEqual(log.personBlock(log.forPerson(guyRows, { name: 'Nobody Here', emails: [] }), 'Nobody'), []);
+});
+
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

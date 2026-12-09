@@ -2361,6 +2361,22 @@ async function runQueue({ page } = {}, tenant = TENANT) {
   return { text: lines.join('\n') };
 }
 
+/**
+ * The introductions block for one person's dossier (Guy, 10 Dec 2026): who introduced them, who they
+ * have introduced to the human, who the human has introduced them to - the whole record, read from
+ * the store at serve time (no mailbox read here: prep must stay instant). [] on nothing or any failure.
+ */
+async function introductionsFor(tenant, { name, emails } = {}) {
+  try {
+    const log = require('./introductionsLog');
+    const rows = await log.listRows(tenant);
+    return log.personBlock(log.forPerson(rows, { name, emails: (emails || []).filter(Boolean) }), String(name || '').trim().split(/\s+/)[0]);
+  } catch (e) {
+    console.warn(`[dossier] introductions block failed for "${name}" (dossier served without it): ${e.message}`);
+    return [];
+  }
+}
+
 /** Serve a person's pre-built dossier — instant, from the store; live CRM fallback on a miss. */
 async function runDossier({ name, email } = {}, tenant = TENANT) {
   const dossier = require('./wingguyDossier');
@@ -2377,7 +2393,11 @@ async function runDossier({ name, email } = {}, tenant = TENANT) {
           const cand = live.multiple.map((c) => `- ${c.linkedin ? `[${c.name}](${c.linkedin})` : c.name}${c.headline ? ` — ${c.headline}` : ''}${c.company ? `, ${c.company}` : ''}${c.location ? ` (${c.location})` : ''}`).join('\n');
           return { text: `No prepared dossier for "${name}", and ${live.multiple.length} CRM records match that name — ask the human which one they mean rather than guessing:\n${cand}\nThen call wingguy_dossier again with the full name (or their email).` };
         }
-        if (live) return { text: dossier.formatLiveDossier(live) };
+        if (live) {
+          const lp = live.payload || {};
+          const introductions = await introductionsFor(tenant, { name: lp.name || name, emails: [lp.email, email, ...(lp.altEmails || [])] });
+          return { text: dossier.formatLiveDossier(live, { introductions }) };
+        }
       } catch (e) { console.warn(`[dossier] live fallback failed for "${name}": ${e.message}`); }
       // Last check before "unknown": is this person WAITING to be added - met on a recorded call,
       // transcript saved, but not in the CRM yet? (2026-09-04) Say so and name the door.
@@ -2418,6 +2438,10 @@ async function runDossier({ name, email } = {}, tenant = TENANT) {
         }
       }
     } catch (_) { /* link is a nicety, never block the serve */ }
+    {
+      const p = typeof row.payload === 'string' ? JSON.parse(row.payload) : (row.payload || {});
+      opts.introductions = await introductionsFor(tenant, { name: p.name || name, emails: [p.email, email, ...(((p.emailRecord || {}).addresses) || [])] });
+    }
     return { text: dossier.formatDossier(row, opts) };
   } catch (e) { return { text: `Dossier store unavailable: ${e.message}`, isError: true }; }
 }
