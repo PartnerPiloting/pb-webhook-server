@@ -717,6 +717,116 @@ function fakeClient({ archiveOk = true } = {}) {
     assert.ok(d.jsonSchema.properties.action.enum.includes('check'));
   });
 
+  // ---- Guy, 10 Dec 2026: the run was slow BETWEEN emails - five lookups one after another, then a
+  // reply written from nothing. One call now brings the next email ready, with a reply written ahead.
+  function fakeRun({ drafter } = {}) {
+    const at = Date.now();
+    const moved = [];
+    const drafted = [];
+    const box = {
+      T1: { subject: 'A time to talk', inInbox: true, messages: [{ id: 'k1', date: at - 3600000, from: 'Ken Lee <ken@k.com>', to: 'guyralphwilson@gmail.com', text: 'Does Tuesday suit you?', attachments: [] }] },
+      T2: { subject: 'Your weekly digest', inInbox: true, messages: [{ id: 'n1', date: at - 7200000, from: 'News <newsletter@list.com>', to: 'guyralphwilson@gmail.com', text: 'Ten things', attachments: [], auto: true }] },
+      T3: { subject: 'Accepted: Catch up', inInbox: true, messages: [{ id: 'c1', date: at - 9000000, from: 'Rick Hall <rick@r.com>', to: 'guyralphwilson@gmail.com', text: 'Rick has accepted', attachments: [] }] },
+    };
+    const backend = {
+      list: async (_max, _page, { sinceMs } = {}) => ({
+        threads: Object.entries(box).filter(([, t]) => t.inInbox && (!sinceMs || t.messages[t.messages.length - 1].date > sinceMs))
+          .map(([id, t]) => ({ id, subject: t.subject, last: t.messages[t.messages.length - 1], count: t.messages.length, unread: false })),
+        more: false, next: null, total: null,
+      }),
+      read: async (id) => (box[id] ? { subject: box[id].subject, messages: box[id].messages, inInbox: box[id].inInbox } : { subject: '', messages: [] }),
+      move: async (id, archive) => { moved.push(id); box[id].inInbox = !archive; return { subject: box[id].subject }; },
+      sentSince: async () => ({ sent: [] }),
+    };
+    const deps = {
+      clientService: { getClientById: async (id) => ({ clientId: id }), getAllClients: async () => [] },
+      mailProvider: { hasMailbox: () => false, activeMailProvider: () => null },
+      inboxStore: { listInstructions: async () => [], getLooked: async () => null },
+      approvals: async () => [], scheduledAhead: async () => [],
+      backendOverride: backend,
+      drafter: drafter || (async ({ name, transcript }) => { drafted.push({ name, transcript }); return `<p>Hi ${name.split(' ')[0]}, Tuesday is good.</p>`; }),
+      lookups: { findPerson: async (q) => ({ text: `Found one match for "${q}": Ken Lee, Lee & Co` }), correspondence: async (e) => ({ text: `2 email(s) with ${e}` }) },
+    };
+    return { deps, box, moved, drafted, at };
+  }
+
+  await t('only an email a person may be waiting on gets a reply written ahead', async () => {
+    const { wantsReply } = _test;
+    const who = { own: new Set(['guyralphwilson@gmail.com']) };
+    const mk = (from, subject, extra = {}) => ({ subject, last: { from, text: 'words', ...extra } });
+    assert.ok(wantsReply(mk('Ken Lee <ken@k.com>', 'A time to talk'), who));
+    assert.ok(!wantsReply(mk('News <newsletter@list.com>', 'Digest'), who), 'a newsletter address');
+    assert.ok(!wantsReply(mk('Shop <orders@shop.com>', 'Sale', { auto: true }), who), 'a list email by its headers');
+    assert.ok(!wantsReply(mk('Rick <rick@r.com>', 'Accepted: Catch up'), who), 'a calendar answer');
+    assert.ok(!wantsReply(mk('Guy <guyralphwilson@gmail.com>', 'Note'), who), 'their own email');
+    assert.ok(!wantsReply(mk('Wingguy <reports@knowaguy.com.au>', 'Monday numbers'), who), 'their own system');
+    assert.ok(!wantsReply(mk('no-reply@bank.com', 'Statement'), who) && !wantsReply(mk('Stripe <notifications@stripe.com>', 'Payout'), who));
+  });
+
+  await t('next: ONE call clears the email just decided and brings the next one ready - checked, whole thread, the person, a prepared reply', async () => {
+    const { deps, moved, drafted } = fakeRun();
+    const list = await runInbox({ action: 'list' }, 'Guy-Wilson', deps);
+    assert.ok(/REPLIES BEING PREPARED: Wingguy is already writing a reply for 1 of these/.test(list.text), list.text);
+    const out = await runInbox({ action: 'next', thread_id: 'T1', archive_thread_ids: ['T2', 'T3'] }, 'Guy-Wilson', deps);
+    assert.deepStrictEqual(moved.sort(), ['T2', 'T3'], 'the ones said yes to are cleared in the same call');
+    assert.ok(/THE EMAIL JUST DECIDED: Archived 2:/.test(out.text), out.text);
+    assert.ok(/NEXT EMAIL - thread_id=T1/.test(out.text) && /CHECKED NOW/.test(out.text) && /Still in the inbox/.test(out.text) && /NOT DEALT WITH/.test(out.text), 'looked at again now');
+    assert.ok(/THE WHOLE THREAD/.test(out.text) && /Does Tuesday suit you\?/.test(out.text), 'the thread');
+    assert.ok(/WHO THIS IS/.test(out.text) && /Ken Lee, Lee & Co/.test(out.text) && /2 email\(s\) with ken@k\.com/.test(out.text), 'the person and the emails either way');
+    assert.ok(/PREPARED REPLY/.test(out.text) && /<p>Hi Ken, Tuesday is good\.<\/p>/.test(out.text) && /reply_to_message_id=k1/.test(out.text), 'the reply written ahead');
+    assert.ok(/ARRIVED SINCE THE LIST: nothing new/.test(out.text), out.text);
+    assert.strictEqual(drafted.length, 1, 'no reply was written for the newsletter or the calendar answer');
+    assert.ok(/THEM: \[A time to talk\] Does Tuesday suit you\?/.test(drafted[0].transcript.join('\n')), 'the writer read the thread');
+  });
+
+  await t('next: a prepared reply is thrown away when a newer message has arrived, and never offered for an email already dealt with', async () => {
+    const a = fakeRun();
+    await runInbox({ action: 'list' }, 'Guy-Wilson', a.deps);
+    await _test.RUNS.get('Guy-Wilson').prep.get('T1');
+    a.box.T1.messages.push({ id: 'k2', date: Date.now() + 1000, from: 'Ken Lee <ken@k.com>', to: 'guyralphwilson@gmail.com', text: 'Actually, Wednesday.', attachments: [] });
+    const newer = await runInbox({ action: 'next', thread_id: 'T1' }, 'Guy-Wilson', a.deps);
+    assert.ok(/NO PREPARED REPLY: one was written, but a newer message has arrived/.test(newer.text) && !/html_body:/.test(newer.text), newer.text);
+    assert.ok(/Actually, Wednesday\./.test(newer.text), 'the new message is in the thread it brings');
+
+    const b = fakeRun();
+    await runInbox({ action: 'list' }, 'Guy-Wilson', b.deps);
+    b.box.T1.messages.push({ id: 'g1', date: Date.now() + 1000, from: 'Guy Wilson <guyralphwilson@gmail.com>', to: 'ken@k.com', text: 'Tuesday is great.', attachments: [] });
+    const dealt = await runInbox({ action: 'next', thread_id: 'T1' }, 'Guy-Wilson', b.deps);
+    assert.ok(/LOOKS ALREADY DEALT WITH/.test(dealt.text) && !/PREPARED REPLY/.test(dealt.text), dealt.text);
+  });
+
+  await t('next: a reply that could not be written never stops the email arriving', async () => {
+    const { deps } = fakeRun({ drafter: async () => { throw new Error('model down'); } });
+    await runInbox({ action: 'list' }, 'Guy-Wilson', deps);
+    const out = await runInbox({ action: 'next', thread_id: 'T1' }, 'Guy-Wilson', deps);
+    assert.ok(/NEXT EMAIL - thread_id=T1/.test(out.text) && /NO PREPARED REPLY \(model down\)/.test(out.text) && !out.isError, out.text);
+  });
+
+  await t('what arrives during the run: next says so, and catchup lists it at the end as part of the run', async () => {
+    const { deps, box } = fakeRun();
+    await runInbox({ action: 'list' }, 'Guy-Wilson', deps);
+    const quiet = await runInbox({ action: 'catchup' }, 'Guy-Wilson', deps);
+    assert.ok(/NOTHING HAS ARRIVED since the list was made/.test(quiet.text), quiet.text);
+    box.T9 = { subject: 'Re: Thursday', inInbox: true, messages: [{ id: 'z1', date: Date.now() + 2000, from: 'Ken Lee <ken@k.com>', to: 'guyralphwilson@gmail.com', text: 'This time is okay.', attachments: [] }] };
+    const next = await runInbox({ action: 'next', thread_id: 'T1' }, 'Guy-Wilson', deps);
+    assert.ok(/ARRIVED SINCE THE LIST WAS MADE \(1\)/.test(next.text) && /thread_id=T9/.test(next.text) && /This time is okay\./.test(next.text), next.text);
+    const more = await runInbox({ action: 'catchup' }, 'Guy-Wilson', deps);
+    assert.ok(/ARRIVED WHILE THEY WERE GOING THROUGH THE LIST \(1\)/.test(more.text) && /\[4\] thread_id=T9/.test(more.text) && /To reply: reply_to_message_id=z1/.test(more.text), more.text);
+    const again = await runInbox({ action: 'catchup' }, 'Guy-Wilson', deps);
+    assert.ok(/NOTHING HAS ARRIVED/.test(again.text), 'what catchup showed is part of the run - not listed twice');
+  });
+
+  await t('the description sends Claude to next and catchup, and to show the prepared reply in the job', () => {
+    const d = TOOL_DEFS[0].description;
+    assert.ok(d.includes('call action=next with that job\'s thread_id') && d.includes('ONE call, not five') && d.includes('archive_thread_ids'));
+    assert.ok(d.includes('do NOT look people up one by one while you sort'));
+    assert.ok(d.includes('A PREPARED REPLY: when next brings one and a reply is the right step, the job SHOWS it') && d.includes('load their writing instructions ONCE in this run'));
+    assert.ok(d.includes('call action=catchup ONCE') && d.includes('Say nothing about the others until the end'));
+    const p = TOOL_DEFS[0].jsonSchema.properties;
+    assert.ok(p.action.enum.includes('next') && p.action.enum.includes('catchup') && p.archive_thread_ids);
+    assert.ok(!/—|–/.test(d), 'no em or en dash');
+  });
+
   console.log(failed ? `\n${failed} failed` : '\nall passed');
   process.exit(failed ? 1 : 0);
 })();

@@ -240,7 +240,7 @@ async function recentSent(inbox, oldestMs) {
 function sentCheckLines(check) {
   if (check.ok) {
     return [
-      `SENT MAIL CHECKED back to ${brisbaneTime(check.from)}: where an email below is from, or names, someone they have emailed since it arrived, it carries a "YOU HAVE WRITTEN SINCE THIS EMAIL ARRIVED" line - a fact, act on it. No such line is NOT proof that nothing was sent (a name can be spelt another way, and they may write to the person after this list was made): still call wingguy_lead_correspondence before any job about a person.`,
+      `SENT MAIL CHECKED back to ${brisbaneTime(check.from)}: where an email below is from, or names, someone they have emailed since it arrived, it carries a "YOU HAVE WRITTEN SINCE THIS EMAIL ARRIVED" line - a fact, act on it. No such line is NOT proof that nothing was sent (a name can be spelt another way, and they may write to the person after this list was made): action=next reads the emails either way with the person when you reach their job - for a person with no email of their own in this list, call wingguy_lead_correspondence yourself.`,
       '',
     ];
   }
@@ -263,6 +263,8 @@ function gmailBackend() {
   const toMsg = (m) => ({
     id: m.id, date: Number(m.internalDate), from: header(m, 'From'), to: header(m, 'To'), cc: header(m, 'Cc'),
     text: cleanBody(bodyText(m.payload)) || m.snippet || '', attachments: attachmentNames(m.payload),
+    // Sent by a machine to a list - its own headers say so. Nobody is waiting on a reply to these.
+    auto: !!header(m, 'List-Unsubscribe') || /bulk|list|junk/i.test(header(m, 'Precedence')) || /^auto-/i.test(header(m, 'Auto-Submitted')),
   });
   return {
     // sinceMs = only threads with a message that arrived after then ("since I last looked").
@@ -800,28 +802,305 @@ async function runList(args, inbox, tenant, deps) {
     : coverageLines({ shown: threads.length, offset, more, total, next })), ''];
   const check = await recentSent(inbox, Math.min(...threads.map((t) => t.last.date || Date.now())));
   lines.push(...sentCheckLines(check));
-  threads.forEach((t, n) => {
-    const m = t.last;
-    const tags = senderTags(m.from, m.to, inbox.who);
-    lines.push(`[${offset + n + 1}] thread_id=${t.id} | ${brisbaneTime(m.date)} | ${m.from}${t.unread ? ' | UNREAD' : ''}${t.count > 1 ? ` | ${t.count} messages` : ''}`);
-    if (t.later) lines.push('LATER FROM LAST TIME: they said "later" to this one - it is a job again, not new mail.');
-    lines.push(`Subject: ${t.subject || '(no subject)'}`);
-    // The newest message's id - a quick-thanks reply drafts into this thread with it.
-    if (m.id) lines.push(`To reply: reply_to_message_id=${m.id}`);
-    // Link the NEWEST message, not the thread: a thread id is its FIRST message's id, so on a thread
-    // with several messages Gmail opened the oldest one (Laura's Wilfreed thread, Guy, 4 Nov 2026).
-    const account = inbox.who.coach ? GUY_GMAIL : null;
-    const link = gmailThreadLink(m.id, account) || gmailThreadLink(t.id, account);
-    if (link) lines.push(`Open in Gmail: ${link}`);
-    if (tags.length) lines.push(`About the sender: ${tags.join('; ')}`);
-    if (m.attachments.length) lines.push(`Attachments: ${m.attachments.join(', ')}`);
-    lines.push(`Text: ${excerpt(m.text, EXCERPT_CHARS).replace(/\n/g, ' / ')}`);
-    if (check.ok) {
-      const wrote = writtenSinceLine(writtenSince({ date: m.date, from: [senderAddress(m.from)], text: `${t.subject || ''}\n${m.text}` }, check.sent, inbox.who.own));
-      if (wrote) lines.push(wrote);
-    }
-    lines.push('');
+  threads.forEach((t, n) => lines.push(...threadBlock(t, offset + n + 1, inbox, check)));
+
+  // The run in progress: what was shown and when it started (for "what has arrived since"), and a
+  // reply already being written for each email a person is waiting on (Guy, 10 Dec 2026).
+  const run = token.page ? (RUNS.get(tenant) || newRun(tenant, startedAt)) : newRun(tenant, startedAt);
+  for (const t of threads) run.shown.set(t.id, t.last.date || startedAt);
+  run.count = offset + threads.length;
+  startPrep(run, threads, inbox, tenant, deps);
+  if (run.drafting) lines.push(`REPLIES BEING PREPARED: Wingguy is already writing a reply for ${run.drafting} of these (emails from a person who may be waiting on one). Each arrives with its email when you call action=next - do not write those replies yourself first.`, '');
+  return { text: lines.join('\n') };
+}
+
+/** One email as the list shows it. n = its number in the run. */
+function threadBlock(t, n, inbox, check) {
+  const lines = [];
+  const m = t.last;
+  const tags = senderTags(m.from, m.to, inbox.who);
+  lines.push(`[${n}] thread_id=${t.id} | ${brisbaneTime(m.date)} | ${m.from}${t.unread ? ' | UNREAD' : ''}${t.count > 1 ? ` | ${t.count} messages` : ''}`);
+  if (t.later) lines.push('LATER FROM LAST TIME: they said "later" to this one - it is a job again, not new mail.');
+  lines.push(`Subject: ${t.subject || '(no subject)'}`);
+  // The newest message's id - a quick-thanks reply drafts into this thread with it.
+  if (m.id) lines.push(`To reply: reply_to_message_id=${m.id}`);
+  // Link the NEWEST message, not the thread: a thread id is its FIRST message's id, so on a thread
+  // with several messages Gmail opened the oldest one (Laura's Wilfreed thread, Guy, 4 Nov 2026).
+  const account = inbox.who.coach ? GUY_GMAIL : null;
+  const link = gmailThreadLink(m.id, account) || gmailThreadLink(t.id, account);
+  if (link) lines.push(`Open in Gmail: ${link}`);
+  if (tags.length) lines.push(`About the sender: ${tags.join('; ')}`);
+  if ((m.attachments || []).length) lines.push(`Attachments: ${m.attachments.join(', ')}`);
+  lines.push(`Text: ${excerpt(m.text, EXCERPT_CHARS).replace(/\n/g, ' / ')}`);
+  if (check && check.ok) {
+    const wrote = writtenSinceLine(writtenSince({ date: m.date, from: [senderAddress(m.from)], text: `${t.subject || ''}\n${m.text}` }, check.sent, inbox.who.own));
+    if (wrote) lines.push(wrote);
+  }
+  lines.push('');
+  return lines;
+}
+
+// ---------------------------------------------------------------------------
+// The run in progress, and the work done ahead of the person (Guy, 10 Dec 2026).
+//
+// He found the run slow BETWEEN emails. The server log showed why: each lookup took a second or
+// two, but the chat's Claude made them one after another - check, look the person up, read what
+// has gone either way, read the thread, archive the last one - and then wrote a reply from
+// nothing. So the server now does that part itself:
+//   - action=next: ONE call clears the email just decided and brings the next one fully prepared.
+//   - a reply is written in the background, from the moment the list is made, for each email a
+//     person is likely waiting on - it is ready by the time he reaches it.
+//   - the list is a picture of one moment (Ken replied "this time is okay" while he was working
+//     through it): every next says what has arrived since, and action=catchup lists it at the end.
+// Kept in memory only: a restart loses the prepared replies and nothing else - next still works,
+// and the chat writes the reply itself.
+// ---------------------------------------------------------------------------
+
+const RUNS = new Map();                 // tenant -> { at, shown: Map(threadId -> ms), prep: Map(threadId -> Promise), drafting, count }
+const RUN_KEEP_MS = 6 * 3600 * 1000;
+const MAX_PREP_DRAFTS = 8;              // per run - a reply nobody asked for still costs a little
+const PREP_AT_ONCE = 2;
+const DRAFT_WAIT_MS = 25000;            // how long next waits for a reply still being written
+const DRAFT_THREAD_MSGS = 6;
+const DRAFT_MSG_CHARS = 1500;
+const INBOX_DRAFT_INSTRUCTION = 'Reply to their latest email in this thread. Answer what they asked, or acknowledge what they told you. If nothing is being asked, keep it to a line or two of thanks. Promise nothing the exchange does not already promise.';
+
+function newRun(tenant, at) {
+  for (const [k, r] of RUNS) if (Date.now() - r.at > RUN_KEEP_MS) RUNS.delete(k);
+  const run = { at, shown: new Map(), prep: new Map(), drafting: 0, count: 0 };
+  RUNS.set(tenant, run);
+  return run;
+}
+
+/** The run to measure "since" against: the one in memory, else the one the store remembers. */
+async function currentRun(tenant, deps) {
+  const have = RUNS.get(tenant);
+  if (have) return have;
+  const looked = await lookedState(tenant, deps);
+  if (!looked || !looked.pending) return null;
+  const run = newRun(tenant, looked.pending.at);
+  for (const [id, ms] of Object.entries(looked.pending.shown || {})) run.shown.set(id, Number(ms) || 0);
+  run.count = run.shown.size;
+  return run;
+}
+
+const AUTO_SENDER = /(^|[._+-])(no-?reply|do-?not-?reply|donotreply|notifications?|mailer(-daemon)?|postmaster|bounces?|newsletters?|news|updates?|alerts?|digest|receipts?|invoices?|billing|accounts?|support|help|info|hello|team|marketing|noreply)([._+-]|@)/i;
+const CALENDAR_SUBJECT = /^(accepted|declined|tentative(ly accepted)?|invitation|updated invitation|cancel(l)?ed( event)?|new event|reminder)\s*:/i;
+
+/** Is a person likely waiting on a reply to this email? Only these get one written ahead. */
+function wantsReply(t, who) {
+  const m = t.last || {};
+  const addr = senderAddress(m.from);
+  if (!addr.includes('@') || m.auto) return false;
+  if (((who && who.own) || new Set()).has(addr) || OWN_SYSTEM.some((re) => re.test(addr))) return false;
+  if (AUTO_SENDER.test(addr) || CALENDAR_SUBJECT.test(String(t.subject || '').trim())) return false;
+  return String(m.text || '').trim().length > 0;
+}
+
+/**
+ * Who writes the reply. Live: the follow-up brief's own writer (services/wingguyFollowupBrief.js
+ * writeDraft) on the person's own Claude key with their reply instructions - one writer, not two.
+ * A run that brings stand-ins (the tests) never reaches the real model unless it brings a drafter.
+ * -> async ({ name, transcript }) => html, or null when nothing can write (no key, switched off).
+ */
+function drafterFor(tenant, deps) {
+  if (deps.drafter) return deps.drafter;
+  if (Object.keys(deps).length) return null;
+  if (/^(off|0|false)$/i.test(String(process.env.INBOX_PREPARED_DRAFTS || '').trim())) return null;
+  let ready = null;
+  const setUp = async () => {
+    const record = await require('./clientService').getClientById(tenant);
+    const lane = require('../config/anthropicClient').resolveClientAnthropic(record);
+    if (!lane.llm) return null;
+    let rulesText = '';
+    try { rulesText = (await require('./wingguyRulesStore').renderRulesBlock({ tenantId: tenant, contexts: ['reply'] })).text || ''; } catch (e) { console.warn(`[wingguyInbox] reply instructions not loaded (plain voice): ${e.message}`); }
+    return { llm: lane.llm, rulesText, tz: (record && record.timezone) || 'Australia/Brisbane' };
+  };
+  return async ({ name, transcript }) => {
+    if (!ready) ready = setUp().catch((e) => { console.warn(`[wingguyInbox] drafter not available: ${e.message}`); return null; });
+    const kit = await ready;
+    if (!kit) return null;
+    const [first, ...rest] = String(name || 'them').split(/\s+/);
+    return require('./wingguyFollowupBrief').writeDraft(kit.llm, kit.rulesText, { lead: { first, last: rest.join(' ') } }, { transcript }, INBOX_DRAFT_INSTRUCTION, kit.tz);
+  };
+}
+
+function senderName(from) {
+  const p = parseAddressList(from)[0];
+  return (p && p.name) || String(from || '').replace(/<[^>]*>/, '').replace(/"/g, '').trim() || (p && p.email) || 'them';
+}
+
+/** The thread as the writer reads it: oldest first, whose words each message is. */
+function draftTranscript(subject, messages, own) {
+  return messages.slice(-DRAFT_THREAD_MSGS).map((m) => {
+    const day = m.date ? new Date(m.date).toISOString().slice(0, 10) : '';
+    const text = String(m.text || '');
+    return `${day} ${own.has(senderAddress(m.from)) ? 'YOU' : 'THEM'}: [${subject || ''}] ${text.length > DRAFT_MSG_CHARS ? `${text.slice(0, DRAFT_MSG_CHARS)} ...[cut]` : text}`;
   });
+}
+
+/**
+ * Start writing replies in the background - newest emails first, a couple at a time, capped.
+ * Each promise settles to { html, basis } (basis = the time of the email it answers) or { why }.
+ * Never throws, never holds the list up.
+ */
+function startPrep(run, threads, inbox, tenant, deps) {
+  const draft = drafterFor(tenant, deps);
+  if (!draft) return;
+  const queue = [];
+  for (const t of threads) {
+    if (run.prep.has(t.id) || !wantsReply(t, inbox.who) || run.drafting >= MAX_PREP_DRAFTS) continue;
+    run.drafting += 1;
+    let settle;
+    run.prep.set(t.id, new Promise((resolve) => { settle = resolve; }));
+    queue.push({ t, settle });
+  }
+  const worker = async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      const { t, settle } = job;
+      try {
+        const { subject, messages } = await inbox.backend.read(t.id);
+        const newest = messages[messages.length - 1];
+        if (!newest || inbox.who.own.has(senderAddress(newest.from))) { settle({ why: 'they have the latest word in the thread' }); continue; }
+        const html = await draft({ name: senderName(newest.from), transcript: draftTranscript(subject, messages, inbox.who.own) });
+        settle(html ? { html: String(html), basis: newest.date || 0 } : { why: 'no reply could be written here' });
+      } catch (e) {
+        settle({ why: e.message });
+      }
+    }
+  };
+  for (let i = 0; i < PREP_AT_ONCE; i++) worker();
+}
+
+/** The prepared reply for this email, if there is one that still answers its newest message. */
+async function preparedReply(run, id, newestTheirsDate, replyTo) {
+  const p = run && run.prep.get(id);
+  if (!p) return [];
+  let timer;
+  const r = await Promise.race([p, new Promise((resolve) => { timer = setTimeout(() => resolve({ why: 'still being written' }), DRAFT_WAIT_MS); })]);
+  clearTimeout(timer);
+  if (!r.html) return [`NO PREPARED REPLY (${r.why}). If a reply is the right step, write it yourself.`, ''];
+  if (Number(r.basis) !== Number(newestTheirsDate)) return ['NO PREPARED REPLY: one was written, but a newer message has arrived in the thread since - it is thrown away. If a reply is the right step, write it yourself from the thread above.', ''];
+  return [
+    'PREPARED REPLY - written ahead by Wingguy in their voice, with their current writing instructions already applied. It is NOT in their Drafts and nobody has seen it.',
+    'If a reply is the right step for this email, SHOW IT in the job (as plain paragraphs, no HTML) with the choices 1 Put it in my Drafts / 2 Change it / 3 No reply needed / 4 Later - do not make them ask for a draft and wait. On 1: wingguy_create_draft with this html_body exactly' + (replyTo ? ` and reply_to_message_id=${replyTo}` : '') + '. On 2: rewrite it the way they say. If the email plainly needs no reply, or what it needs is a meeting time, a booking or a fact this reply does not have, leave it out and say nothing about it.',
+    'html_body:',
+    r.html,
+    '',
+  ];
+}
+
+/** Threads with something that arrived after the run's list was made. Never throws. */
+async function arrivedSince(inbox, run) {
+  try {
+    const r = await inbox.backend.list(MAX_LIST, null, { sinceMs: run.at - 60000 });
+    return (r.threads || []).filter((t) => (t.last.date || 0) > (run.shown.has(t.id) ? run.shown.get(t.id) : run.at - 60000) && !inbox.who.own.has(senderAddress(t.last.from)));
+  } catch (_e) {
+    return null;
+  }
+}
+
+function arrivedLines(inbox, run, fresh) {
+  if (fresh === null) return ['ARRIVED SINCE THE LIST: could not look just now.'];
+  if (!fresh.length) return ['ARRIVED SINCE THE LIST: nothing new.'];
+  return [
+    `ARRIVED SINCE THE LIST WAS MADE (${fresh.length}) - not part of the count you gave them:`,
+    ...fresh.slice(0, 10).map((t) => `  - thread_id=${t.id} | ${brisbaneTime(t.last.date)} | ${t.last.from} | "${t.subject || '(no subject)'}"${run.shown.has(t.id) ? ' | A NEW MESSAGE IN AN EMAIL YOU LISTED' : ''} | ${excerpt(t.last.text, 160).replace(/\n/g, ' / ')}`),
+    'If one of these is from, or about, the person in the job you are about to show or a job still ahead, it changes that job: say so there ("Ken has just replied - the time is fine") and deal with them together. Leave the others until the end - action=catchup. Never stop the run to announce them.',
+  ];
+}
+
+/** The emails either way with this person, and who they are on the record. Never throws. */
+async function personLines(tenant, deps, from) {
+  const p = parseAddressList(from)[0];
+  if (!p) return [];
+  const live = !Object.keys(deps).length;
+  const look = deps.lookups || (live ? {
+    findPerson: (q) => require('./wingguyContactsMcp').runFindPerson({ query: q, limit: 2 }, tenant),
+    correspondence: (email) => require('./wingguyMailMcp').TOOL_DEFS.find((d) => d.name === 'wingguy_lead_correspondence').run({ lead_email: email, limit: 8 }, tenant),
+  } : null);
+  if (!look) return [];
+  const safe = (fn) => fn().then((r) => (r && r.text) || '').catch((e) => `(could not look: ${e.message})`);
+  const [who, mail] = await Promise.all([safe(() => look.findPerson(p.email)), safe(() => look.correspondence(p.email))]);
+  return [
+    `WHO THIS IS - their record, looked up for you (no need to call wingguy_find_person):`, who || '(nothing found)', '',
+    `EMAILS EITHER WAY WITH ${p.email} - read from the mailbox just now (no need to call wingguy_lead_correspondence):`, mail || '(nothing found)', '',
+  ];
+}
+
+function threadLines(subject, messages) {
+  const out = [`Subject: ${subject || '(no subject)'}`, ''];
+  for (const m of messages) {
+    const text = m.text.length > READ_CHARS ? `${m.text.slice(0, READ_CHARS)}... (cut)` : m.text;
+    out.push(`--- ${brisbaneTime(m.date)} | From: ${m.from} | To: ${m.to}${m.cc ? ` | Cc: ${m.cc}` : ''}`);
+    if ((m.attachments || []).length) out.push(`Attachments: ${m.attachments.join(', ')}`);
+    out.push(text, '');
+  }
+  return out;
+}
+
+/**
+ * ONE call between emails (Guy, 10 Dec 2026): clear the email just decided, and bring the next one
+ * with everything the job needs - looked at again right now, the whole thread, who the person is,
+ * what has gone either way, a reply already written, and what has arrived since the list.
+ */
+async function runNext(args, inbox, tenant, deps) {
+  const out = [];
+  const clear = [...new Set((Array.isArray(args.archive_thread_ids) ? args.archive_thread_ids : [args.archive_thread_ids]).map((x) => String(x || '').trim()).filter(Boolean))];
+  const id = String(args.thread_id || '').trim();
+  if (!clear.length && !id) return { text: 'Which email? Pass thread_id (the next job\'s email), archive_thread_ids (the one just decided), or both.', isError: true };
+
+  // The move and the reads do not depend on each other - all at once.
+  const run = await currentRun(tenant, deps);
+  const [moved, data, fresh] = await Promise.all([
+    clear.length ? runMove({ thread_ids: clear }, inbox, true).catch((e) => ({ text: `Couldn't archive: ${e.message}`, isError: true })) : null,
+    id ? inbox.backend.read(id).catch((e) => ({ error: e.message })) : null,
+    run ? arrivedSince(inbox, run) : null,
+  ]);
+  if (moved) out.push(`THE EMAIL JUST DECIDED: ${moved.text}`, '');
+
+  if (id && data.error) out.push(`NEXT EMAIL (thread_id=${id}): could not be read - ${data.error}. Say so in one line and go on.`, '');
+  else if (id && !data.messages.length) out.push(`NEXT EMAIL: CHECKED NOW - that email is no longer in the mailbox (thread_id=${id}). Say so in one line and move to the next job.`, '');
+  else if (id) {
+    const c = await checkThread(inbox, data);
+    const person = !inbox.who.own.has(senderAddress(c.theirs.from)) && wantsReply({ subject: data.subject, last: c.theirs }, inbox.who);
+    const [who, reply] = await Promise.all([
+      person ? personLines(tenant, deps, c.theirs.from) : [],
+      c.dealt ? [] : preparedReply(run, id, c.theirs.date, c.theirs.id),
+    ]);
+    out.push(`NEXT EMAIL - thread_id=${id}`, ...c.out, '', 'THE WHOLE THREAD (no need for action=read):', ...threadLines(data.subject, data.messages), ...who, ...reply);
+  }
+  if (run) out.push(...arrivedLines(inbox, run, fresh));
+  return { text: out.join('\n'), ...(moved && moved.isError && !id ? { isError: true } : {}) };
+}
+
+/**
+ * The end of the run: what arrived while they were going through the list, in the list's own form,
+ * so the run finishes on the inbox as it is NOW. What it shows joins the run (done then covers it).
+ */
+async function runCatchup(inbox, tenant, deps) {
+  const run = await currentRun(tenant, deps);
+  if (!run) return { text: 'No inbox run is in progress, so there is nothing to catch up on. Start with action=list.' };
+  const fresh = await arrivedSince(inbox, run);
+  if (fresh === null) return { text: 'Could not look for new mail just now. Close the run as it is - anything new comes up next time.' };
+  if (!fresh.length) return { text: 'NOTHING HAS ARRIVED since the list was made. Close the run now (your closing line, then action=done).' };
+  const check = await recentSent(inbox, Math.min(...fresh.map((t) => t.last.date || Date.now())));
+  const lines = [
+    `ARRIVED WHILE THEY WERE GOING THROUGH THE LIST (${fresh.length}), newest first. Times are Brisbane.`,
+    `Say it in one line - "${fresh.length} more came in while we were going" - then handle these exactly as the list: what can go in one go on their yes, then each job one at a time with action=next. Then close. Do not call catchup a second time in this run unless they ask.`,
+    '',
+  ];
+  fresh.forEach((t, n) => lines.push(...threadBlock(t, run.count + n + 1, inbox, check)));
+  run.count += fresh.length;
+  for (const t of fresh) run.shown.set(t.id, t.last.date || Date.now());
+  startPrep(run, fresh, inbox, tenant, deps);
+  try {
+    const store = deps.inboxStore || require('./wingguyInboxStore');
+    const looked = await lookedState(tenant, deps);
+    if (looked && looked.pending) {
+      await store.notePending(tenant, { at: looked.pending.at, first: false, complete: looked.pending.complete, shown: Object.fromEntries(fresh.map((t) => [t.id, t.last.date || Date.now()])) });
+    }
+  } catch (_e) { /* next time simply shows these again */ }
   return { text: lines.join('\n') };
 }
 
@@ -876,8 +1155,13 @@ async function runRead(args, inbox) {
 async function runCheck(args, inbox) {
   const id = String(args.thread_id || '').trim();
   if (!id) return { text: 'Which email? Pass its thread_id from the list.', isError: true };
-  const { subject, messages, inInbox } = await inbox.backend.read(id);
-  if (!messages.length) return { text: `CHECKED NOW: that email is no longer in the mailbox (thread_id=${id}). Say so in one line and move to the next job.` };
+  const data = await inbox.backend.read(id);
+  if (!data.messages.length) return { text: `CHECKED NOW: that email is no longer in the mailbox (thread_id=${id}). Say so in one line and move to the next job.` };
+  return { text: (await checkThread(inbox, data)).out.join('\n') };
+}
+
+/** The check itself, on a thread already read. -> { out: lines, dealt, theirs } */
+async function checkThread(inbox, { subject, messages, inInbox }) {
   const own = inbox.who.own;
   const isOwn = (m) => own.has(senderAddress(m.from));
   const newest = messages[messages.length - 1];
@@ -910,7 +1194,7 @@ async function runCheck(args, inbox) {
   out.push('', dealt
     ? 'LOOKS ALREADY DEALT WITH. Do not present this as a job or offer a draft. Say it in ONE line with the fact and the time ("6 of 9 - Simon Steele: you emailed him at 2:44pm - \'Something to share with the Squad team\'. Clearing this one.") and, if it is still in the inbox, archive it - unless what they sent plainly did not cover the job, in which case say what is still open. Then go straight on to the next job, checking that one first.'
     : 'NOT DEALT WITH as far as the mailbox shows. Present the job now.');
-  return { text: out.join('\n') };
+  return { out, dealt, theirs };
 }
 
 /** archive = out of the inbox; restore = put it back. Reports each by subject so they see what moved. */
@@ -964,8 +1248,8 @@ async function runInstruction(args, tenant, deps, remember) {
 
 async function runInbox(args = {}, tenant = TENANT, deps = {}) {
   const action = args.action || 'list';
-  if (!['list', 'read', 'check', 'archive', 'restore', 'done', 'remember', 'forget'].includes(action)) {
-    return { text: `Unknown action "${action}". Use list, read, check, archive, restore, done, remember or forget.`, isError: true };
+  if (!['list', 'next', 'catchup', 'read', 'check', 'archive', 'restore', 'done', 'remember', 'forget'].includes(action)) {
+    return { text: `Unknown action "${action}". Use list, next, catchup, read, check, archive, restore, done, remember or forget.`, isError: true };
   }
   if (action === 'remember' || action === 'forget') return runInstruction(args, tenant, deps, action === 'remember');
   if (action === 'done') return runDone(args, tenant, deps);
@@ -978,6 +1262,8 @@ async function runInbox(args = {}, tenant = TENANT, deps = {}) {
       const jobs = await require('./wingguyCodeJobsMcp').nudgeFor(tenant, deps.codeJobs || {});
       return jobs && !out.isError ? { ...out, text: `${out.text}\n\n${jobs}` } : out;
     }
+    if (action === 'next') return await runNext(args, inbox, tenant, deps);
+    if (action === 'catchup') return await runCatchup(inbox, tenant, deps);
     if (action === 'read') return await runRead(args, inbox);
     if (action === 'check') return await runCheck(args, inbox);
     return await runMove(args, inbox, action === 'archive');
@@ -996,19 +1282,21 @@ const TOOL_DEFS = [
       '(a) THE JOBS - each thing they actually need to do or decide, most important first. One email can hold several jobs (a report from their own system - Monday campaign numbers, Wingguy Learning, memory tidy-up, the morning brief - is usually several, in system language: turn each into a plain job and drop the rest) or none; several emails can be one job. A QUICK THANKS (below) is a job. A job is something they can act on from this chat, or with one click on a link you give them. NEVER make a job of Claude\'s own housekeeping - note merges, memory contradictions, test results in a memory tidy-up report are handled by Claude Code, not here: leave them out.\n' +
       '(b) THE EASY CLEAR - emails with no job: information, calendar acceptances, automatic notices, newsletters, receipts, copies of mail they sent.\n' +
       'CHECK EVERY JOB LIVE before it goes in the queue (wingguy_list_events for the calendar; wingguy_campaigns for campaigns; wingguy_scheduled_emails for what is queued). An email is a snapshot - on 2 Nov a tidy-up email said Steve\'s call was not on the calendar and the invite had gone 24 minutes after it was sent. A job already done is not a job: fold it into the easy clear ("Steve\'s call - already on your calendar"). Never pass on a job with "I haven\'t checked" - check it, or if nothing can check it, say plainly what to look at.\n' +
-      'ANY JOB ABOUT A PERSON - writing to them, chasing them, "re-contact due", "no reply yet", and a RECAP OR NOTES OF A CALL with them (Fathom, Wispr, Zoom - the follow-up may already have gone) - first get their address (wingguy_find_person) and call wingguy_lead_correspondence: it reads the real mailbox, both directions, including what they sent today from their own email outside Wingguy. Look at everything newer than the email or report the job came from. If they have already written to that person, the job is DONE - fold it into the easy clear ("Kay - you wrote to her at 10:15 this morning"). NEVER say "nothing has gone to them", "no reply" or "you haven\'t written" from wingguy_dossier, wingguy_lead_history, a report or your own memory - none of those sees the mailbox. Guy, 2 Nov 2026: a report said Kay was due a welcome-back, Claude said "nothing has gone to her since" and offered to draft one - he had written to her that morning; one more number and she would have had two. The list now does part of this for you: an email carrying "YOU HAVE WRITTEN SINCE THIS EMAIL ARRIVED" names an email they have already sent that person - a fact from their sent mail. Say it ("you emailed Simon at 2:44pm - \'Something to share with the Squad team\'"), read that email, and only offer another if it plainly did not cover the job. Guy, 13 Nov 2026: a recap of his call with Simon Steele was presented with "Nothing has gone to him since" and an offer to draft a follow-up, 1 hour 43 minutes after he had sent one.\n\n' +
+      'ANY JOB ABOUT A PERSON - writing to them, chasing them, "re-contact due", "no reply yet", and a RECAP OR NOTES OF A CALL with them (Fathom, Wispr, Zoom - the follow-up may already have gone) - needs the real mailbox read first, both directions. For an email in the list, action=next does that for you when you reach its job: it brings the person\'s record and the emails either way, read just then. So do NOT look people up one by one while you sort - that made the person wait through dozens of lookups before a word was said (Guy, 10 Dec 2026). Sort on the list and its "YOU HAVE WRITTEN SINCE" lines. Only for a person with no email of their own in the list (a name inside a report) get their address (wingguy_find_person) and call wingguy_lead_correspondence yourself: it reads the real mailbox, both directions, including what they sent today from their own email outside Wingguy. Look at everything newer than the email or report the job came from. If they have already written to that person, the job is DONE - fold it into the easy clear ("Kay - you wrote to her at 10:15 this morning"). NEVER say "nothing has gone to them", "no reply" or "you haven\'t written" from wingguy_dossier, wingguy_lead_history, a report or your own memory - none of those sees the mailbox. Guy, 2 Nov 2026: a report said Kay was due a welcome-back, Claude said "nothing has gone to her since" and offered to draft one - he had written to her that morning; one more number and she would have had two. The list now does part of this for you: an email carrying "YOU HAVE WRITTEN SINCE THIS EMAIL ARRIVED" names an email they have already sent that person - a fact from their sent mail. Say it ("you emailed Simon at 2:44pm - \'Something to share with the Squad team\'"), read that email, and only offer another if it plainly did not cover the job. Guy, 13 Nov 2026: a recap of his call with Simon Steele was presented with "Nothing has gone to him since" and an offer to draft a follow-up, 1 hour 43 minutes after he had sent one.\n\n' +
       'THEN TALK, IN THIS ORDER:\n' +
       '1. ONE LINE: "12 emails - 5 things for you, 7 can go." Count EMAILS (threads in the list), each once: the two numbers must add up to the total - an email with a job counts under "things for you" only, even when its job turns out already done. (If the list says NOT THE WHOLE INBOX, this line also says how many there are in all and that this covers the newest 50.)\n' +
-      '2. THE EASY CLEAR, in one go: one short line per kind, alike ones run together ("Rick\'s 2 calendar acceptances", "3 of your own sent emails", "Rick\'s call is Fri 10:30am - on your calendar"). These are the CAN GO pile; a useful fact rides along in its line (WORTH KNOWING). End with exactly this, using the real numbers: "Type yes to clear these 7. Then I\'ll take you through your 5 things, one at a time." - and STOP. A bare "Clear them?" is not enough: Guy, 2 Nov 2026, a person cannot tell it leaves their own things alone, or that they then come one by one. On yes, archive exactly those, say "Done - 7 cleared." and go straight to job 1 in the same message.\n' +
-      '3. THE JOBS, ONE PER MESSAGE. BEFORE YOU SHOW EACH JOB - every one, the first included - call action=check with that job\'s thread_id. The list was made minutes ago and they deal with things in other chats and in their mailbox while you talk; check looks again right now: is the email still in the inbox, who has the latest word, have they written to that person since. If it answers LOOKS ALREADY DEALT WITH, the job is one line ("6 of 9 - Simon Steele: you emailed him at 2:44pm. Clearing this one."), archive it, and go on to the next job in the SAME message - checking that one first too. Never show a job you have not just checked (Guy, 13 Nov 2026: job 6 of 9 offered a follow-up to someone he had already emailed that afternoon). A job with no email of its own to check (it came out of a report) gets the live check its subject needs instead.\n' +
+      '2. THE EASY CLEAR, in one go: one short line per kind, alike ones run together ("Rick\'s 2 calendar acceptances", "3 of your own sent emails", "Rick\'s call is Fri 10:30am - on your calendar"). These are the CAN GO pile; a useful fact rides along in its line (WORTH KNOWING). End with exactly this, using the real numbers: "Type yes to clear these 7. Then I\'ll take you through your 5 things, one at a time." - and STOP. A bare "Clear them?" is not enough: Guy, 2 Nov 2026, a person cannot tell it leaves their own things alone, or that they then come one by one. On yes, clear exactly those and fetch job 1 in ONE call (action=next with archive_thread_ids = those emails and thread_id = job 1\'s email), say "Done - 7 cleared." and go straight to job 1 in the same message.\n' +
+      '3. THE JOBS, ONE PER MESSAGE. BEFORE YOU SHOW EACH JOB - every one, the first included - call action=next with that job\'s thread_id, and in the SAME call put archive_thread_ids = the email of the job they have just decided (when that email is to be cleared). ONE call, not five: next clears the last one and brings this one ready - looked at again right now (is the email still in the inbox, who has the latest word, have they written to that person since), the whole thread, who the person is, the emails either way with them, and a reply already written when one is likely wanted. Do NOT also call action=check, action=read, action=archive, wingguy_find_person or wingguy_lead_correspondence for that email - next has done them (action=check alone is still there for looking at one email without moving on). The list was made minutes ago and they deal with things in other chats and in their mailbox while you talk. If it answers LOOKS ALREADY DEALT WITH, the job is one line ("6 of 9 - Simon Steele: you emailed him at 2:44pm. Clearing this one."), archive it, and go on to the next job in the SAME message - checking that one first too. Never show a job you have not just checked (Guy, 13 Nov 2026: job 6 of 9 offered a follow-up to someone he had already emailed that afternoon). A job with no email of its own to check (it came out of a report) gets the live check its subject needs instead.\n' +
       '   Then the job: "1 of 5 - Kay Ridge." Two or three short sentences: what it is and why now. Then the CHOICES, numbered, each on its own line, the one you recommend first, always ending with Later:\n' +
       '   1 Draft her a welcome-back with times for her first session\n' +
       '   2 Open the email in Gmail\n' +
       '   3 Later\n' +
       '   Say "Type a number." (If this chat can show clickable choices, show them as buttons instead.) STOP and wait. Never show the next job in the same message - the numbers only ever belong to the job on screen. Typing words instead of a number works too.\n' +
-      '   When they answer, do it (draft, book, fix the record), confirm in one line, archive that job\'s email once every job in it is decided, then "2 of 5 - ..." "Later" leaves the email in the inbox and moves on; "nothing needed" or "skip" archives it.\n' +
+      '   A PREPARED REPLY: when next brings one and a reply is the right step, the job SHOWS it - the reply in full as plain paragraphs, then 1 Put it in my Drafts / 2 Change it / 3 No reply needed / 4 Later. They should never have to choose "draft a reply" and then wait for it (Guy, 10 Dec 2026). It was written with their current writing instructions, so you load nothing to use it as it is. On "Change it", or when you write a reply yourself, load their writing instructions ONCE in this run (wingguy_rules_list, then wingguy_rule_get) - not again for each later reply.\n' +
+      '   ARRIVED SINCE THE LIST: every next ends with what has come in since the list was made. The list is a picture of one moment. If a new email is from, or about, the person in the job you are showing or a job still ahead, it changes that job - say it there ("Ken has just replied - the time is fine") and deal with the two together. Say nothing about the others until the end.\n' +
+      '   When they answer, do it (draft, book, fix the record), confirm in one line, then "2 of 5 - ...": that job\'s email is cleared by the next call\'s archive_thread_ids once every job in it is decided (after the LAST job, clear it with action=next and archive_thread_ids alone). "Later" leaves the email in the inbox and moves on; "nothing needed" or "skip" archives it.\n' +
       '   If something can only be done outside this chat, the choice is a link that takes them straight there (the email\'s "Open in Gmail" link from the list, their portal) - never just "go and do it".\n' +
-      '4. AT THE END: "That\'s your inbox done." plus one line listing anything they said "later" to. Then WHEN YOU FINISH, below.\n' +
+      '4. AT THE END: before you close, call action=catchup ONCE - it lists what arrived while they were going through the list, so the run ends on the inbox as it is now, not as it was twenty minutes ago. If it lists any: one line ("2 more came in while we were going"), then handle them the same way - what can go on their yes, then each job with action=next. If it says nothing has arrived, say nothing about it. Then "That\'s your inbox done." plus one line listing anything they said "later" to. Then WHEN YOU FINISH, below.\n' +
       'If they ask to see everything at once, show it - but one at a time is the default, every time.\n\n' +
       'YOUR OWN EMAILS WAITING (only when the list has a YOUR OWN EMAILS WAITING FOR YOUR OK section): these are emails the person is SENDING, not inbox emails - never count them in the inbox numbers or mix them into the jobs. Straight after "That\'s your inbox done." - or, when the inbox is empty, straight after "Your inbox is clear." - ask in one message, with the real count and the soonest send: "4 of your own emails need your OK before Wednesday - they won\'t go without it. Go through them now?" then "1 Yes" / "2 Later" and "Type a number." On 1, take them ONE AT A TIME the same way: show each with the tool named on its line (action=show), then choices 1 Approve it / 2 Change it / 3 Skip this week (for a one-off: 3 Cancel it) / 4 Later. Approve, change, skip or cancel ONLY on their number. Weekly client emails that are not approved never go. When there is no such section, say nothing about it. Guy, 2 Nov 2026 - his approvals were lapsing on days he did not open the review.\n\n' +
       'YOUR OWN EMAILS SCHEDULED (only when the list has a YOUR OWN EMAILS SCHEDULED TO SEND section): these are emails the person has ALREADY agreed and scheduled to one person each - they send by themselves, no OK needed, and they are not inbox emails: never count them in the inbox numbers or make jobs of them. They are the FIRST thing you say, before the one-line inbox count, as a short block: a line "Going out today and tomorrow:" then one line each - who, the subject, the time (TODAY / TOMORROW as the list gives it); when the list says none, say "Nothing of yours goes out today or tomorrow." Then "Later:" with one SHORT line each - the day, who - for EVERY one the list gives, in order: never trim it, never "and 4 more" (Guy, 9 Dec 2026: he wants all of his individual scheduled emails in front of him, not only the next two days). EVERY line, in both parts, carries its link: write the person\'s name as a markdown link to the "read it:" address the list gives for that line, copied exactly - [Anthony Walker](that address) - so one click shows the email as it will arrive (Guy, 9 Dec 2026); never show the bare address, never build or guess one, and never leave a line without its link. Finish the block with one line - "They go by themselves - click a name to read it, or tell me to move or cancel one." - then go straight on to the inbox in the same message; do not stop and wait. On "show me X\'s": wingguy_scheduled_emails action=show with that id, in full. Edit, move or cancel ONLY on their word. If they have rescheduled a meeting an email names, say so and offer to move or cancel it. When there is no such section, say nothing about it.\n\n' +
@@ -1024,10 +1312,11 @@ const TOOL_DEFS = [
       'STANDING INSTRUCTIONS: the list starts with any standing inbox instructions they have given - follow them when sorting (an "always clear" instruction puts those emails in Can go; the yes is still theirs to give). When they say how they always want something handled - "always clear LinkedIn notifications", "always show me anything from the accountant", "never bother me with receipts" - save it with action=remember and text = the instruction in their words, then tell them it is saved. action=forget with instruction_id removes one.\n\n' +
       'action=read with a thread_id gives the whole thread, when you need more than the excerpt. Plain English, what a thing means before what it is called, " - " not an em dash.',
     zodSchema: {
-      action: z.enum(['list', 'read', 'check', 'archive', 'restore', 'done', 'remember', 'forget']).optional().describe('list (default) | read | check | archive | restore | done | remember | forget'),
+      action: z.enum(['list', 'next', 'catchup', 'read', 'check', 'archive', 'restore', 'done', 'remember', 'forget']).optional().describe('list (default) | next | catchup | read | check | archive | restore | done | remember | forget'),
+      archive_thread_ids: z.array(z.string()).optional().describe('next: the thread_ids of the email(s) of the job they have just decided, to clear in the same call - only ones they said yes to'),
       scope: z.enum(['auto', 'new', 'all']).optional().describe('list: leave out normally. new = only what has arrived since they last finished; all = the whole inbox, older emails too - only when they ask for them'),
       later_thread_ids: z.array(z.string()).optional().describe('done: the thread_ids of every listed email not decided in this run (said "later" to, or not reached)'),
-      thread_id: z.string().optional().describe('read / check: the thread_id from the list'),
+      thread_id: z.string().optional().describe('next / read / check: the thread_id from the list'),
       thread_ids: z.array(z.string()).optional().describe('archive / restore: the thread_ids they said yes to'),
       max: z.number().optional().describe('list: how many threads, newest first (default and most 50)'),
       page_token: z.string().optional().describe('list: the next batch - exactly the page_token the previous list gave'),
@@ -1037,10 +1326,11 @@ const TOOL_DEFS = [
     jsonSchema: {
       type: 'object',
       properties: {
-        action: { type: 'string', enum: ['list', 'read', 'check', 'archive', 'restore', 'done', 'remember', 'forget'], description: 'list (default) | read | check | archive | restore | done | remember | forget' },
+        action: { type: 'string', enum: ['list', 'next', 'catchup', 'read', 'check', 'archive', 'restore', 'done', 'remember', 'forget'], description: 'list (default) | next | catchup | read | check | archive | restore | done | remember | forget' },
+        archive_thread_ids: { type: 'array', items: { type: 'string' }, description: 'next: the thread_ids of the email(s) of the job they have just decided, to clear in the same call - only ones they said yes to' },
         scope: { type: 'string', enum: ['auto', 'new', 'all'], description: 'list: leave out normally. new = only what has arrived since they last finished; all = the whole inbox, older emails too - only when they ask for them' },
         later_thread_ids: { type: 'array', items: { type: 'string' }, description: 'done: the thread_ids of every listed email not decided in this run (said "later" to, or not reached)' },
-        thread_id: { type: 'string', description: 'read / check: the thread_id from the list' },
+        thread_id: { type: 'string', description: 'next / read / check: the thread_id from the list' },
         thread_ids: { type: 'array', items: { type: 'string' }, description: 'archive / restore: the thread_ids they said yes to' },
         max: { type: 'number', description: 'list: how many threads, newest first (default and most 50)' },
         page_token: { type: 'string', description: 'list: the next batch - exactly the page_token the previous list gave' },
@@ -1094,5 +1384,5 @@ require('../utils/clientPhrases').applyClientPhrases(TOOL_DEFS);
 
 module.exports = {
   registerWingguyInboxTools, legacyToolList, legacyToolCall, TOOL_DEFS, runInbox,
-  _test: { cleanBody, bodyText, senderTags, senderAddress, attachmentNames, wingguyMailBackend, resolveInbox, gmailThreadLink, parseAddressList, nameInText, writtenSince },
+  _test: { wantsReply, draftTranscript, RUNS, cleanBody, bodyText, senderTags, senderAddress, attachmentNames, wingguyMailBackend, resolveInbox, gmailThreadLink, parseAddressList, nameInText, writtenSince },
 };

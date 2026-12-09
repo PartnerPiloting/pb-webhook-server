@@ -602,9 +602,18 @@ function mountRecallMcp(app, log = console) {
     // "via" says which kind of link the call came in on: a shared secret cannot say who is
     // calling (Ashley Knowles' Claude ran as Guy on one, 14 Oct 2026), a personal link can.
     const via = isSharedSecret(req.params.token) ? 'shared' : 'personal';
-    hit(req, coachClientId ? `auth=ok tenant=${coachClientId} via=${via}` : 'auth=BAD');
+    // Which tool, and how long it took (Guy, 10 Dec 2026: an inbox run made ~50 calls back to back
+    // and the log could not say which tools they were). Name and action only - never the arguments.
+    const call = req.body && req.body.method === 'tools/call' ? (req.body.params || {}) : null;
+    const action = call && call.arguments && typeof call.arguments.action === 'string' ? `:${call.arguments.action.slice(0, 20)}` : '';
+    const toolNote = call ? ` tool=${String(call.name || '?').replace(/[^\w-]/g, '').slice(0, 60)}${action.replace(/[^\w:-]/g, '')}` : '';
+    hit(req, coachClientId ? `auth=ok tenant=${coachClientId} via=${via}${toolNote}` : 'auth=BAD');
     if (!coachClientId) {
       return res.status(401).json({ jsonrpc: '2.0', id: req.body?.id ?? null, error: { code: -32001, message: 'unauthorized' } });
+    }
+    if (call) {
+      const t0 = Date.now();
+      res.on('finish', () => console.log(`MCP2-TOOL-DONE${toolNote} tenant=${coachClientId} ms=${Date.now() - t0}`));
     }
     if (via === 'personal') connectorSeen.markSeen(coachClientId);
     const server = createRecallMcpServer(coachClientId, { hasFathom: await tenantHasFathom(coachClientId) });
