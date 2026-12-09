@@ -821,6 +821,12 @@
       ]
     },
     {
+      "phrase": "show my introductions to and from Ashley",
+      "tool": "wingguy_introductions",
+      "note": "Guy, 10 Dec 2026: his wording for one person's introductions both ways; used in his reply to David Gould about the introductions build. A first name matches everyone with that name - a full name narrows it.",
+      "where": []
+    },
+    {
       "phrase": "who do I know in hospitality?",
       "tool": "wingguy_search_people",
       "note": "Guy, 10 Dec 2026: David Gould asked for a search by role or industry - Wingguy only searched by name, company or email.",
