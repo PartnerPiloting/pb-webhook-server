@@ -98,6 +98,8 @@ async function getDossierRow(tenantId, personKey) {
   } finally { c.release(); }
 }
 
+const { maskSecrets } = require('../utils/secretMask');
+
 /** Recursively scrub every string in a payload — Postgres jsonb rejects lone surrogates outright. */
 function deepScrub(v) {
   if (typeof v === 'string') return scrub(v);
@@ -178,7 +180,9 @@ async function findDossierByName(tenantId, name) {
  * the LLM API.
  */
 function scrub(s) {
-  return String(s || '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, '').replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '$1');
+  // Keys and passwords are masked HERE as well as at serve time (utils/secretMask.js, 9 Dec 2026):
+  // this is the door to the LLM prompt and the stored payload, and neither should hold one.
+  return maskSecrets(String(s || '')).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, '').replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '$1');
 }
 
 /**
@@ -647,7 +651,8 @@ function formatLiveDossier(live) {
     lines.push(`\nNo LinkedIn thread on the record's Notes.`);
   }
   lines.push(`\n(Email history is NOT included in a live build — for that, wingguy_lead_correspondence email=${p.email || '<their email>'}. This person will get a full overnight dossier if they appear on the calendar or in the queue.)`);
-  return lines.join('\n');
+  // Masked on the way out too, so a dossier stored BEFORE 9 Dec 2026 cannot serve a key it kept.
+  return maskSecrets(lines.join('\n'));
 }
 
 // --- deep read (one LLM pass) ---
@@ -1083,7 +1088,8 @@ function formatDossier(row, opts = {}) {
     lines.push(`\nLATEST FROM THEM, FULL TEXT (no need to read the mailbox live):`);
     for (const t of fulls) lines.push(`--- ${t.date}${t.subject ? ` "${t.subject}"` : ''} ---\n${t.fullText}`);
   }
-  return lines.join('\n');
+  // Masked on the way out too, so a dossier stored BEFORE 9 Dec 2026 cannot serve a key it kept.
+  return maskSecrets(lines.join('\n'));
 }
 
 module.exports = { prepareDossiers, findDossierByName, getDossierRow, listOfferSignals, formatDossier, buildLiveMiniDossier, formatLiveDossier, scrub, parseJsonArrayLoose,
