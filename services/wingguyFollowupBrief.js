@@ -669,6 +669,17 @@ async function prepareFollowupBrief(tenant) {
       const settled = await require('./wingguyIntroductions').settleIntroductions(tenant);
       if (settled.checked) console.log(`[followupBrief] introductions settled: ${JSON.stringify(settled)}`);
     } catch (e) { console.warn(`[followupBrief] introductions pass failed (brief unaffected): ${e.message}`); }
+    // Every client's own introductions (10 Dec 2026): read the mailbox for introductions made and
+    // received (services/introductionsLog.js), and read any new calls into the profiles behind "who
+    // should I introduce?" (services/introductionMatcher.js). Decoration - never costs the brief.
+    try {
+      const swept = await require('./introductionsLog').sweepIntroductions(tenant);
+      console.log(`[followupBrief] introductions read from mailbox: ${JSON.stringify(swept)}`);
+    } catch (e) { console.warn(`[followupBrief] introductions mailbox read failed (brief unaffected): ${e.message}`); }
+    try {
+      const prof = await require('./introductionMatcher').refreshProfiles(tenant, { maxBuilds: 40 });
+      console.log(`[followupBrief] introduction profiles: ${JSON.stringify(prof)}`);
+    } catch (e) { console.warn(`[followupBrief] introduction profiles failed (brief unaffected): ${e.message}`); }
 
     const payload = {
       preparedAt: new Date().toISOString(),

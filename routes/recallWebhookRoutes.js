@@ -1305,6 +1305,8 @@ router.post('/mcp/:token', express.json(), async (req, res) => {
           ...require('../services/wingguyReconnectMcp').legacyToolList(),
           // Contacts warehouse lookup (who is X / their email) — shared defs with /mcp2.
           ...require('../services/wingguyContactsMcp').legacyToolList(),
+          // Introductions + search people by role - shared defs with /mcp2.
+          ...require('../services/wingguyIntroductionsMcp').legacyToolList(),
           // Transcript-store import (write-door for missed captures) — shared defs with /mcp2.
           ...require('../services/recallImportMcp').legacyToolList(),
           // Capture control (held queue, veto, real delete) — shared defs with /mcp2.
@@ -1342,6 +1344,7 @@ router.post('/mcp/:token', express.json(), async (req, res) => {
         || await require('../services/wingguyScoringMcp').legacyToolCall(toolName, args)
         || await require('../services/wingguyReconnectMcp').legacyToolCall(toolName, args)
         || await require('../services/wingguyContactsMcp').legacyToolCall(toolName, args)
+        || await require('../services/wingguyIntroductionsMcp').legacyToolCall(toolName, args)
         || await require('../services/captureControlMcp').legacyToolCall(toolName, args)
         || await require('../services/machineClipboardMcp').legacyToolCall(toolName, args)
         || await require('../services/wingguyInboxMcp').legacyToolCall(toolName, args)

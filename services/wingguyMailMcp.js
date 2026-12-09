@@ -613,10 +613,10 @@ async function finishOutbound({ tenant, prepared, cc, result, replyToMessageId }
   // --- Introduction log: an email introducing one of the coach's clients to someone becomes a
   // Referrals row, marked made once the send shows up (services/wingguyIntroductions.js).
   let introLine = '';
+  // A reply: who was on the email being answered. Both parties already on it = someone else's
+  // introduction, not the coach's. A failed read leaves it unknown and the draft is judged as before.
+  let repliedTo = null;
   try {
-    // A reply: who was on the email being answered. Both parties already on it = someone else's
-    // introduction, not the coach's. A failed read leaves it unknown and the draft is judged as before.
-    let repliedTo = null;
     if (replyToMessageId) {
       try {
         const orig = await mailProvider.getMessage(coach, replyToMessageId);
@@ -635,6 +635,19 @@ async function finishOutbound({ tenant, prepared, cc, result, replyToMessageId }
   } catch (e) {
     introLine = `⚠ This looks like an introduction but it was NOT logged (${e.message}) - log it with wingguy_referrals action=log direction="From Guy".\n`;
   }
+  // Every client's own introductions log (services/introductionsLog.js, 10 Dec 2026) - anyone they
+  // introduce counts, not only Guy's clients. Never throws. When Guy's Referrals line already
+  // spoke, this one stays quiet so the reply does not say it twice.
+  try {
+    const own = await require('./introductionsLog').logDrafted({
+      tenant,
+      recipients: [...recipients, ...mailProvider.toParticipants(cc)],
+      subject, text: htmlToText(html), threadId: result.threadId,
+      selfEmails: coachOwnEmails(coach),
+      repliedTo,
+    });
+    if (own && !introLine) introLine = own;
+  } catch (_) { /* logDrafted never throws; belt and braces */ }
   return { ledgerLine, followUpLine, introLine };
 }
 
@@ -1538,7 +1551,7 @@ const TOOL_DEFS = [
   {
     name: 'wingguy_create_draft',
     description:
-      'THE DOOR FOR "send X an email", "email X", "email me", "shoot them a note" - any ask to send or write an email, including one to the coach themselves. Create an email DRAFT (never sends) in the coach\'s own connected mailbox (Outlook, Gmail or other - whatever they linked) with hyperlinks intact. Never reply that you cannot send email: write the draft here instead and tell them it is in their Drafts folder to read and send. ALWAYS use this for email drafts, never any other email connector — links land exactly as written (other connectors rewrite them), and it threads: pass reply_to_message_id (from wingguy_find_message) and the draft lands IN the existing conversation. html_body is the full HTML body; put real <a href="...">text</a> links in and they are stored exactly as written; {{asset:key}} placeholders resolve to the asset library\'s stored URL. DEAD LINKS: a body carrying the URL of a RETIRED asset is refused outright - when a link moves, the old address is banned, so never reproduce a URL from an old email or from memory; take links from the asset library. ASSET GATE: library links in the body are logged per-lead at draft time, and a draft repeating an asset to the same lead is refused unless resend_ok — check wingguy_lead_history when unsure. FOLLOW-UP: creating the draft also stamps the lead\'s Follow-Up Date to 14 days out (To recipients that match a lead; never the coach\'s own address, and never pulled back from a later date already set), so the person enters the follow-up queue whether or not the tracking BCC is used. INTRODUCTIONS: a draft to exactly two people (To + Cc) that introduces one of the coach\'s clients to someone is logged in the coach\'s Referrals by itself (the reply says so) - never log it again with wingguy_referrals. Returns a draftId; the coach opens the draft, reads it, and sends it themselves.',
+      'THE DOOR FOR "send X an email", "email X", "email me", "shoot them a note" - any ask to send or write an email, including one to the coach themselves. Create an email DRAFT (never sends) in the coach\'s own connected mailbox (Outlook, Gmail or other - whatever they linked) with hyperlinks intact. Never reply that you cannot send email: write the draft here instead and tell them it is in their Drafts folder to read and send. ALWAYS use this for email drafts, never any other email connector — links land exactly as written (other connectors rewrite them), and it threads: pass reply_to_message_id (from wingguy_find_message) and the draft lands IN the existing conversation. html_body is the full HTML body; put real <a href="...">text</a> links in and they are stored exactly as written; {{asset:key}} placeholders resolve to the asset library\'s stored URL. DEAD LINKS: a body carrying the URL of a RETIRED asset is refused outright - when a link moves, the old address is banned, so never reproduce a URL from an old email or from memory; take links from the asset library. ASSET GATE: library links in the body are logged per-lead at draft time, and a draft repeating an asset to the same lead is refused unless resend_ok — check wingguy_lead_history when unsure. FOLLOW-UP: creating the draft also stamps the lead\'s Follow-Up Date to 14 days out (To recipients that match a lead; never the coach\'s own address, and never pulled back from a later date already set), so the person enters the follow-up queue whether or not the tracking BCC is used. INTRODUCTIONS: a draft to exactly two people (To + Cc) that reads as an introduction is recorded in the human\'s introductions by itself (the reply says so) - never log it again with wingguy_introductions or wingguy_referrals. Before drafting one, check the pair with wingguy_introductions action=met. Returns a draftId; the coach opens the draft, reads it, and sends it themselves.',
     zodSchema: {
       to: z.array(z.object({ email: z.string(), name: z.string().optional() })).describe(RECIP_DESC),
       subject: z.string().describe('The email subject line.'),

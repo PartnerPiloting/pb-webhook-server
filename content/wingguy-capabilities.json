@@ -88,6 +88,7 @@
       "items": [
         { "say": "rebuild my scoring", "does": "change what a good lead looks like for you, test it on real people before anything is saved, and undo it if you don't like it.", "tools": ["wingguy_scoring_get", "wingguy_scoring_propose", "wingguy_scoring_test", "wingguy_scoring_commit", "wingguy_scoring_revert"] },
         { "say": "who is Sarah and what's her email?", "does": "one lookup across your leads and everyone you've written to.", "tools": ["wingguy_find_person", "wingguy_contacts_status"] },
+        { "say": "who do I know in hospitality?", "does": "finds people by what they do, not their name - the headline and company of every LinkedIn connection and lead you have, plus what people told you on calls. People you have spoken to come first.", "tools": ["wingguy_search_people"], "added": "2026-12-10" },
         { "say": "add her as a lead", "does": "someone you met another way, or a person you've just been introduced to, goes in properly. Fix a city, email or phone the same way, or tag people into a list.", "tools": ["wingguy_create_lead", "wingguy_update_lead", "wingguy_tag_lead"] },
         { "say": "note that on Tom's record", "does": "a side business, a name, a link they sent you - it's added to that person's notes with the date, and it's there when you ask about them before a call.", "tools": ["wingguy_update_lead"], "added": "2026-12-09" },
         { "say": "save Jane Smith to my contacts", "does": "someone you want on file but aren't working on - their details are kept and they only show when you search.", "tools": ["wingguy_save_contact"], "added": "2026-11-26" },
@@ -126,7 +127,8 @@
       "needs": "mailbox",
       "items": [
         { "say": "email Sarah about Thursday", "does": "a real draft in your Drafts folder, links intact, on the right thread.", "tools": ["wingguy_create_draft", "wingguy_find_message"] },
-        { "say": "what did she say in her last email?", "does": "it reads it to you, or shows the whole back-and-forth with one person and what you've already sent them.", "tools": ["wingguy_read_message", "wingguy_lead_correspondence", "wingguy_lead_replied_since", "wingguy_lead_history"] }
+        { "say": "what did she say in her last email?", "does": "it reads it to you, or shows the whole back-and-forth with one person and what you've already sent them.", "tools": ["wingguy_read_message", "wingguy_lead_correspondence", "wingguy_lead_replied_since", "wingguy_lead_history"] },
+        { "say": "who have I introduced Sarah to?", "does": "every introduction you have made, and every one made to you, read from your own email - including the ones you wrote yourself in Gmail or Outlook. Ones made on LinkedIn or in person go in when you tell it.", "tools": ["wingguy_introductions"], "added": "2026-12-10" }
       ]
     },
     {
@@ -151,6 +153,7 @@
       "needs": "notes",
       "items": [
         { "say": "draft the follow-up from my last call", "does": "Wingguy reads the transcript and writes the email from what was actually said.", "tools": ["wingguy_dossier", "recall_latest_transcript", "recall_find_transcript", "fathom_list_meetings", "fathom_transcript"], "start": true },
+        { "say": "who should I introduce?", "does": "Wingguy reads each recorded call once - what the person is after, what they offer - and suggests up to five pairs from the last 90 days who should meet, each with the reason. It never suggests two people already introduced, and it only drafts the ones you say yes to.", "tools": ["wingguy_introductions"], "added": "2026-12-10" },
         { "say": "here's the transcript from a call you missed", "does": "paste it in and it's filed against the right person.", "tools": ["recall_import_transcript"] },
         { "say": "what recordings are you holding?", "does": "see every call Wingguy keeps, stop one before it's stored, or delete any of it for good. It's your data.", "tools": ["wingguy_recordings", "wingguy_recording_veto", "wingguy_recording_release", "wingguy_recording_delete", "wingguy_recordings_purge"] },
         { "say": "name my last recording", "does": "if you record calls with Wispr Flow, connect it once in your portal (Settings, Your Meeting Recorder) and Wingguy collects them by itself - someone else's Zoom, Meet, Teams or a call in person. When it can't tell who a call was with, it asks you once.", "tools": ["wingguy_name_recording"], "added": "2026-12-02" }

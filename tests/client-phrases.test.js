@@ -55,6 +55,7 @@ const MODULES = {
   'services/wingguyCampaignSettingsMcp.js': require('../services/wingguyCampaignSettingsMcp'),
   'services/wingguyLeadsMcp.js': require('../services/wingguyLeadsMcp'),
   'services/wingguyContactsMcp.js': require('../services/wingguyContactsMcp'),
+  'services/wingguyIntroductionsMcp.js': require('../services/wingguyIntroductionsMcp'),
   'services/recallImportMcp.js': require('../services/recallImportMcp'),
   'services/captureControlMcp.js': require('../services/captureControlMcp'),
   'services/wisprMcp.js': require('../services/wisprMcp'),

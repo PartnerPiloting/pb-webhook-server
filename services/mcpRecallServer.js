@@ -34,6 +34,7 @@ const { registerWingguyGetStartedTools } = require('./wingguyGetStartedMcp');
 const { registerRecallImportTools } = require('./recallImportMcp');
 const { registerCaptureControlTools } = require('./captureControlMcp');
 const { registerWingguyContactsTools } = require('./wingguyContactsMcp');
+const { registerWingguyIntroductionsTools } = require('./wingguyIntroductionsMcp');
 const { registerMachineClipboardTools } = require('./machineClipboardMcp');
 const { registerWingguyInboxTools } = require('./wingguyInboxMcp');
 const { registerWingguyTopUpTools } = require('./wingguyTopUpMcp');
@@ -560,6 +561,8 @@ function createRecallMcpServer(coachClientId = DEFAULT_COACH_CLIENT_ID, { hasFat
   registerWingguyReconnectTools(server, coachClientId);
   // Contacts warehouse ("who is Bob, what's their email?" - one lookup across every feed).
   registerWingguyContactsTools(server, coachClientId);
+  // Introductions (who I introduced to whom, who should I introduce, who do I know in X).
+  registerWingguyIntroductionsTools(server, coachClientId);
   // Transcript-store import (the write-door for missed captures — Zoom AI Companion etc.).
   registerRecallImportTools(server, coachClientId);
   // Capture control (the client's hands on their own store — held queue, veto, real delete).

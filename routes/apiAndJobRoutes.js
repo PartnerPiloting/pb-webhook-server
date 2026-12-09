@@ -1287,6 +1287,42 @@ router.post("/api/followup-brief/prepare", async (req, res) => {
 });
 
 /**
+ * POST /api/introductions/run?tenant=X[&suggest=1][&days=N][&builds=N]
+ * One client's introductions pass by hand (services/introductionsLog.js + introductionMatcher.js):
+ * read their mailbox for introductions made and received, read new calls into the profiles, and -
+ * with suggest=1 - return today's suggested introductions (nothing is drafted or sent). The same
+ * pass rides the overnight follow-up brief; this is for a first run and for checking it.
+ * Auth: Bearer PB_WEBHOOK_SECRET.
+ */
+router.post("/api/introductions/run", async (req, res) => {
+  const authHeader = req.headers.authorization;
+  const secret = process.env.PB_WEBHOOK_SECRET || process.env.DEBUG_API_KEY;
+  if (!secret || !authHeader || !authHeader.includes(secret)) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+  const tenant = typeof req.query.tenant === 'string' ? req.query.tenant.trim() : '';
+  if (!tenant) return res.status(400).json({ ok: false, error: 'tenant is required' });
+  const out = { ok: true, tenant };
+  try {
+    out.mailbox = await require('../services/introductionsLog').sweepIntroductions(tenant, { days: parseInt(req.query.days, 10) || undefined });
+  } catch (e) { out.mailbox = { error: e.message }; }
+  try {
+    out.profiles = await require('../services/introductionMatcher').refreshProfiles(tenant, { maxBuilds: Math.min(parseInt(req.query.builds, 10) || 20, 80) });
+  } catch (e) { out.profiles = { error: e.message }; }
+  try {
+    const rows = await require('../services/introductionsLog').listRows(tenant);
+    out.introductions = rows.map((r) => require('../services/introductionsLog').formatRow(r));
+  } catch (e) { out.introductions = { error: e.message }; }
+  if (req.query.suggest) {
+    try {
+      const s = await require('../services/introductionMatcher').suggestIntroductions(tenant);
+      out.suggestions = { note: s.note, considered: s.profiles.length, pairs: s.suggestions.map((x) => ({ a: x.a.name, b: x.b.name, why: x.why, for_a: x.for_a, for_b: x.for_b })) };
+    } catch (e) { out.suggestions = { error: e.message }; }
+  }
+  return res.json(out);
+});
+
+/**
  * GET /debug-render-services
  * Lists every Render service/cron on this owner (id, name, type) so we can look up log resource IDs.
  * Auth: Bearer PB_WEBHOOK_SECRET (same as debug-render-logs).

@@ -715,7 +715,7 @@
     {
       "phrase": "introduce Sarah to Tom",
       "tool": "wingguy_create_draft",
-      "note": "The playbook topic MAKING INTRODUCTIONS has told clients to say this since before the registry had it; Guy's group email 'I know a Guy.... Introducing' (drafted 3 Dec 2026) repeats it. The draft tool writes the two-sided introduction and logs it in Referrals.",
+      "note": "The playbook topic MAKING INTRODUCTIONS has told clients to say this since before the registry had it; Guy's group email 'I know a Guy.... Introducing' (drafted 3 Dec 2026) repeats it. The draft tool writes the two-sided introduction and records it in the client's introductions (and, for Guy, in Referrals when one of his clients is in it).",
       "where": [
         "docs/client-playbook.md",
         "content/client-emails/i-know-a-guy-introducing.md"
@@ -778,6 +778,30 @@
       "where": [
         "content/wingguy-capabilities.json",
         "docs/client-playbook.md"
+      ]
+    },
+    {
+      "phrase": "who should I introduce?",
+      "tool": "wingguy_introductions",
+      "note": "Guy, 10 Dec 2026: David Gould built introduction suggestions by hand in his daily checks; this is the same thing for every client, read from their recorded calls.",
+      "where": [
+        "content/wingguy-capabilities.json"
+      ]
+    },
+    {
+      "phrase": "who have I introduced Sarah to?",
+      "tool": "wingguy_introductions",
+      "note": "Guy, 10 Dec 2026: every introduction made and received, read from the client's own email. Guy's Claude said David had introduced nobody to Guy when he had introduced four - the old log only saw drafts Guy made through Wingguy.",
+      "where": [
+        "content/wingguy-capabilities.json"
+      ]
+    },
+    {
+      "phrase": "who do I know in hospitality?",
+      "tool": "wingguy_search_people",
+      "note": "Guy, 10 Dec 2026: David Gould asked for a search by role or industry - Wingguy only searched by name, company or email.",
+      "where": [
+        "content/wingguy-capabilities.json"
       ]
     }
   ],
