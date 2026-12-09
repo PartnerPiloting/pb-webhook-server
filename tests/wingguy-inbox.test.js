@@ -423,6 +423,64 @@ function fakeClient({ archiveOk = true } = {}) {
     assert.ok(d.includes('NOT ACCEPTED YET (only when') && d.includes('Never say an invite "failed"') && d.includes('never re-book or move the meeting unless asked'), 'the description says what it is and is not');
   });
 
+  // Guy, 9 Dec 2026: "Looking forward to Monday at 2pm" went to Jessica Carroll on 8 Dec - agreed on
+  // the call, never booked. His own sentence is checked against the calendar.
+  await t("a day and time named in a sent email with nothing in the calendar that day is listed; booked, offered and asked ones are not", async () => {
+    const nt = require('../services/wingguyNamedTimes');
+    // The reading rules on their own.
+    assert.deepStrictEqual(nt.namedDays('Looking forward to Monday at 2pm - I\'ll take you through it then.', '2026-12-08').map((d) => [d.iso, d.time]), [['2026-12-14', '2pm']]);
+    assert.deepStrictEqual(nt.namedDays('We are booked for Tuesday 12 January, 10:00 am Melbourne time.', '2026-12-07').map((d) => [d.iso, d.time]), [['2027-01-12', '10:00am']]);
+    assert.deepStrictEqual(nt.namedDays('See you at 10:30am on Thursday.', '2026-12-08').map((d) => d.iso), ['2026-12-10']);
+    assert.deepStrictEqual(nt.namedDays('Speak tomorrow at 3pm.', '2026-12-08').map((d) => d.iso), ['2026-12-09']);
+    assert.strictEqual(nt.namedDays('Would Thursday at 2pm suit you?', '2026-12-08').length, 0, 'a question is an offer');
+    assert.strictEqual(nt.namedDays('Good to chat. We spoke Monday at 2pm about this.', '2026-12-08').length, 0, 'looking back');
+    assert.strictEqual(nt.namedDays('Catch you Monday. A couple of links before Monday:', '2026-12-08').length, 0, 'no clock time, no promise');
+    assert.strictEqual(nt.namedDays('My friend said sunny at 2pm is best, and the wedding at 3pm.', '2026-12-08').length, 0, 'words that only start like a weekday');
+
+    const mk = (threads) => ({ list: async () => ({ threads, more: false, next: null, total: threads.length }) });
+    const one = { id: 'T1', subject: 's', count: 1, unread: false, last: { date: Date.UTC(2026, 11, 1), from: 'a@b.com', to: 'me@x.com', text: 't', attachments: [] } };
+    const bris = (y, m, d, h, min = 0) => Date.UTC(y, m - 1, d, h - 10, min);
+    const me = { email: 'guy@x.com', self: true, responseStatus: 'accepted' };
+    const to = (name, email) => [{ name, email }];
+    const sent = [
+      { date: bris(2026, 12, 8, 17, 49), subject: 'Great to meet you, Jessica', to: to('Jessica Carroll', 'jessica@tbl.com.au'), text: 'Great to meet you today.\nLooking forward to Monday at 2pm - I\'ll take you through it properly then.' },
+      { date: bris(2026, 12, 7, 9), subject: 'Re: Tentative', to: to('', 'sam.saad@ignitecfo.com.au'), text: 'No problem - I have moved us to Tuesday 12 January, 10:00 am Melbourne time.' },
+      { date: bris(2026, 12, 6, 9), subject: 'Times', to: to('Olive Offer', 'olive@o.com'), text: 'I can do Thursday at 2pm or Friday at 10am.' },
+      { date: bris(2026, 12, 5, 9), subject: 'Old then new', to: to('Ned New', 'ned@n.com'), text: 'See you Monday at 9am.' },
+      { date: bris(2026, 12, 8, 9), subject: 'Changed', to: to('Ned New', 'ned@n.com'), text: 'Change of plan - see you Friday at 9am.' },
+      { date: bris(2026, 12, 8, 10), subject: 'Dear all', to: [...to('A', 'a@a.com'), ...to('B', 'b@b.com'), ...to('C', 'c@c.com'), ...to('D', 'd@d.com')], text: 'The group call is Thursday at 4pm.' },
+      { date: bris(2026, 12, 8, 11), subject: 'Note to self', to: to('Guy', 'guyralphwilson@gmail.com'), text: 'Dentist Thursday at 4pm.' },
+      { date: bris(2026, 12, 8, 12), subject: 'Booked one', to: to('Bea Booked', 'bea@b.com'), text: 'Looking forward to Thursday at 11am.' },
+    ];
+    const events = [
+      { summary: 'Sam Saad FCPA & Guy Wilson', start: new Date(bris(2027, 1, 12, 9)).toISOString(), attendees: [me, { email: 'sam.saad81@hotmail.com', responseStatus: 'accepted' }] },
+      { summary: 'Ned & Guy', start: new Date(bris(2026, 12, 11, 9)).toISOString(), attendees: [me, { email: 'ned@n.com', responseStatus: 'needsAction' }] },
+      { summary: 'Bea Booked & Guy Wilson', start: new Date(bris(2026, 12, 10, 11)).toISOString(), attendees: [me] },
+      { summary: 'Jessica Carroll & Guy Wilson', status: 'cancelled', start: new Date(bris(2026, 12, 14, 14)).toISOString(), attendees: [me, { email: 'jessica@tbl.com.au' }] },
+      { summary: 'Jessica Carroll & Guy Wilson', start: new Date(bris(2026, 12, 21, 14)).toISOString(), attendees: [me, { email: 'jessica@tbl.com.au', responseStatus: 'accepted' }] },
+    ];
+    const base = {
+      clientService: { getClientById: async (id) => ({ clientId: id, unipileAccountId: 'a', emailProvider: 'unipile' }), getAllClients: async () => [] },
+      mailProvider: { hasMailbox: () => true, activeMailProvider: () => 'unipile' },
+      approvals: async () => [], scheduledAhead: async () => [],
+      upcomingMeetings: async () => events, sentWithText: async () => sent,
+      nowMs: bris(2026, 12, 9, 8),
+    };
+    const out = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, backendOverride: mk([one]) });
+    assert.ok(/TIMES YOU NAMED IN AN EMAIL THAT ARE NOT IN YOUR CALENDAR \(1\)/.test(out.text), out.text);
+    assert.ok(/Jessica Carroll <jessica@tbl\.com\.au> - on .*8 Dec.* you wrote "Looking forward to Monday at 2pm[^"]*" \("Great to meet you, Jessica"\) - that is Monday,? 14 Dec, 2pm - nothing with them is in your calendar that day \(the next thing with them is Monday,? 21 Dec/.test(out.text), out.text);
+    assert.ok(!/sam\.saad|Olive|Ned New|Dear all|Note to self|Bea Booked/.test(out.text.split('thread_id=T1')[0].split('TIMES YOU NAMED')[1]), out.text);
+    assert.ok(out.text.indexOf('TIMES YOU NAMED') < out.text.indexOf('thread_id=T1'), 'before the inbox');
+    const booked = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, upcomingMeetings: async () => [...events, { summary: 'Jess', start: new Date(bris(2026, 12, 14, 14)).toISOString(), attendees: [me, { email: 'jessica@tbl.com.au' }] }], backendOverride: mk([one]) });
+    assert.ok(!/TIMES YOU NAMED/.test(booked.text), 'once it is in the calendar nothing is said');
+    const client = await runInbox({ action: 'list' }, 'Sam-Noble', { ...base, backendOverride: mk([one]) });
+    assert.ok(!/TIMES YOU NAMED/.test(client.text), 'a client never sees it');
+    const broken = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, sentWithText: async () => { throw new Error('gmail down'); }, backendOverride: mk([one]) });
+    assert.ok(/thread_id=T1/.test(broken.text) && !/TIMES YOU NAMED/.test(broken.text), 'sent mail that cannot be read never hides the inbox');
+    const d = TOOL_DEFS[0].description;
+    assert.ok(d.includes('NAMED BUT NOT BOOKED (only when') && d.includes('"worth a check", never "you forgot"') && d.includes('Never book unasked'), 'the description says what it is and is not');
+  });
+
   // ---- Outlook: an email sits in ONE folder, so archive is a move, not a label coming off.
   // A fake of Wingguy's mail link (Unipile) behind global.fetch. `moves` is how the fake mailbox
   // behaves: 'thread' = one PUT carries the whole conversation, 'one' = one message per PUT,

@@ -165,6 +165,8 @@ function excerpt(text, max) {
 
 const SENT_LOOKBACK_MS = 14 * 24 * 3600 * 1000;
 const SENT_MAX = 80;
+const NAMED_SENT_MAX = 150;
+const SENT_TEXT_CACHE = new Map();
 
 /** "Simon Steele <s@x.com>, "Ng, Amy" <a@y.com>, bare@z.com" -> [{ name, email }] */
 function parseAddressList(raw) {
@@ -299,6 +301,26 @@ function gmailBackend() {
         }
       }
       return { sent, truncated: !!data.nextPageToken };
+    },
+    // The same mail WITH its words, for the "named a time, not booked" check. A sent email never
+    // changes, so each is read once per server run.
+    async sentTextSince(sinceMs, max = NAMED_SENT_MAX) {
+      const { data } = await gmail.users.messages.list({ userId: 'me', q: `in:sent after:${Math.floor(sinceMs / 1000)}`, maxResults: max });
+      const ids = (data.messages || []).map((m) => m.id);
+      const out = [];
+      for (let i = 0; i < ids.length; i += 10) {
+        const batch = await Promise.all(ids.slice(i, i + 10).map(async (id) => {
+          if (SENT_TEXT_CACHE.has(id)) return SENT_TEXT_CACHE.get(id);
+          const m = await gmail.users.messages.get({ userId: 'me', id, format: 'full' }).then((r) => r.data).catch(() => null);
+          if (!m) return null;
+          const row = { id, date: Number(m.internalDate), subject: header(m, 'Subject'), to: parseAddressList(header(m, 'To')), text: cleanBody(bodyText(m.payload)) };
+          if (SENT_TEXT_CACHE.size > 600) SENT_TEXT_CACHE.clear();
+          SENT_TEXT_CACHE.set(id, row);
+          return row;
+        }));
+        out.push(...batch.filter(Boolean));
+      }
+      return out;
     },
     async read(id) {
       const { data } = await gmail.users.threads.get({ userId: 'me', id, format: 'full' });
@@ -587,6 +609,52 @@ async function notAcceptedLines(tenant, deps = {}) {
   ];
 }
 
+/**
+ * Guy only: a day and time he named in one of his own emails that the calendar does not back up
+ * (Guy, 9 Dec 2026). On 8 Dec his follow-up to Jessica Carroll said "Looking forward to Monday at
+ * 2pm" - agreed out loud on the call, never booked. The reading rules are in wingguyNamedTimes; this
+ * brings the last fortnight of sent mail and the live calendar to them.
+ */
+const NAMED_LOOKBACK_DAYS = 14;
+const NAMED_AHEAD_DAYS = 60;
+
+async function namedNotBookedLines(tenant, inbox, deps = {}) {
+  if (tenant !== TENANT) return [];
+  const live = !Object.keys(deps).length;
+  if (!live && !(deps.sentWithText && deps.upcomingMeetings)) return [];   // tests bring both or get nothing
+  const q = require('./scheduledEmails');
+  const nt = require('./wingguyNamedTimes');
+  const now = deps.nowMs || Date.now();
+  const dayOf = (ms) => q.localParts(ms, q.COACH_TZ).dateStr;
+  try {
+    let sent;
+    if (deps.sentWithText) sent = await deps.sentWithText();
+    else if (inbox && inbox.backend && typeof inbox.backend.sentTextSince === 'function') sent = await inbox.backend.sentTextSince(now - NAMED_LOOKBACK_DAYS * 86400000);
+    else return [];
+    const own = new Set([...((inbox && inbox.who && inbox.who.own) || []), GUY_GMAIL]);
+    const promises = nt.promisedDays(
+      (sent || []).filter((s) => !(s.to || []).some((p) => OWN_SYSTEM.some((re) => re.test(p.email)))).map((s) => ({ ...s, day: dayOf(s.date) })),
+      { own, todayIso: dayOf(now) },
+    ).filter((p) => p.iso <= dayOf(now + NAMED_AHEAD_DAYS * 86400000));
+    if (!promises.length) return [];
+    const lastDay = promises[promises.length - 1].iso;
+    const until = Math.max(now + 30 * 86400000, Date.parse(`${lastDay}T00:00:00Z`) + 31 * 86400000);
+    const events = (await (deps.upcomingMeetings || upcomingMeetings)(tenant, now - 86400000, until))
+      .map((ev) => ({ ev, ms: eventStartMs(ev) })).filter((e) => e.ms !== null).map((e) => ({ ...e, day: dayOf(e.ms) }));
+    const missing = nt.notInCalendar(promises, events);
+    if (!missing.length) return [];
+    const dayLabel = (iso) => q.whenLabel(Date.parse(`${iso}T02:00:00Z`)).replace(/,\s*\d{1,2}:\d{2}\s*[ap]m$/i, '');
+    return [
+      `TIMES YOU NAMED IN AN EMAIL THAT ARE NOT IN YOUR CALENDAR (${missing.length}) - your sent mail of the last ${NAMED_LOOKBACK_DAYS} days checked against the live calendar. See NAMED BUT NOT BOOKED:`,
+      ...missing.map((p) => `  - ${p.name ? `${p.name} <${p.email}>` : p.email} - on ${brisbaneTime(p.sentMs)} you wrote "${p.quote}" ("${p.subject || '(no subject)'}") - that is ${dayLabel(p.iso)}, ${p.time} - nothing with them is in your calendar that day${p.nextMs ? ` (the next thing with them is ${q.whenLabel(p.nextMs)})` : ''}`),
+      '',
+    ];
+  } catch (e) {
+    console.warn(`[wingguyInbox] named-not-booked check: ${e.message}`);
+    return [];
+  }
+}
+
 /** Why this mailbox cannot clear emails right now (words to pass on), or null. Never throws. */
 async function clearBlock(inbox) {
   if (typeof inbox.backend.clearBlock !== 'function') return null;
@@ -712,7 +780,7 @@ async function runList(args, inbox, tenant, deps) {
   }
 
   // Guy, 2 Nov 2026: an empty inbox must not hide them, so they come first and on every first page.
-  const head = [...await instructionLines(tenant, deps), ...(offset ? [] : [...await goingOutLines(tenant, deps), ...await notAcceptedLines(tenant, deps), ...await approvalLines(tenant, deps)])];
+  const head = [...await instructionLines(tenant, deps), ...(offset ? [] : [...await goingOutLines(tenant, deps), ...await notAcceptedLines(tenant, deps), ...await namedNotBookedLines(tenant, inbox, deps), ...await approvalLines(tenant, deps)])];
   if (!offset && threads.length) head.push(...clearBlockLines(await clearBlock(inbox)));
   if (!threads.length) {
     let empty = offset ? 'No more emails - that was the end of the inbox.' : 'Your inbox is empty.';
@@ -940,6 +1008,7 @@ const TOOL_DEFS = [
       'If they ask to see everything at once, show it - but one at a time is the default, every time.\n\n' +
       'YOUR OWN EMAILS WAITING (only when the list has a YOUR OWN EMAILS WAITING FOR YOUR OK section): these are emails the person is SENDING, not inbox emails - never count them in the inbox numbers or mix them into the jobs. Straight after "That\'s your inbox done." - or, when the inbox is empty, straight after "Your inbox is clear." - ask in one message, with the real count and the soonest send: "4 of your own emails need your OK before Wednesday - they won\'t go without it. Go through them now?" then "1 Yes" / "2 Later" and "Type a number." On 1, take them ONE AT A TIME the same way: show each with the tool named on its line (action=show), then choices 1 Approve it / 2 Change it / 3 Skip this week (for a one-off: 3 Cancel it) / 4 Later. Approve, change, skip or cancel ONLY on their number. Weekly client emails that are not approved never go. When there is no such section, say nothing about it. Guy, 2 Nov 2026 - his approvals were lapsing on days he did not open the review.\n\n' +
       'YOUR OWN EMAILS SCHEDULED (only when the list has a YOUR OWN EMAILS SCHEDULED TO SEND section): these are emails the person has ALREADY agreed and scheduled to one person each - they send by themselves, no OK needed, and they are not inbox emails: never count them in the inbox numbers or make jobs of them. They are the FIRST thing you say, before the one-line inbox count, as a short block: a line "Going out today and tomorrow:" then one line each - who, the subject, the time (TODAY / TOMORROW as the list gives it); when the list says none, say "Nothing of yours goes out today or tomorrow." Then "Later:" with one SHORT line each - the day, who - for EVERY one the list gives, in order: never trim it, never "and 4 more" (Guy, 9 Dec 2026: he wants all of his individual scheduled emails in front of him, not only the next two days). Finish the block with one line - "They go by themselves - say \'show me Joe\'s\' to read one, or tell me to move or cancel one." - then go straight on to the inbox in the same message; do not stop and wait. On "show me X\'s": wingguy_scheduled_emails action=show with that id, in full. Edit, move or cancel ONLY on their word. If they have rescheduled a meeting an email names, say so and offer to move or cancel it. When there is no such section, say nothing about it.\n\n' +
+      'NAMED BUT NOT BOOKED (only when the list has a TIMES YOU NAMED IN AN EMAIL THAT ARE NOT IN YOUR CALENDAR block; the coach only): each line is a day and time they wrote in one of their own emails to one person, where the live calendar has nothing with that person on that day. Say it right after the not-accepted meetings and before the inbox count, one short line each: who, the day and time, and their own words. It is a prompt to check, not proof - the meeting may be booked under another name or address, or the time was only floated - so say "worth a check", never "you forgot". Offer to book it: wingguy_check_time for that day and time, then wingguy_book_meeting ONLY on their word. Never book unasked. If they say it is fine or not a meeting, drop it and move on.\n\n' +
       'NOT ACCEPTED YET (only when the list has a MEETINGS IN THE NEXT 7 DAYS WHERE THE GUEST HAS NOT ACCEPTED section): these are the person\'s own upcoming meetings where the guest has not answered the calendar invite, or has declined - a fact from the calendar, not an inbox email: never count them in the inbox numbers. Say them straight after the scheduled-emails block (or first, when there is none), before the inbox count, as one short block: "Not accepted yet:" then one line each - the day and time, who - for every one the list gives; a DECLINED one is said as declined and comes first. Then one line: "Not accepting is often nothing - but an invite can also fail to land. Say \'chase Anthony\' and I\'ll draft a short note with the time and the link." and go straight on to the inbox in the same message. Never say an invite "failed" or "did not arrive" - all the calendar knows is that no answer has come back (Guy, 9 Dec 2026: Anthony Walker accepted on his side twice and neither answer reached the calendar). On "chase X": wingguy_lead_correspondence first - if they have written to that person since the meeting was booked, say so - then a short draft with wingguy_create_draft giving the day, the time on both clocks and the meeting link; never re-book or move the meeting unless asked. When there is no such section, say nothing about it.\n\n' +
       'PILE NAMES: when you name groups, use Needs you (the jobs), Worth knowing and Can go (the easy clear) - the names the person has been told.\n\n' +
       'QUICK THANKS: when a real person wrote to them personally and a short reply would be the courteous thing - a client explaining something, someone answering their question, a favour, good news, a kind word - it is a job: "Worth a quick thanks?" with a one-line reply drafted in their voice, NEVER in the easy clear. Its choices are exactly: 1 Put it in my Drafts (wingguy_create_draft as a threaded reply, reply_to_message_id from the list - it lands in their Drafts and THEY press send; Wingguy never sends, so never say "send"), 2 Change it (they say how, you rewrite and show it again), 3 No reply needed. Archive it only after they have decided. Not for emails that expect no reply: calendar acceptances, automatic notices, their own system reports, newsletters, receipts, copies of mail they sent. Their business runs on relationships - an email from a person never disappears unanswered without their say-so.\n\n' +
