@@ -1179,6 +1179,11 @@ or pace, say **show me my campaign settings**. And everyone who's accepted is al
   you. Try your other one, or tell me which you'd rather use.
 - **The page says Reconnecting?** In the small hours the machine restarts itself. Leave the tab
   open and it comes back within a few minutes.
+- **A Cloudflare page saying "Error 1033" or "Tunnel error"?** That's the door telling you it can't
+  reach your machine just now. It nearly always means the machine is restarting - it does that by
+  itself in the small hours, and sometimes on the day it's built while I'm still finishing it.
+  Nothing is lost, and Linked Helper picks up by itself once the machine is back. Wait five minutes
+  and refresh the page. If it's still there after fifteen, email me a screenshot.
 - Still stuck? Email me a screenshot of what you're seeing.
 
 **If you were given an icon on your desktop instead.** That was the earlier way in, and I'm moving
@@ -1910,6 +1915,19 @@ Follow-Ups screen).
 
 People from your old conversations come first. Search people get the last five places of the day, at the
 bottom of the list - more if there aren't enough old conversations to fill it. Nobody shows up twice.
+
+**How many you get a day.** Your list is up to 20 people a day, and **Show more** adds ten whenever
+you want to keep going. It's never padded - if fewer than 20 are waiting, you get fewer.
+
+While you still have old conversations waiting, they fill most of the list and search people take the
+last five places. Once your old conversations run out, search people fill the whole list - but only
+the ones who've already arrived. Your Linked Helper machine brings them in at about 5 a day on a
+Standard licence, because Standard only hands 20 people a day across to Wingguy and your campaign
+needs its share. On Pro it's about 25 a day.
+
+So a search on its own gives you around 5 new people a day on Standard, and a full 20 on Pro. If
+you've worked through your old conversations and want 20 a day from searches, tell me and we'll work
+out the best way to get you there.
 
 **From a search - how.** On LinkedIn, search for the people you want and click **People**. Set
 **Connections** to **1st** only, and add one more filter - a job title, a city. (All of your connections

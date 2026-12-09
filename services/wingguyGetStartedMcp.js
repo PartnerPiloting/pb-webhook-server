@@ -454,6 +454,15 @@ const MATCH_STOPWORDS = new Set(['what', 'about', 'your', 'you', 'the', 'and', '
 // exists to prevent. (Bare "connection" is deliberately NOT a key - "my connection sent me a
 // text" is not about the invite note.)
 const TOPIC_ALIASES = [
+  // David Gould, 5 Dec 2026: "Why won't my Linked Helper machine load? The link ... shows Error 1033
+  // Cloudflare Tunnel error" was a miss. The answer is a line in "If it doesn't open" in OPEN YOUR LINKED
+  // HELPER MACHINE (Guy, 9 Dec 2026). The second alias catches the same question without the error words.
+  [[/\b(1033|cloudflare|tunnel error)\b/], 'OPEN YOUR LINKED HELPER MACHINE'],
+  [[/\b(machine|vps)\b/, /\b(won'?t|will not|doesn'?t|does not|can'?t|cannot|not) (load|open|come up|connect)\w*\b/], 'OPEN YOUR LINKED HELPER MACHINE'],
+  // David Gould, 6 Dec 2026: "How do I make the Reconnect list on my Today page give me 20 people a day
+  // (including people brought in from a connections search) until the search is finished?" was a miss.
+  // "How many you get a day" in YOUR RECONNECT LIST (Guy, 9 Dec 2026).
+  [[/\breconnect\b/, /\b(how many|\d+ (people )?(a|per|each) day|(a|per|each) day|daily|more people)\b/], 'YOUR RECONNECT LIST'],
   // Guy, 30 Nov 2026: "wingguy what are the limits" landed on WINGGUY LEARNING (a one-word tie) and there
   // was no limits topic at all. YOUR LIMITS gathers LinkedIn's and Linked Helper's limits in one place.
   // Spend, key, credit and recorder limits belong to their own topics, so they are fenced out.
@@ -1022,8 +1031,15 @@ const OPEN_MACHINE_TOPIC = /^OPEN YOUR LINKED HELPER MACHINE\b/i;
 // Only consulted for a client who has a link, so it cannot change anyone else's answer.
 const OPEN_MACHINE_ASK = /\b(open|get (in ?to|on ?to)|access|connect to|log ?in ?to|remote (in ?to|on ?to))\b.*\b(machine|vps|server|linked ?helper)\b/i;
 
+// A client whose link will NOT open needs the "If it doesn't open" help, not the same link again.
+// David Gould, 5 Dec 2026: "Why won't my Linked Helper machine load? ... Error 1033 Cloudflare Tunnel
+// error" was handed his link back, and his Claude logged a gap. The same for a file on or off the
+// machine - that section lives in the topic too. These asks skip the link and get the written topic.
+const MACHINE_NEEDS_TOPIC = /\b(1033|cloudflare|tunnel|errors?|won'?t|will not|can'?t|cannot|doesn'?t|does not|isn'?t|not (load|open|work|connect|com)\w*|reconnecting|blank|black screen|stuck|no code|not allowed|files?|csv|lhd2)\b/i;
+
 /** The caller's own machine link answer, or null when they have no link (or the lookup fails). */
-async function machineLinkAnswer(tenant) {
+async function machineLinkAnswer(tenant, ask = '') {
+  if (MACHINE_NEEDS_TOPIC.test(String(ask))) return null;
   try {
     const me = await clientService.getClientById(tenant);
     if (!me || !me.machineLink) return null;
@@ -1112,7 +1128,7 @@ async function runLearn(args = {}, tenant = TENANT) {
   }
 
   if (OPEN_MACHINE_ASK.test(topicArg)) {
-    const linked = await machineLinkAnswer(tenant);
+    const linked = await machineLinkAnswer(tenant, topicArg);
     if (linked) {
       await learning.stamp(tenant, 'topic', 'OPEN YOUR LINKED HELPER MACHINE (web link)');
       return withMemoryFooter({ text: linked });
@@ -1143,7 +1159,7 @@ async function runLearn(args = {}, tenant = TENANT) {
   // their row means the link is the answer, and the icon topic is served only to those still
   // on the icon. One source for the wording - wingguy_open_machine's own answer.
   if (OPEN_MACHINE_TOPIC.test(topic.title)) {
-    const linked = await machineLinkAnswer(tenant);
+    const linked = await machineLinkAnswer(tenant, topicArg);
     if (linked) return withMemoryFooter({ text: linked });
   }
 

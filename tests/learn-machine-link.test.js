@@ -77,6 +77,30 @@ const onIcon = { clientId: 'Sam-Noble', clientName: 'Sam Noble', machineLastSeen
     assert.ok(/^## /.test(other));
   });
 
+  // David Gould, 5 Dec 2026: his link showed "Error 1033 Cloudflare Tunnel error", he asked why, and
+  // was handed the same link back. A link that will not open needs the written help.
+  const broken = await ask(withLink, 'Why won\'t my Linked Helper machine load? The link shows "Error 1033 Cloudflare Tunnel error"');
+  const cantOpen = await ask(withLink, "I can't open my machine");
+  const fileOff = await ask(withLink, 'How do I get a CSV file off my machine and onto my own computer?');
+  check('a client whose link will not open gets the written help, not the link again', () => {
+    for (const t of [broken, cantOpen]) {
+      assert.ok(/^## OPEN YOUR LINKED HELPER MACHINE/.test(t), t.slice(0, 80));
+      assert.ok(t.includes('Error 1033'));
+      assert.ok(t.includes("If it doesn't open"));
+    }
+  });
+  check('a file on or off the machine gets the written topic too', () => {
+    assert.ok(/^## OPEN YOUR LINKED HELPER MACHINE/.test(fileOff), fileOff.slice(0, 80));
+    assert.ok(fileOff.includes('Getting a file on or off your machine'));
+  });
+
+  // David Gould, 6 Dec 2026: "how do I get 20 a day" was a miss.
+  const howMany = await ask(withLink, 'How do I make the Reconnect list on my Today page give me 20 people a day (including people brought in from a connections search) until the search is finished?');
+  check('"20 people a day on the Reconnect list" lands on the Reconnect topic', () => {
+    assert.ok(/^## YOUR RECONNECT LIST/.test(howMany), howMany.slice(0, 80));
+    assert.ok(howMany.includes('How many you get a day'));
+  });
+
   await Promise.all(pending);
   if (failures) { console.error(`\n${failures} failed`); process.exit(1); }
   console.log('\nall passed');
