@@ -2612,6 +2612,27 @@ It never guesses a LinkedIn address or an email - if it can't find one, it asks 
 introducing the same person to several people in one week, it'll suggest spacing them so each one
 gets proper attention.
 
+**Who should you introduce?** You don't have to remember. Say *"who should I introduce?"* and
+Wingguy looks back over the calls it has recorded for you in the last 90 days - what each person
+said they're after, and what they offer - and suggests up to five pairs who should meet, each with
+the reason. Say yes to the ones you like and it drafts them. Say no and that pair won't come up
+again.
+
+**Who have you already introduced?** Ask *"who have I introduced Sarah to?"*. Wingguy reads your
+own email for it - every introduction you've sent, including the ones you wrote yourself in Gmail
+or Outlook, and every one someone has made to you. It checks before it suggests or drafts one, so
+you never introduce the same two people twice. One you made on LinkedIn, by phone or in person -
+just tell it: *"log that I introduced Sarah to Tom on LinkedIn"*.
+
+**Who do you know in...?** Ask *"who do I know in hospitality?"* - or accountants in Brisbane, or
+anyone close to retiring. It searches what people do, not just their names: the LinkedIn headline
+of every connection you have, and what people told you on calls. The people you've actually spoken
+to come first.
+
+Some people like to ask each person first before sending the introduction. If that's you, tell
+Wingguy once - *"in future, ask each person before I introduce them"* - and it will draft the two
+short asks first, and the introduction once both say yes.
+
 **Your move.** Next time you hear yourself think "they should meet so-and-so" on a call, say it out
 loud, then ask Wingguy for the draft when you hang up. Five minutes later, it's in your drafts.
 
