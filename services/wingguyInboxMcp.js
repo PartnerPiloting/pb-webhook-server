@@ -965,7 +965,12 @@ function startPrep(run, threads, inbox, tenant, deps) {
         const html = await draft({ name: senderName(newest.from), transcript: draftTranscript(subject, messages, inbox.who.own) });
         settle(html ? { html: String(html), basis: newest.date || 0 } : { why: 'no reply could be written here' });
       } catch (e) {
-        settle({ why: e.message });
+        // The writer has no calendar, so it withholds any reply that names a clock time. Here that
+        // means the email is about WHEN to meet (Ken Armstrong, 10 Dec 2026: "13 Jan is ok at 11 am")
+        // - the step is a booking made live, not a reply written blind.
+        settle({ why: /specific meeting times/i.test(e.message)
+          ? 'this email is about a meeting time, which needs the live calendar - check the time (wingguy_check_time), book it on their word (wingguy_book_meeting), and write the confirmation yourself'
+          : String(e.message).replace(/\s*[—–]\s*/g, ' - ') });
       }
     }
   };

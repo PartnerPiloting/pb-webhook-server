@@ -800,6 +800,11 @@ function fakeClient({ archiveOk = true } = {}) {
     await runInbox({ action: 'list' }, 'Guy-Wilson', deps);
     const out = await runInbox({ action: 'next', thread_id: 'T1' }, 'Guy-Wilson', deps);
     assert.ok(/NEXT EMAIL - thread_id=T1/.test(out.text) && /NO PREPARED REPLY \(model down\)/.test(out.text) && !out.isError, out.text);
+    // A reply withheld for naming a clock time means the email is about when to meet: say that.
+    const timed = fakeRun({ drafter: async () => { throw new Error('the model kept writing specific meeting times into this draft (it has no calendar overnight) — withheld. Open the thread and use /wg for a live-calendar times message.'); } });
+    await runInbox({ action: 'list' }, 'Guy-Wilson', timed.deps);
+    const held = await runInbox({ action: 'next', thread_id: 'T1' }, 'Guy-Wilson', timed.deps);
+    assert.ok(/NO PREPARED REPLY \(this email is about a meeting time, which needs the live calendar/.test(held.text) && !/\/wg|overnight|—/.test(held.text), held.text);
   });
 
   await t('what arrives during the run: next says so, and catchup lists it at the end as part of the run', async () => {
