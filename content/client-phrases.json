@@ -668,6 +668,15 @@
       ]
     },
     {
+      "phrase": "note that on Tom's record",
+      "tool": "wingguy_update_lead",
+      "note": "Guy, 9 Dec 2026: 'record it, the link, against his profile' (Owen, Riff Studios) had no tool to go to - the chat offered a three-way menu instead. The note input on wingguy_update_lead is the door.",
+      "where": [
+        "content/wingguy-capabilities.json",
+        "docs/client-playbook.md"
+      ]
+    },
+    {
       "phrase": "save Jane Smith to my contacts",
       "tool": "wingguy_save_contact",
       "where": [

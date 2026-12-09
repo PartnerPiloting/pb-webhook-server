@@ -2385,7 +2385,9 @@ async function runDossier({ name, email } = {}, tenant = TENANT) {
     const opts = {};
     try {
       const p = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
-      if (p && (!p.linkedin || !p.location)) {
+      // Always read now (9 Dec 2026): the human's own notes are served LIVE from the record, so a
+      // note added since the dossier was built is never missing from it.
+      if (p) {
         const clientService = require('./clientService');
         const coach = await clientService.getClientById(tenant);
         if (coach && coach.airtableBaseId) {
@@ -2394,8 +2396,9 @@ async function runDossier({ name, email } = {}, tenant = TENANT) {
           const formula = p.email
             ? `LOWER({Email}) = "${esc(String(p.email).toLowerCase())}"`
             : `FIND(LOWER("${esc(p.name)}"), LOWER({First Name} & " " & {Last Name})) > 0`;
-          const m = await base('Leads').select({ filterByFormula: formula, fields: ['LinkedIn Profile URL', 'Location'], maxRecords: 1 }).all();
+          const m = await base('Leads').select({ filterByFormula: formula, fields: ['LinkedIn Profile URL', 'Location', 'Notes'], maxRecords: 1 }).all();
           if (m.length) {
+            opts.ownNotes = dossier.gatherOwnNotes(m[0].fields['Notes']);
             opts.linkedin = String(m[0].fields['LinkedIn Profile URL'] || '').trim() || null;
             opts.location = String(m[0].fields['Location'] || '').trim() || null;
           }

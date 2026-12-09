@@ -159,8 +159,10 @@ async function runUpdateLead(args = {}, tenant = TENANT) {
   const mail = String(args.email || '').trim();
   const tel = String(args.phone || '').trim();
   const newUrl = String(args.new_linkedin_url || '').trim();
-  if (!loc && !mail && !tel && !newUrl) {
-    return { text: 'Error: nothing to update — pass a location, email, phone and/or new_linkedin_url.', isError: true };
+  const note = String(args.note || '').trim();
+  const hasFacts = !!(loc || mail || tel || newUrl);
+  if (!hasFacts && !note) {
+    return { text: 'Error: nothing to update — pass a location, email, phone, new_linkedin_url and/or a note.', isError: true };
   }
 
   const client = await clientService.getClientById(tenant);
@@ -175,11 +177,31 @@ async function runUpdateLead(args = {}, tenant = TENANT) {
   if (found.reply) return found.reply;
   const rec = found.rec;
 
-  const r = await wingguyLeads.updateLeadFacts(airtableBaseId, rec.id, { location: loc, email: mail, phone: tel, linkedinUrl: newUrl, confirmOddShape: !!args.confirm_odd_shape });
-  if (!r || !r.ok) return { text: `Error: ${(r && r.error) || 'the lead could not be updated.'}`, isError: true };
-
   const who = `${rec.fields['First Name'] || ''} ${rec.fields['Last Name'] || ''}`.trim() || rec.fields['Email'] || rec.id;
-  if (!r.changed) return { text: `${who}'s record already has those exact values — nothing changed.` };
+
+  // The contact facts go first: if one is refused (a glued email, a duplicate profile) nothing at
+  // all is written, the note included, so the reply never has to explain a half-done job.
+  let r = { ok: true, changed: false, changes: [], notes: [] };
+  if (hasFacts) {
+    r = await wingguyLeads.updateLeadFacts(airtableBaseId, rec.id, { location: loc, email: mail, phone: tel, linkedinUrl: newUrl, confirmOddShape: !!args.confirm_odd_shape });
+    if (!r || !r.ok) return { text: `Error: ${(r && r.error) || 'the lead could not be updated.'}${note ? ' The note was NOT added either - fix this and send both again.' : ''}`, isError: true };
+  }
+
+  // A note (Guy, 9 Dec 2026): one dated line ADDED to the lead's own notes, never an overwrite.
+  let noteText = '';
+  if (note) {
+    const n = await wingguyLeads.addLeadNote(airtableBaseId, rec.id, { note, timezone: (client && client.timezone) || '' });
+    if (!n || !n.ok) {
+      const did = r.changed ? ` The contact details WERE updated (${r.changes.map((c) => c.field).join(', ')}).` : '';
+      return { text: `Error: the note was not added to ${who}'s record - ${(n && n.error) || 'unknown reason'}.${did}`, isError: true };
+    }
+    noteText = n.added
+      ? `Added to ${who}'s notes: "${n.line}". Nothing already on the record was changed. It shows under Notes on ${who}'s card in the portal.`
+      : `${who}'s notes already say that ("${n.line}") — not added twice.`;
+    if (!hasFacts) return { text: `${noteText} Tell the coach the exact line, so a wrong note is caught on the spot.` };
+  }
+
+  if (!r.changed) return { text: `${who}'s record already has those exact values — nothing changed.${noteText ? ` ${noteText}` : ''}` };
   const lines = r.changes.map((c) => `${c.field}: ${c.from ? `"${c.from}"` : '(was empty)'} → "${c.to}"`);
 
   // A new address on the record is the link door for a parked meeting (2026-09-04): any meeting
@@ -193,7 +215,7 @@ async function runUpdateLead(args = {}, tenant = TENANT) {
     } catch (e) { console.warn(`[wingguy_update_lead] pending resolve failed for ${mail}: ${e.message}`); }
   }
   return {
-    text: `Updated ${who} — ${lines.join('; ')}.${r.notes.length ? ` (${r.notes.join('; ')})` : ''}${attached} `
+    text: `Updated ${who} — ${lines.join('; ')}.${r.notes.length ? ` (${r.notes.join('; ')})` : ''}${attached}${noteText ? ` ${noteText}` : ''} `
       + `Tell the coach exactly what changed, old value included, so a wrong write is caught on the spot.`,
   };
 }
@@ -329,7 +351,7 @@ const TOOL_DEFS = [
   {
     name: 'wingguy_update_lead',
     description:
-      'Correct a lead\'s CONTACT FACTS on their existing CRM record — location, email, phone and/or LinkedIn profile URL — the moment a truer value surfaces ("I\'m based in Sydney", a better email given in a thread, a phone number from a call, their LinkedIn profile once you\'ve found it). To SAVE a LinkedIn URL on the record use new_linkedin_url (linkedin_url is only for LOOKING THE LEAD UP); it is refused if another lead already holds that profile (a duplicate to merge, not an edit). Pass ONLY the fields you\'re correcting; each OVERWRITES the record, and the reply reports every change old → new — ALWAYS relay that to the coach so a wrong write is caught on the spot. Never write a guess: only values the lead or coach actually stated. Location matters more than it looks — it drives the lead-timezone maths when offering meeting times. Changing the email is safe: the old primary is automatically preserved under Alt Emails, so replies and invites from it still match. Fields can\'t be blanked from here. Find the lead by linkedin_url (surest), lead_email, or lead_name. This tool is ONLY for these four facts — dates and flags have their own tools (wingguy_set_reconnect, wingguy_cease_followups), and someone not in the CRM yet needs wingguy_create_lead.',
+      'Correct a lead\'s CONTACT FACTS on their existing CRM record, or ADD A NOTE to it — location, email, phone and/or LinkedIn profile URL — the moment a truer value surfaces ("I\'m based in Sydney", a better email given in a thread, a phone number from a call, their LinkedIn profile once you\'ve found it). To SAVE a LinkedIn URL on the record use new_linkedin_url (linkedin_url is only for LOOKING THE LEAD UP); it is refused if another lead already holds that profile (a duplicate to merge, not an edit). Pass ONLY the fields you\'re correcting; each contact fact OVERWRITES the record (a note only ever adds), and the reply reports every change old → new — ALWAYS relay that to the coach so a wrong write is caught on the spot. Never write a guess: only values the lead or coach actually stated. Location matters more than it looks — it drives the lead-timezone maths when offering meeting times. Changing the email is safe: the old primary is automatically preserved under Alt Emails, so replies and invites from it still match. Fields can\'t be blanked from here. Find the lead by linkedin_url (surest), lead_email, or lead_name. ALSO THE TOOL FOR A NOTE: when the coach says "record that against his profile", "note that on her record", "remember that about Owen", "save this link against him" - a fact, a link, a venture, a name worth keeping about someone ALREADY in the CRM - pass it as note. It is ADDED as one dated line to their own notes (the same place as the Add note box on their card in the portal); it never overwrites or removes anything, so it is safe to write straight away without asking which of several places to put it. Write the note as one plain sentence in the coach\'s words, with any link in full, and no date - the date is put on for you. A note can go with a contact fact in the same call or on its own. Never save this kind of thing only in your own memory of the chat: the record is where the portal, the call prep and the next chat will look. This tool is ONLY for these four facts and a note — dates and flags have their own tools (wingguy_set_reconnect, wingguy_cease_followups), tags have wingguy_tag_lead, and someone not in the CRM yet needs wingguy_create_lead.',
     zodSchema: {
       lead_name: z.string().optional().describe('The lead\'s name (or part of it) — must match exactly one person, or you\'ll get a list to disambiguate.'),
       lead_email: z.string().optional().describe('The lead\'s CURRENT email on record — exact match, the surest lookup after the LinkedIn URL.'),
@@ -338,6 +360,7 @@ const TOOL_DEFS = [
       email: z.string().optional().describe('Their corrected email — becomes the primary; the old primary is kept under Alt Emails automatically.'),
       phone: z.string().optional().describe('Their corrected phone number.'),
       new_linkedin_url: z.string().optional().describe('Their LinkedIn profile URL (linkedin.com/in/...) to SAVE on the record — adds it when missing, replaces a wrong one.'),
+      note: z.string().optional().describe('A note to ADD to their record - one plain sentence, links in full, no date (e.g. "Riff Studios (https://riffstudios.com.au/) is his dev studio venture with Tom"). Added as a dated line; nothing is overwritten.'),
       confirm_odd_shape: z.boolean().optional().describe('Set true ONLY after the tool refused the email because text looked glued to its front (e.g. "iscraig.carolan@") AND the coach has explicitly confirmed that exact address. Normally omit.'),
     },
     jsonSchema: {
@@ -350,6 +373,7 @@ const TOOL_DEFS = [
         email: { type: 'string', description: 'Their corrected email — becomes the primary; the old primary is kept under Alt Emails automatically.' },
         phone: { type: 'string', description: 'Their corrected phone number.' },
         new_linkedin_url: { type: 'string', description: 'Their LinkedIn profile URL (linkedin.com/in/...) to SAVE on the record — adds it when missing, replaces a wrong one.' },
+        note: { type: 'string', description: 'A note to ADD to their record - one plain sentence, links in full, no date (e.g. "Riff Studios (https://riffstudios.com.au/) is his dev studio venture with Tom"). Added as a dated line; nothing is overwritten.' },
         confirm_odd_shape: { type: 'boolean', description: 'Set true ONLY after the tool refused the email because text looked glued to its front (e.g. "iscraig.carolan@") AND the coach has explicitly confirmed that exact address. Normally omit.' },
       },
       required: [],

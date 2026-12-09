@@ -2377,6 +2377,12 @@ to..." with the new one. Wingguy tells you what changed, old to new. Two of thes
 they look: the email is where your meeting invites go, and the city is how Wingguy offers times in
 their time zone.
 
+**Something worth remembering about someone.** A side business, their daughter's name, a link they
+sent you - say *"note that on Tom's record"* and Wingguy adds it to Tom's notes with the date on it.
+It only ever adds - nothing already there is touched - and it tells you the line it wrote. You'll
+see it under Notes on his card in the portal, and it's there when you ask Wingguy about him before
+a call.
+
 **People you connect with yourself.** If I look after your machine, anyone you connect with on
 LinkedIn yourself arrives in Wingguy without you doing anything - a few each night, with their
 profile and a score. You'll see campaigns in Linked Helper called "My own connections", "My

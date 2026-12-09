@@ -199,6 +199,23 @@ const LI_RE = /^(\d{2})-(\d{2})-(\d{2})\s+(\d{1,2}:\d{2}\s*[AP]M)\s*-\s*(.+?)\s*
 
 // `who` = { last, coachName }: the lead's last name and the client's own full name, so a line
 // from "Guy Wilson" is never read as Guy Newton's (utils/linkedInSender, 30 Oct 2026).
+// The coach's OWN notes on a person - the MANUAL NOTES section of the record: what they typed into
+// the Add note box on the card, or told their Claude to note ("record that against his profile",
+// wingguy_update_lead note, 9 Dec 2026). Until that day no chat tool read these back, so a note was
+// visible in the portal and invisible to the chat that was asked about the person. Newest first,
+// as stored. Read LIVE at serve time, never from a stored dossier, so a note added a minute ago shows.
+function gatherOwnNotes(notes, max = 15) {
+  const { getSection } = require('../utils/notesSectionManager');
+  let block = '';
+  try { block = String(getSection(String(notes || ''), 'manual') || ''); } catch (_) { return []; }
+  return block.split(/\r?\n/).map((l) => scrub(l.trim())).filter(Boolean).slice(0, max)
+    .map((l) => (l.length > 600 ? `${l.slice(0, 600)} …[clipped]` : l));
+}
+function ownNotesBlock(list) {
+  if (!(list || []).length) return [];
+  return [`\nYOUR OWN NOTES ON THEM (what the human asked to have kept on this person's record, newest first, each with the day it was noted as DD-MM-YY - things they want remembered, so use them):`, ...list.map((l) => `- ${l}`)];
+}
+
 function gatherLinkedIn(notes, first, max = LI_LIMIT, who = {}) {
   const block = String(notes || '').split(/===\s*LINKEDIN MESSAGES\s*===/i)[1];
   if (!block) return [];
@@ -586,6 +603,7 @@ async function buildLiveMiniDossier(tenant, { name, email } = {}) {
       reconnectOn: f['Reconnect On'] || null,
       ceased: String((f['Cease FUP'] && f['Cease FUP'].name) || f['Cease FUP'] || '') === 'Yes',
       linkedinThread: li,
+      ownNotes: gatherOwnNotes(f['Notes']),
       meetings: meetings.map(({ transcript, ...rest }) => rest),
       unrecordedEmails,
       builtAt: new Date().toISOString(),
@@ -617,6 +635,7 @@ function formatLiveDossier(live) {
   if ((p.unrecordedEmails || []).length) {
     lines.push(`\n⚠ EMAIL SEEN IN THE THREAD, NOT ON THE RECORD: ${p.unrecordedEmails.join(', ')} — they handed this over in conversation but the record's Email/Alt Emails never learned it. Suggest the human confirm and update the record; NEVER change it silently.`);
   }
+  lines.push(...ownNotesBlock(p.ownNotes));
   if ((p.meetings || []).length) {
     lines.push(`\nMEETINGS (transcript store):`);
     for (const m of p.meetings) lines.push(`- ${m.date || '?'} "${m.title}"${m.summary ? `: ${String(m.summary).slice(0, 500)}` : ' (no summary stored)'}`);
@@ -975,6 +994,7 @@ function formatDossier(row, opts = {}) {
     lines.push(`\nPERSONAL — worth opening with, and worth asking after:`);
     for (const r of p.personal) lines.push(`- ${r}`);
   }
+  lines.push(...ownNotesBlock(opts.ownNotes));
   lines.push(`\nWHERE IT STANDS: ${p.standing}`);
   if ((p.commitmentsYou || []).length) lines.push(`\nYOU promised: ${p.commitmentsYou.join(' · ')}`);
   if ((p.commitmentsThem || []).length) lines.push(`THEY promised/delivered: ${p.commitmentsThem.join(' · ')}`);
@@ -1070,4 +1090,4 @@ module.exports = { prepareDossiers, findDossierByName, getDossierRow, listOfferS
   // The material readers, shared with the weekly client touch planner (clientTouchOpening, clientTouchBrief)
   // so a client's calls, mail and LinkedIn thread are read the one way. gatherEmailRecord was required
   // by the opening drafter but never exported, so every opening until 22 Oct 2026 saw no email at all.
-  gatherEmailRecord, gatherLinkedIn, clipTranscript, splitAltEmails, findLeadRecords };
+  gatherEmailRecord, gatherLinkedIn, gatherOwnNotes, clipTranscript, splitAltEmails, findLeadRecords };

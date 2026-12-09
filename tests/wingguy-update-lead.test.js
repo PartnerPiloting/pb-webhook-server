@@ -181,6 +181,96 @@ function stubBase({ record = null, matches = [] } = {}) {
     } finally { clientService.getClientBase = origBase; clientService.getClientById = origById; }
   }
 
+  // ── 7. A note (9 Dec 2026, Owen's Riff Studios link): ADDED as a dated line, nothing lost ──
+  console.log('addLeadNote — add only:');
+  {
+    const existing = 'Tags: #warm-response\n\n=== LINKEDIN MESSAGES ===\n01-12-26 9:00 AM - Owen: hello there\n\n=== MANUAL NOTES ===\n02-11-26: met at the Brisbane breakfast\n\n=== EMAIL CORRESPONDENCE ===\nSubject: catch up\nbody line';
+    const base = stubBase({ record: { id: 'rec1', fields: { 'First Name': 'Owen', 'Notes': existing } } });
+    const orig = clientService.getClientBase;
+    clientService.getClientBase = () => base.table;
+    try {
+      const r = await wingguyLeads.addLeadNote('baseX', 'rec1', { note: 'Riff Studios (https://riffstudios.com.au/)\n is his dev studio venture with Tom', timezone: 'Australia/Brisbane' });
+      await acheck('ok + added, one dated line', () => {
+        assert.ok(r.ok && r.added, JSON.stringify(r));
+        assert.ok(/^\d{2}-\d{2}-\d{2}: Riff Studios \(https:\/\/riffstudios\.com\.au\/\) is his dev studio venture with Tom$/.test(r.line), r.line);
+      });
+      await acheck('write touches ONLY Notes, and every old line is still there', () => {
+        assert.strictEqual(base._updates.length, 1);
+        assert.deepStrictEqual(Object.keys(base._updates[0].fields), ['Notes']);
+        const out = base._updates[0].fields['Notes'];
+        for (const line of existing.split('\n').filter(Boolean)) assert.ok(out.includes(line), `lost: ${line}`);
+        assert.ok(out.indexOf(r.line) > out.indexOf('=== MANUAL NOTES ===') && out.indexOf(r.line) < out.indexOf('02-11-26: met'), 'new note sits at the top of MANUAL NOTES');
+      });
+      await acheck('the dossier reads it back, newest first', () => {
+        const got = require('../services/wingguyDossier').gatherOwnNotes(base._updates[0].fields['Notes']);
+        assert.deepStrictEqual(got, [r.line, '02-11-26: met at the Brisbane breakfast']);
+      });
+      // the same sentence again, against the record as it now stands
+      const base2 = stubBase({ record: { id: 'rec1', fields: { 'Notes': base._updates[0].fields['Notes'] } } });
+      clientService.getClientBase = () => base2.table;
+      const again = await wingguyLeads.addLeadNote('baseX', 'rec1', { note: 'riff studios (https://riffstudios.com.au/) is his dev studio venture with Tom' });
+      await acheck('same note twice = not added twice, nothing written', () => {
+        assert.ok(again.ok && again.added === false, JSON.stringify(again));
+        assert.strictEqual(base2._updates.length, 0);
+      });
+      const empty = await wingguyLeads.addLeadNote('baseX', 'rec1', { note: '   ' });
+      const long = await wingguyLeads.addLeadNote('baseX', 'rec1', { note: 'x'.repeat(1001) });
+      await acheck('empty and over-long notes refused', () => assert.ok(!empty.ok && !long.ok && /under 1000/.test(long.error)));
+    } finally { clientService.getClientBase = orig; }
+  }
+  {
+    const base = stubBase({ record: { id: 'rec1', fields: {} } });
+    const orig = clientService.getClientBase;
+    clientService.getClientBase = () => base.table;
+    try {
+      const r = await wingguyLeads.addLeadNote('baseX', 'rec1', { note: 'likes sailing' });
+      await acheck('first note on an empty record', () => {
+        assert.ok(r.ok && r.added);
+        assert.ok(base._updates[0].fields['Notes'].includes('=== MANUAL NOTES ===\n' + r.line));
+      });
+    } finally { clientService.getClientBase = orig; }
+  }
+  {
+    // A record whose notes are all old free text, with no sections at all: none of it may go.
+    const legacy = 'Met him at the 2019 conference.\nWife is Sarah, two kids.';
+    const base = stubBase({ record: { id: 'rec1', fields: { 'Notes': legacy } } });
+    const orig = clientService.getClientBase;
+    clientService.getClientBase = () => base.table;
+    try {
+      const r = await wingguyLeads.addLeadNote('baseX', 'rec1', { note: 'likes sailing' });
+      await acheck('old free-text notes survive whole', () => {
+        assert.ok(r.ok && r.added, JSON.stringify(r));
+        const out = base._updates[0].fields['Notes'];
+        for (const line of legacy.split('\n')) assert.ok(out.includes(line), `lost: ${line}`);
+        assert.ok(out.includes(r.line));
+      });
+    } finally { clientService.getClientBase = orig; }
+  }
+  {
+    const rec = { id: 'recA', fields: { 'First Name': 'Owen', 'Last Name': 'Example', 'Email': 'old@x.com' } };
+    const base = stubBase({ record: rec, matches: [rec] });
+    const origBase = clientService.getClientBase;
+    const origById = clientService.getClientById;
+    clientService.getClientBase = () => base.table;
+    clientService.getClientById = async () => ({ clientId: 'Guy-Wilson', airtableBaseId: 'baseX', timezone: 'Australia/Brisbane' });
+    try {
+      const r = await runUpdateLead({ lead_name: 'Owen Example', note: 'Riff Studios is his venture with Tom' });
+      await acheck('runUpdateLead accepts a note alone and quotes the line it added', () => {
+        assert.ok(!r.isError, r.text);
+        assert.ok(/Added to Owen Example's notes: "\d{2}-\d{2}-\d{2}: Riff Studios is his venture with Tom"/.test(r.text), r.text);
+        assert.strictEqual(base._updates.length, 1);
+      });
+      const before = base._updates.length;
+      const bad = await runUpdateLead({ lead_name: 'Owen Example', email: 'not-an-email', note: 'second note' });
+      await acheck('a refused contact fact writes NOTHING, the note included', () => {
+        assert.ok(bad.isError && /note was NOT added/.test(bad.text), bad.text);
+        assert.strictEqual(base._updates.length, before);
+      });
+      const none = await runUpdateLead({ lead_name: 'Owen Example' });
+      await acheck('nothing passed = error that names the note', () => assert.ok(none.isError && /note/.test(none.text)));
+    } finally { clientService.getClientBase = origBase; clientService.getClientById = origById; }
+  }
+
   console.log(failures ? `\n${failures} FAILED` : '\nAll passed');
   process.exit(failures ? 1 : 0);
 })();

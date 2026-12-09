@@ -315,6 +315,46 @@ async function updateLeadFacts(airtableBaseId, leadRecordId, { location = '', em
   return { ok: true, changed: true, changes, notes };
 }
 
+// Add ONE dated line to a lead's own notes - the "record that against his profile" door (Guy, 9 Dec
+// 2026: Owen's Riff Studios link had nowhere to go, because the connector could write a note only
+// at the moment a lead was created). It is the same write as the Portal's "Add note" box
+// (notesSectionManager.addManualNote): a "DD-MM-YY: text" line at the top of MANUAL NOTES.
+// ADD ONLY - nothing already on the record is rewritten or removed, and a write that would leave
+// the notes shorter than they were is refused instead of trusted. The same sentence twice is a
+// no-op, so a retried call cannot stack copies. The date is the CLIENT's day, not the server's.
+// Returns { ok, added, line } or { ok:false, error }.
+const NOTE_MAX_CHARS = 1000;
+async function addLeadNote(airtableBaseId, leadRecordId, { note = '', timezone = '' } = {}) {
+  if (!airtableBaseId) return { ok: false, error: 'no CRM base for this client' };
+  if (!leadRecordId) return { ok: false, error: 'no lead record to add the note to' };
+  // One line: the notes are read back line by line, each starting with its date.
+  const text = String(note || '').replace(/\s+/g, ' ').trim();
+  if (!text) return { ok: false, error: 'the note is empty' };
+  if (text.length > NOTE_MAX_CHARS) return { ok: false, error: `the note is ${text.length} characters - keep it under ${NOTE_MAX_CHARS}. A note is a fact or two to remember, not a transcript or an email.` };
+
+  const base = clientService.getClientBase(airtableBaseId);
+  if (!base) return { ok: false, error: 'CRM base unavailable' };
+  const { addManualNote, getSection } = require('../utils/notesSectionManager');
+
+  const rec = await base('Leads').find(leadRecordId);
+  const current = String((rec.fields || {})['Notes'] || '');
+
+  const already = String(getSection(current, 'manual') || '').split('\n')
+    .find((l) => l.replace(/^\d{2}-\d{2}-\d{2}:\s*/, '').trim().toLowerCase() === text.toLowerCase());
+  if (already) return { ok: true, added: false, line: already.trim() };
+
+  let today = new Date();
+  if (timezone) {
+    try { today = new Date(new Date().toLocaleString('en-US', { timeZone: timezone })); } catch (e) { /* unknown zone - server day */ }
+  }
+  const out = addManualNote(current, text, today);
+  if (!out || !out.notes || !out.notes.includes(out.formattedNote) || out.notes.length < current.trim().length) {
+    return { ok: false, error: 'the note could not be added without disturbing what is already on the record, so nothing was written - tell Guy' };
+  }
+  await base('Leads').update([{ id: leadRecordId, fields: { 'Notes': out.notes } }]);
+  return { ok: true, added: true, line: out.formattedNote };
+}
+
 // Persist what the extension just scraped onto the lead's record — the write-back half of the
 // profile read (Guy, 2026-08-29). Leads added by referral or via the extension never went through
 // Linked Helper, so their records carry no About/headline/profile JSON: no score, thin dossiers,
@@ -492,4 +532,4 @@ async function scoreLeadInstant(clientId, leadRecordId, log) {
   }
 }
 
-module.exports = { updateLeadEmails, buildAltEmails, findLeadRecord, createLead, updateLeadContact, updateLeadFacts, enrichLeadFromScrape, scoreLeadInstant };
+module.exports = { updateLeadEmails, buildAltEmails, findLeadRecord, createLead, updateLeadContact, updateLeadFacts, addLeadNote, enrichLeadFromScrape, scoreLeadInstant };
