@@ -38,8 +38,9 @@ function toLocalInput(iso) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function EmailCard({ item, tone, onChanged }) {
-  const [open, setOpen] = useState(false);
+function EmailCard({ item, tone, onChanged, startOpen }) {
+  const [open, setOpen] = useState(!!startOpen);
+  const cardRef = useRef(null);
   const [detail, setDetail] = useState(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState('view'); // view | edit | move
@@ -54,6 +55,8 @@ function EmailCard({ item, tone, onChanged }) {
   }, [item.id]);
 
   useEffect(() => { if (open && !detail) load(); }, [open, detail, load]);
+  // Arrived by a link to this one email (the inbox run's list): bring it to the top of the screen.
+  useEffect(() => { if (startOpen && cardRef.current) cardRef.current.scrollIntoView({ block: 'start' }); }, [startOpen]);
 
   const run = async (fn, confirmText) => {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -68,7 +71,7 @@ function EmailCard({ item, tone, onChanged }) {
   const editable = ['awaiting', 'scheduled', 'held', 'failed'].includes(item.status);
 
   return (
-    <div className={`border rounded-lg ${TONE[tone]} mb-3`}>
+    <div ref={cardRef} className={`border rounded-lg ${TONE[tone]} mb-3 scroll-mt-4 ${startOpen ? 'ring-2 ring-blue-400' : ''}`}>
       <button type="button" onClick={() => setOpen(!open)} className="w-full text-left px-4 py-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs uppercase tracking-wide text-gray-500">{KIND[item.kind] || item.kind} · #{item.id}</div>
@@ -223,6 +226,12 @@ export default function ScheduledEmails() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  // /scheduled?open=12 - the link the inbox run puts on each scheduled email (Guy, 9 Dec 2026: "a
+  // link so that I can click and see at a glance what the email says"). That one arrives open.
+  const [openId] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    return Number(new URLSearchParams(window.location.search).get('open')) || null;
+  });
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -255,6 +264,11 @@ export default function ScheduledEmails() {
       )}
       {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
       {!data && !error && <div className="text-sm text-gray-500">Loading...</div>}
+      {data && openId && !data.emails.some((e) => e.id === openId) && (
+        <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
+          Email #{openId} is not here any more - it was cancelled, or it went more than 14 days ago.
+        </div>
+      )}
 
       {data && data.listEdition && (
         <section className="mb-6">
@@ -271,7 +285,7 @@ export default function ScheduledEmails() {
           <section key={g.key} className="mb-6">
             <h3 className="text-sm font-semibold text-gray-800">{g.title} ({items.length}){data.listEdition ? ' - to clients and one-off people' : ''}</h3>
             {g.help && <p className="text-xs text-gray-500 mb-2">{g.help}</p>}
-            {items.map((item) => <EmailCard key={item.id} item={item} tone={g.tone} onChanged={refresh} />)}
+            {items.map((item) => <EmailCard key={item.id} item={item} tone={g.tone} onChanged={refresh} startOpen={item.id === openId} />)}
           </section>
         );
       })}

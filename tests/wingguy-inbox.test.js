@@ -358,9 +358,13 @@ function fakeClient({ archiveOk = true } = {}) {
     // Monday 4 Jan 2027, 6:00am Brisbane: Anthony's goes today, Kirsty's tomorrow, Joe's later.
     const mon = await runInbox({ action: 'list' }, 'Guy-Wilson', { ...base, nowMs: bris(2027, 1, 4, 6), backendOverride: mk([one]) });
     assert.ok(/YOUR OWN EMAILS SCHEDULED TO SEND \(3\)/.test(mon.text), mon.text);
-    assert.ok(/GOING OUT TODAY AND TOMORROW \(2\):\n\s+- TODAY 6:30 ?am - to Anthony Walker - "This afternoon at 4pm" \(wingguy_scheduled_emails id=11/.test(mon.text), mon.text);
+    assert.ok(/GOING OUT TODAY AND TOMORROW \(2\):\n\s+- TODAY 6:30 ?am - to Anthony Walker - "This afternoon at 4pm" \(wingguy_scheduled_emails id=11: show, edit, move, cancel\) - read it: https:\/\/portal\.knowaguy\.com\.au\/scheduled\?open=11\n/.test(mon.text), mon.text);
     assert.ok(/- TOMORROW 11:30 ?am - to Kirsty Mooney/.test(mon.text), mon.text);
-    assert.ok(/LATER \(1\):\n\s+- Thursday,? 14 Jan,? 8:30 ?am - to Joe Papadatos - "Next Wednesday - getting you set up" \(id=14\)/.test(mon.text), mon.text);
+    assert.ok(/LATER \(1\):\n\s+- Thursday,? 14 Jan,? 8:30 ?am - to Joe Papadatos - "Next Wednesday - getting you set up" \(id=14\) - read it: https:\/\/portal\.knowaguy\.com\.au\/scheduled\?open=14\n/.test(mon.text), mon.text);
+    // Guy, 9 Dec 2026: every scheduled email is one click from being read - the name is the link.
+    assert.ok(!/token=/.test(mon.text), 'the link never carries his portal token');
+    const sd = TOOL_DEFS[0].description;
+    assert.ok(sd.includes('write the person\'s name as a markdown link to the "read it:" address') && sd.includes('click a name to read it'), 'the description makes each name the link');
     assert.ok(!/Already gone/.test(mon.text), 'one whose time has passed is not listed');
     assert.ok(mon.text.indexOf('YOUR OWN EMAILS SCHEDULED TO SEND') < mon.text.indexOf('thread_id=T1'), 'before the inbox');
     // Friday 1 Jan 2027: Monday's 6:30am email counts as soon - there is no inbox run at the weekend.
