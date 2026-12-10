@@ -51,6 +51,36 @@ function coachSelfEmail(coach) {
   return String(coach.googleCalendarEmail || coach.calendarEmail || coach.clientEmailAddress || '').trim();
 }
 
+/* ---- "Also invite" - the member's own other address on every booking (2026-12-10) ---------------
+ * A member who keeps client email out of Wingguy connects a SECOND mailbox, and bookings are written
+ * to that mailbox's calendar - so their main diary never heard about the meeting. The per-client
+ * `Booking Also Invite` roster field (coach.bookingAlsoInvite: one or more addresses, comma / space /
+ * newline separated) is added to every booking as a guest, so the invite lands in the main diary too.
+ * Those addresses are the MEMBER, not a guest: getMeetingsInWindow() drops them from every event's
+ * attendees, so nothing downstream (who is this meeting with? which lead? reschedule / cancel
+ * matching, recorder splitting) ever mistakes the member's own address for the other person.
+ * Blank field = exactly the behaviour before this existed. */
+function alsoInviteEmails(coach) {
+  const raw = String((coach && coach.bookingAlsoInvite) || '');
+  const self = coachSelfEmail(coach).toLowerCase();
+  const seen = new Set();
+  for (const part of raw.split(/[\s,;]+/)) {
+    const email = part.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) continue;
+    if (email === self) continue;
+    seen.add(email);
+  }
+  return [...seen];
+}
+
+function stripAlsoInvite(events, coach) {
+  const also = new Set(alsoInviteEmails(coach));
+  if (!also.size || !Array.isArray(events)) return events;
+  return events.map((e) => (Array.isArray(e.attendees)
+    ? { ...e, attendees: e.attendees.filter((a) => !(a && also.has(String(a.email || '').trim().toLowerCase()))) }
+    : e));
+}
+
 /* ---- Multi-calendar read scope (2026-07-17) ------------------------------------------------------
  * The no-double-book guarantee is only TRUE if availability reads see EVERY calendar the coach keeps
  * (miss the personal calendar and Wingguy books a lead over the dentist). Read scope comes from the
@@ -112,6 +142,7 @@ async function getMeetingsInWindow(coach, timeMin, timeMax, opts = {}) {
   if (!opts.includeAllDay && Array.isArray(r.events)) {
     r = { ...r, events: r.events.filter((e) => !e.allDay) };
   }
+  if (Array.isArray(r.events)) r = { ...r, events: stripAlsoInvite(r.events, coach) };
   return r;
 }
 
@@ -1041,6 +1072,7 @@ async function deleteViaZoho(coach, eventId, opts = {}) {
 
 module.exports = {
   getMeetingsInWindow, createCalendarEvent, updateCalendarEventTime, deleteCalendarEvent, activeProvider, listCalendars, coachSelfEmail,
+  alsoInviteEmails, stripAlsoInvite,
   mapNylasEvent, mapNylasStatus, mapUnipileEvent, mapUnipileStatus, listUnipileCalendars,
   mapZohoEvent, mapZohoStatus, zohoToISO, isoToZoho, zohoHosts,
   parseReadIds, dedupEvents, allDaySpan, zohoDateOnly, googleAllDayNormalise,

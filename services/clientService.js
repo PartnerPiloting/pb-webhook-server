@@ -254,6 +254,9 @@ async function getAllClients() {
                 // calendar (blank = provider default). calendarProvider.js reads these.
                 const calendarReadIds = record.get('Calendar Read IDs') || null;
                 const calendarWriteId = record.get('Calendar Write ID') || null;
+                // Their own other address(es) added to every booking as a guest, so a meeting booked
+                // on a second mailbox's calendar also lands in their main diary (10 Dec 2026).
+                const bookingAlsoInvite = record.get('Booking Also Invite') || null;
                 // Managed plan: Yes = Wingguy may draft on the PLATFORM Anthropic key for this client
                 // (they pay Guy). Blank/No = they must bring their own key (default). See byoAnthropicClient.
                 const managedClaudeKey = record.get('Managed Claude Key') === 'Yes';
@@ -409,6 +412,7 @@ async function getAllClients() {
                     calendarWriteId: calendarWriteId,
                     nylasCalendarId: calendarWriteId,
                     calendarUid: calendarWriteId,
+                    bookingAlsoInvite: bookingAlsoInvite,
                     managedClaudeKey: managedClaudeKey,
                     // Stored BYO Anthropic key (middle tier of header -> stored -> platform). null when blank.
                     anthropicApiKey: anthropicApiKey,

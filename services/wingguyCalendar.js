@@ -14,7 +14,7 @@
 const { DateTime } = require('luxon');
 const { resolveLeadTimezone } = require('./leadLocationResolver');
 const { getBookingPrefsFor } = require('../config/wingguyBookingPrefs');
-const { createCalendarEvent, updateCalendarEventTime, deleteCalendarEvent, getMeetingsInWindow, googleAllDayNormalise } = require('./calendarProvider');
+const { createCalendarEvent, updateCalendarEventTime, deleteCalendarEvent, getMeetingsInWindow, googleAllDayNormalise, alsoInviteEmails } = require('./calendarProvider');
 
 const DEFAULT_TZ = 'Australia/Brisbane';
 const DAYS_TO_SCAN = 49;     // ~7 weeks ahead — the visibility CEILING (free/busy fetch window). Widened from 21
@@ -63,10 +63,12 @@ async function getCoachCalendarInfo(clientId) {
   // Fallback identity for "which attendee is the coach" on lanes where Calendar Email must stay
   // blank (Unipile) — see calendarProvider.coachSelfEmail. Never used as a calendar credential.
   const clientEmailAddress = rec.fields['Client Email Address'] || null;
+  // The member's own other address(es), added to every booking (calendarProvider.alsoInviteEmails).
+  const bookingAlsoInvite = rec.fields['Booking Also Invite'] || null;
   if (!calendarEmail && !nylasGrantId && !unipileAccountId && !calendarProviderToken) {
     throw new Error('No calendar for this client — share a calendar with the service account (Google), connect via Unipile/Nylas, or connect a direct provider (e.g. Zoho) first.');
   }
-  return { calendarEmail, timezone, nylasGrantId, calendarProvider, unipileAccountId, calendarProviderToken, calendarProviderDomain, calendarReadIds, calendarWriteId, clientEmailAddress };
+  return { calendarEmail, timezone, nylasGrantId, calendarProvider, unipileAccountId, calendarProviderToken, calendarProviderDomain, calendarReadIds, calendarWriteId, clientEmailAddress, bookingAlsoInvite };
 }
 
 // The calendar provider a coach actually uses. ADDITIVE + Guy-safe: if the client shared a Google
@@ -99,6 +101,8 @@ function coachForCalendar(info) {
     // Last-resort "who is me" for self-attendee detection — blank Calendar Email is the norm on the
     // Unipile lane, and without this no event ever looks like the coach's own (calendarProvider.js).
     clientEmailAddress: info.clientEmailAddress || null,
+    // So reads drop the member's own other address from attendees (never mistaken for a guest).
+    bookingAlsoInvite: info.bookingAlsoInvite || null,
     calendarProviderToken: info.calendarProviderToken || null,
     calendarProviderDomain: info.calendarProviderDomain || null,
     // The ONE nominated write target: the seam reads whichever name its branch uses (Zoho uid /
@@ -492,6 +496,18 @@ function meetingPlatformLabel(link) {
 // Build the invite the way the coach lays it out and create it via the proven seam (Nylas write).
 // Shared by POST /book (the legacy form path) and the chat agent's book_meeting tool so there's ONE
 // booking implementation. Returns { ok, eventId, title, start, durationMins } or { ok:false, error }.
+// Who goes on a booked invite: the lead, plus the member's own "also invite" address(es) so a
+// meeting written to a second mailbox's calendar lands in their main diary too (10 Dec 2026).
+// The lead is always first; an also-invite address that IS the lead is not repeated.
+function bookingAttendees(coach, leadEmail, leadName) {
+  const lead = String(leadEmail || '').trim().toLowerCase();
+  const list = [{ email: leadEmail, name: leadName || '' }];
+  for (const email of alsoInviteEmails(coach)) {
+    if (email !== lead) list.push({ email, name: (coach && coach.clientName) || '' });
+  }
+  return list;
+}
+
 async function createBookingEvent(coach, { startISO, durationMins, leadEmail, leadName, leadLinkedIn, title, note, meetingLink }) {
   if (!startISO) return { ok: false, error: 'startISO required' };
   if (!leadEmail) return { ok: false, error: 'leadEmail required (the invite needs a guest address)' };
@@ -533,7 +549,7 @@ async function createBookingEvent(coach, { startISO, durationMins, leadEmail, le
     description: descLines.join('\n'),
     startISO: start.toISOString(),
     endISO: end.toISOString(),
-    attendees: [{ email: leadEmail, name: leadName || '' }],
+    attendees: bookingAttendees(coach, leadEmail, leadName),
     location: zoom || undefined,
     reminders,
   });
@@ -1195,7 +1211,7 @@ module.exports = {
   bookingHoursProblem,
   gapProblem,
   scanHoursFor,
-  getAvailabilityForCoach, createBookingEvent, checkProposedTime, getClashesForISO, clashingSlots, overlappingEvents, buildDaysFromBusy, meetingPlatformLabel,
+  getAvailabilityForCoach, createBookingEvent, bookingAttendees, checkProposedTime, getClashesForISO, clashingSlots, overlappingEvents, buildDaysFromBusy, meetingPlatformLabel,
   deleteOfferHolds, findOfferHolds, holdTimeGuarded, isHoldForLead, isHoldSummary, holdTitle,
   // reschedule / cancel a booked meeting (2026-10-05)
   matchLeadMeetings, findLeadMeetings, rescheduleMeetingGuarded, cancelMeetingGuarded,

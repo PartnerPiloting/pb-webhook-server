@@ -506,6 +506,10 @@ separate mailbox just for the new people they meet:
   blocks out times.
 - **Wingguy connects to the sales mailbox only**, through the same hosted link. Bookings land in
   its calendar - they share that one back to themselves so bookings show up in their normal view.
+- **Put their MAIN address in `Booking Also Invite`** on their Master Clients record (10 Dec 2026).
+  Every meeting Wingguy books then also invites that address, so it lands in their real diary as an
+  ordinary invite - no forwarding, no second calendar to watch. More than one address: separate
+  with commas. Wingguy treats those addresses as the member, never as the guest. Blank = off.
 - **Client emails stay outside Wingguy.** For help with one, they ask Claude in a chat and paste the
   result into their normal email.
 
