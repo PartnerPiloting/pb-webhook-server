@@ -2937,8 +2937,8 @@ router.patch('/leads/:id/quick-update', async (req, res) => {
     logger.info(`LinkedIn Routes: Quick update successful for lead ${leadId}`);
 
     // A welcome message sent from LinkedIn ticks the person off "New connections to welcome"
-    // (utils/thanksAutoTick.js - Dean Hobin, 30 Nov 2026). Only a proven send to a recent, untouched
-    // connection. Beside the save, never part of it: a base without the field just logs and moves on.
+    // (utils/thanksAutoTick.js - Dean Hobin, 30 Nov 2026). Only a proven send to an untouched
+    // connection, however long ago they connected (10 Dec 2026). Beside the save, never part of it: a base without the field just logs and moves on.
     const thanksTick = shouldAutoTickThanks({
       section,
       sendProven: typeof req.body.sendProven === 'boolean' ? req.body.sendProven : null,

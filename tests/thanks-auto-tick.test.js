@@ -6,7 +6,8 @@
  *   1. A proven send to a recent, untouched connection ticks.
  *   2. A save with no proven send (thread merely opened, or an older extension) never ticks.
  *   3. A status already set - Messaged or Skipped - is never changed.
- *   4. Someone not connected, or connected more than 30 days ago, is not ticked.
+ *   4. Someone not connected is not ticked. How long ago they connected does not matter
+ *      (Guy, 10 Dec 2026 - Guy McPhee's send to a 57-day-old connection stayed on the list).
  *   5. A non-LinkedIn save (email, manual note) never ticks.
  *   6. The quick-update route really calls it and writes Thanks Status after the save.
  *
@@ -39,11 +40,14 @@ test('a status already set is left alone', () => {
   assert.strictEqual(shouldAutoTickThanks({ ...base, thanksStatus: 'Skipped' }).tick, false);
   assert.strictEqual(shouldAutoTickThanks({ ...base, thanksStatus: 'Let go' }).tick, false);
 });
-test('not connected, or connected long ago, does not tick', () => {
+test('not connected does not tick', () => {
   assert.strictEqual(shouldAutoTickThanks({ ...base, dateConnected: '' }).tick, false);
   assert.strictEqual(shouldAutoTickThanks({ ...base, dateConnected: null }).tick, false);
-  assert.strictEqual(shouldAutoTickThanks({ ...base, dateConnected: '2024-03-01' }).tick, false);
-  assert.strictEqual(shouldAutoTickThanks({ ...base, dateConnected: '2026-11-01' }).tick, true); // 29 days
+});
+test('connected long ago still ticks - the list shows them, so a send takes them off', () => {
+  assert.strictEqual(shouldAutoTickThanks({ ...base, dateConnected: '2026-11-01' }).tick, true);
+  assert.strictEqual(shouldAutoTickThanks({ ...base, dateConnected: '2026-10-14' }).tick, true); // Anirudh Venkat
+  assert.strictEqual(shouldAutoTickThanks({ ...base, dateConnected: '2024-03-01' }).tick, true);
 });
 test('a non-LinkedIn save does not tick', () => {
   assert.strictEqual(shouldAutoTickThanks({ ...base, section: 'email' }).tick, false);
