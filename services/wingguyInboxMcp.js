@@ -1021,12 +1021,12 @@ async function personLines(tenant, deps, from) {
   if (!p) return [];
   const live = !Object.keys(deps).length;
   const look = deps.lookups || (live ? {
-    findPerson: (q) => require('./wingguyContactsMcp').runFindPerson({ query: q, limit: 2 }, tenant),
+    findPerson: (q, name) => require('./wingguyContactsMcp').runFindPerson({ query: q, name, limit: 2 }, tenant),
     correspondence: (email) => require('./wingguyMailMcp').TOOL_DEFS.find((d) => d.name === 'wingguy_lead_correspondence').run({ lead_email: email, limit: 8 }, tenant),
   } : null);
   if (!look) return [];
   const safe = (fn) => fn().then((r) => (r && r.text) || '').catch((e) => `(could not look: ${e.message})`);
-  const [who, mail] = await Promise.all([safe(() => look.findPerson(p.email)), safe(() => look.correspondence(p.email))]);
+  const [who, mail] = await Promise.all([safe(() => look.findPerson(p.email, p.name)), safe(() => look.correspondence(p.email))]);
   return [
     `WHO THIS IS - their record, looked up for you (no need to call wingguy_find_person):`, who || '(nothing found)', '',
     `EMAILS EITHER WAY WITH ${p.email} - read from the mailbox just now (no need to call wingguy_lead_correspondence):`, mail || '(nothing found)', '',

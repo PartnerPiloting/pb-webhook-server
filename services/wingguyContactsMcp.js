@@ -80,6 +80,45 @@ function formatCandidate(r, i) {
   return `${line1}\n${line2}`;
 }
 
+/** A name boiled down for an EXACT compare: no case, accents, or anything after a comma or bracket. */
+function plainName(name) {
+  return String(name || '').split(/[,(|]/)[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Someone writes from an address that is not on their lead record: the address alone finds a bare
+ * entry (a name and nothing else) while the record - with where they are based - sits under their
+ * other address. Guy, 10 Dec 2026: Claude said it did not know where Anthony Keal was based; he had
+ * written from a second address and his record said Melbourne. So when no lead holds the address,
+ * look for a lead with exactly the same FULL name. Offered as PROBABLE only, never merged or
+ * written: two people can share a name.
+ */
+async function sameNameLeadLines(store, tenant, { email, name }) {
+  const want = plainName(name);
+  if (want.split(' ').filter((w) => w.length > 1).length < 2) return [];
+  // Searched without its accents folded away (the database compares letters as they are stored).
+  const query = String(name).split(/[,(|]/)[0].trim();
+  const leads = groupByPerson(await store.findPeople(tenant, query, { limit: 60 }))
+    .filter((r) => r.lead_record_id && plainName(r.name) === want);
+  if (!leads.length) return [];
+  if (leads.length > 1) {
+    return [
+      `NO LEAD RECORD HOLDS ${email}, but ${leads.length} leads are called ${leads[0].name}. Ask which one this is before using any of these details:`,
+      ...leads.slice(0, 5).map(formatCandidate),
+    ];
+  }
+  const [lead] = leads;
+  return [
+    `PROBABLY THE SAME PERSON - no lead record holds ${email}, but exactly one lead is called ${lead.name}:`,
+    formatCandidate(lead, 0),
+    `${lead.location ? `Based: ${lead.location} (from that record - use it for their times). ` : ''}Matched on the name alone, so say "this looks like ${lead.name}${lead.location ? ` in ${lead.location}` : ''}, writing from a new address". `
+      + `Reply to the address they wrote from. Offer to save the new address; ONLY on their yes call wingguy_update_lead with ${lead.linkedin_slug ? `linkedin_url=https://www.linkedin.com/in/${lead.linkedin_slug}` : lead.emails[0] ? `lead_email=${lead.emails[0]}` : `lead_name=${lead.name}`} and email=${email} - it becomes their main address and the old one is kept as a second.`
+      + `${lead.emails.length ? ` Earlier emails may be under ${lead.emails.join(', ')} - check there with wingguy_lead_correspondence before saying what has or has not been sent.` : ''}`,
+  ];
+}
+
+/** args.name (optional, internal callers only): the name on the email, when the query is its address. */
 async function runFindPerson(args = {}, tenant = TENANT, deps = {}) {
   const store = deps.store || require('./contactsStore');
   const query = String(args.query || '').trim();
@@ -87,6 +126,12 @@ async function runFindPerson(args = {}, tenant = TENANT, deps = {}) {
   const limit = Math.max(1, Math.min(15, Number(args.limit) || 6));
   // Ask for a few more rows than we show, so folding alt addresses does not leave the list short.
   const rows = groupByPerson(await store.findPeople(tenant, query, { limit: limit + 6 })).slice(0, limit);
+  // An address no lead record holds: is it a lead writing from somewhere new?
+  const asEmail = /^[^\s@]+@[^\s@]+$/.test(query) ? query.toLowerCase() : '';
+  const probable = asEmail && !rows.some((r) => r.lead_record_id)
+    ? await sameNameLeadLines(store, tenant, { email: asEmail, name: args.name || (rows.find((r) => r.emails.includes(asEmail)) || {}).name })
+    : [];
+  if (!rows.length && probable.length) return { text: probable.join('\n') };
   if (!rows.length) {
     return {
       text: `No one matching "${query}" in your contacts. If they're new, create them with wingguy_create_lead (a name or LinkedIn URL is enough); if you know their email, pass it and it will be filed. `
@@ -99,11 +144,11 @@ async function runFindPerson(args = {}, tenant = TENANT, deps = {}) {
     const email = r.emails.length
       ? `Use ${r.emails[0]}.${r.emails.length > 1 ? ' (The others are alternates on the same record - use them only if the coach says so.)' : ''}`
       : `There is no email on file${r.phone ? ` - only the phone number ${r.phone}` : ''} - ask for one or find it in a thread, then file it with wingguy_update_lead.`;
-    return { text: `Found one match for "${query}":\n${lines[0]}\n${email}` };
+    return { text: [`Found one match for "${query}":\n${lines[0]}\n${email}`, ...probable].join('\n') };
   }
   return {
     text: `${rows.length} people match "${query}" - best first. Confirm which before writing to them:\n${lines.join('\n')}\n`
-      + `(Pass the exact email as the query to pin one.)`,
+      + `(Pass the exact email as the query to pin one.)${probable.length ? `\n${probable.join('\n')}` : ''}`,
   };
 }
 

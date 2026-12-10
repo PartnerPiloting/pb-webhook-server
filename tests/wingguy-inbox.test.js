@@ -745,7 +745,7 @@ function fakeClient({ archiveOk = true } = {}) {
       approvals: async () => [], scheduledAhead: async () => [],
       backendOverride: backend,
       drafter: drafter || (async ({ name, transcript }) => { drafted.push({ name, transcript }); return `<p>Hi ${name.split(' ')[0]}, Tuesday is good.</p>`; }),
-      lookups: { findPerson: async (q) => ({ text: `Found one match for "${q}": Ken Lee, Lee & Co` }), correspondence: async (e) => ({ text: `2 email(s) with ${e}` }) },
+      lookups: { findPerson: async (q, name) => ({ text: `Found one match for "${q}" (${name}): Ken Lee, Lee & Co` }), correspondence: async (e) => ({ text: `2 email(s) with ${e}` }) },
     };
     return { deps, box, moved, drafted, at };
   }
@@ -772,7 +772,7 @@ function fakeClient({ archiveOk = true } = {}) {
     assert.ok(/THE EMAIL JUST DECIDED: Archived 2:/.test(out.text), out.text);
     assert.ok(/NEXT EMAIL - thread_id=T1/.test(out.text) && /CHECKED NOW/.test(out.text) && /Still in the inbox/.test(out.text) && /NOT DEALT WITH/.test(out.text), 'looked at again now');
     assert.ok(/THE WHOLE THREAD/.test(out.text) && /Does Tuesday suit you\?/.test(out.text), 'the thread');
-    assert.ok(/WHO THIS IS/.test(out.text) && /Ken Lee, Lee & Co/.test(out.text) && /2 email\(s\) with ken@k\.com/.test(out.text), 'the person and the emails either way');
+    assert.ok(/WHO THIS IS/.test(out.text) && /\(Ken Lee\): Ken Lee, Lee & Co/.test(out.text) && /2 email\(s\) with ken@k\.com/.test(out.text), 'the person and the emails either way');
     assert.ok(/PREPARED REPLY/.test(out.text) && /<p>Hi Ken, Tuesday is good\.<\/p>/.test(out.text) && /reply_to_message_id=k1/.test(out.text), 'the reply written ahead');
     assert.ok(/ARRIVED SINCE THE LIST: nothing new/.test(out.text), out.text);
     assert.strictEqual(drafted.length, 1, 'no reply was written for the newsletter or the calendar answer');

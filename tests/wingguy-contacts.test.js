@@ -506,6 +506,30 @@ const acheck = async (name, fn) => { try { await fn(); console.log(`  ✓ ${name
     assert.ok(/2026-09-13 02:00Z/.test(r.text), r.text);
   });
 
+  // Guy, 10 Dec 2026: Anthony wrote from a second address, and Claude did not know he was in Melbourne.
+  console.log('\nrunFindPerson() - a lead writing from an address not on their record:');
+  const book = (rows) => ({ findPeople: async (_t, q) => rows.filter((r) => q.toLowerCase().split(/\s+/).every((w) => `${r.name} ${r.email}`.toLowerCase().includes(w))) });
+  const bare = { email: 'tony@newco.com', name: 'Tony Example', sources: ['mail-from'] };
+  const lead = { email: 'hello@tony.com', name: 'Tony Example', location: 'Greater Melbourne Area', lead_record_id: 'rec1', linkedin_slug: 'tonyexample', sources: ['lead'] };
+  await acheck('the one lead with that name is brought, with where they are based, as probable', async () => {
+    const r = await runFindPerson({ query: 'tony@newco.com' }, 'T', { store: book([bare, lead]) });
+    assert.ok(/PROBABLY THE SAME PERSON/.test(r.text) && /Based: Greater Melbourne Area/.test(r.text) && /in\/tonyexample and email=tony@newco\.com/.test(r.text), r.text);
+  });
+  await acheck('an address never seen before works from the name on the email', async () => {
+    const r = await runFindPerson({ query: 'tony@newco.com', name: 'Tony Example, MBA' }, 'T', { store: book([lead]) });
+    assert.ok(/PROBABLY THE SAME PERSON/.test(r.text) && !/No one matching/.test(r.text), r.text);
+  });
+  await acheck('two leads with the name: ask, never pick', async () => {
+    const r = await runFindPerson({ query: 'tony@newco.com' }, 'T', { store: book([bare, lead, { ...lead, email: 'x@y.com', lead_record_id: 'rec2', location: 'Perth' }]) });
+    assert.ok(/Ask which one/.test(r.text) && !/PROBABLY/.test(r.text), r.text);
+  });
+  await acheck('a near name, a first name alone, or a known address adds nothing', async () => {
+    const near = await runFindPerson({ query: 'tony@newco.com' }, 'T', { store: book([bare, { ...lead, name: 'Tony Examplely' }]) });
+    const first = await runFindPerson({ query: 'tony@newco.com', name: 'Tony' }, 'T', { store: book([lead]) });
+    const known = await runFindPerson({ query: 'hello@tony.com' }, 'T', { store: book([bare, lead]) });
+    for (const r of [near, first, known]) assert.ok(!/PROBABLY|Ask which one/.test(r.text), r.text);
+  });
+
   console.log('\nTOOL_DEFS shape:');
   check('both transports get the same three tools', () => {
     assert.deepStrictEqual(TOOL_DEFS.map((d) => d.name), ['wingguy_save_contact', 'wingguy_find_person', 'wingguy_contacts_status']);
