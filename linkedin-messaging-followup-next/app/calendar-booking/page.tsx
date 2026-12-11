@@ -1006,7 +1006,7 @@ function CalendarBookingContent() {
     
     const message = `Great ${leadFirstName},
 
-I've sent you a calendar invite${emailPart} with a Zoom link for ${meetingTimeDisplay}. Did it come through?
+I've sent you a calendar invite${emailPart} with a Zoom link for ${meetingTimeDisplay}. Could you press Accept so I know it's landed?
 
 Talk Soon
 ${yourFirstName}`;

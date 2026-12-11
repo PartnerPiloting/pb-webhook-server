@@ -9164,7 +9164,7 @@ BODY:
 - Say "I've sent you a calendar invite" (PAST TENSE - it's already sent!)
 - If you have the lead's email, add "(to their-email@example.com)" right after "calendar invite"
 - Then "with a Zoom link for [day, date] at [time]"
-- Add a quick confirmation ask: "Did it come through?"
+- Add a quick confirmation ask: "Could you press Accept so I know it's landed?"
 - ${tzConfirmationRule}
 
 SIGNATURE:
@@ -9181,7 +9181,7 @@ TONE:
 EXAMPLE OF GOOD CONFIRMATION:
 "Great Fabrice,
 
-I've sent you a calendar invite (to fabrice@example.com) with a Zoom link for Monday, 12 January at 10:00 am. Did it come through?
+I've sent you a calendar invite (to fabrice@example.com) with a Zoom link for Monday, 12 January at 10:00 am. Could you press Accept so I know it's landed?
 
 Talk Soon
 Guy"
