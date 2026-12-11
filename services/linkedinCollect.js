@@ -37,6 +37,11 @@
 //     the store for ten days with the switch blank, so his portal had no Reconnect tab. The tab
 //     shows from the first batch; the list fills once their description is saved and the read
 //     has run (the setup chat, or the next day's top-up).
+//   - THE HELD EMAIL (Guy, 11 Dec 2026): a client whose Claude key is not in when their first batch
+//     lands cannot act on the setup steps, so their email is HELD (client_email_held_at) and goes
+//     on the first daily run after the key arrives (sendHeldEmail). It used to be dropped for good,
+//     and the key normally comes AFTER session one. Only a client marked held is ever caught up,
+//     and one who has saved their description by then is not sent steps they have already done.
 //   - THE TOP-UP: for a client whose Reconnect list is switched on, each day's newly arrived
 //     conversations are then read and the good ones added at their cut-off - on their own Claude
 //     key. A read with no description saved yet simply waits for one. A top-up failing never
@@ -238,6 +243,8 @@ async function ensureSchema(db) {
     -- the month end: when Guy was warned, and when the connection was switched off.
     ALTER TABLE linkedin_collect_status ADD COLUMN IF NOT EXISTS notified_ending_at TIMESTAMPTZ;
     ALTER TABLE linkedin_collect_status ADD COLUMN IF NOT EXISTS disconnected_at TIMESTAMPTZ;
+    -- the client's setup email is waiting for their Claude key (or an email address) to arrive.
+    ALTER TABLE linkedin_collect_status ADD COLUMN IF NOT EXISTS client_email_held_at TIMESTAMPTZ;
   `);
 }
 
@@ -262,6 +269,57 @@ async function statusByTenant() {
 // ---------------------------------------------------------------------------
 // One client, then all of them
 // ---------------------------------------------------------------------------
+
+/** Send the client their setup steps, coach copied. Throws when the send fails. */
+async function sendClientReady(client, coach = {}, deps = {}) {
+  const coachEmail = String(coach.email || process.env.ALERT_EMAIL || 'guyralphwilson@gmail.com').trim();
+  const cm = buildClientReadyEmail({ clientFirstName: client.clientFirstName, clientName: client.clientName, coachName: coach.name });
+  const addr = require('./mailgunCreds').fromEmail();
+  const sendClient = deps.sendClientEmail || require('./emailNotificationService').sendMailgunEmail;
+  await sendClient({
+    from: addr.includes('<') ? addr : `${coach.name || 'Guy Wilson'} <${addr}>`,
+    to: String(client.clientEmailAddress).trim(),
+    cc: coachEmail,
+    'h:Reply-To': coachEmail,
+    subject: cm.subject, text: cm.text, html: cm.html,
+  });
+}
+
+/**
+ * The setup email that was held because the client had no Claude key yet: send it once they can act
+ * on it. Runs daily after the collect, including for a client whose history is complete. Returns
+ * null when nothing is held, else what happened. Never throws.
+ */
+async function sendHeldEmail(client, { coach = {}, dryRun = false, deps = {} } = {}) {
+  const tenantId = client.clientId;
+  try {
+    const db = getPool();
+    if (!db) return null;
+    const prev = await getStatus(db, tenantId);
+    if (!prev || !prev.client_email_held_at) return null;
+    const blocker = clientEmailBlocker(client);
+    if (blocker) return { held: true, why: blocker };
+    const load = deps.loadProfile || require('./conversationScore').loadProfile;
+    const alreadySetUp = !!((await load(tenantId)) || {}).who;
+    if (dryRun) return { dryRun: true, wouldSend: !alreadySetUp };
+    // Claim it first, so two runs at once can never email the client twice.
+    const claim = await db.query(
+      'UPDATE linkedin_collect_status SET client_email_held_at = NULL WHERE tenant_id = $1 AND client_email_held_at IS NOT NULL', [tenantId]);
+    if (!claim.rowCount) return null;
+    if (alreadySetUp) return { sent: false, why: 'they have already set their list up' };
+    try { await sendClientReady(client, coach, deps); return { sent: true }; } catch (e) {
+      // Not sent: hold it again for tomorrow, and tell Guy rather than fail quietly.
+      await db.query('UPDATE linkedin_collect_status SET client_email_held_at = now() WHERE tenant_id = $1', [tenantId]);
+      const who = client.clientName || tenantId;
+      const text = `${who}'s Claude key is in, but the email with their Reconnect setup steps failed to send (${e.message}).\n\nWingguy will try again tomorrow.`;
+      try {
+        const send = deps.sendAlertEmail || require('./emailNotificationService').sendAlertEmail;
+        await send(`Reconnect: ${who}'s setup email did not send`, `<p>${text.replace(/\n\n/g, '</p><p>')}</p>`, null, { text });
+      } catch (_) { /* the result below still records it */ }
+      return { sent: false, error: e.message };
+    }
+  } catch (e) { return { sent: false, error: e.message }; }
+}
 
 async function collectOne(client, { nowMs = Date.now(), dryRun = false, force = false, coach = {}, deps = {} } = {}) {
   const tenantId = client.clientId;
@@ -308,6 +366,7 @@ async function collectOne(client, { nowMs = Date.now(), dryRun = false, force = 
 
   // Guy is not emailed about a client already working their list - "ready" would be noise.
   let notified = null;
+  let held = false;
   let alreadyOn = String(client.reconnect || '').trim() === 'Yes';
   // History is in and the switch is blank: switch them on now (see the rule at the top).
   if (!alreadyOn && messages > 0) {
@@ -334,20 +393,11 @@ Their Reconnect switch could NOT be set (${result.switchOnError}) - set Reconnec
       const blocker = clientEmailBlocker(client);
       if (blocker) {
         result.clientEmailed = false;
-        mail.text += `\n\nThey have NOT been emailed the setup steps: ${blocker}.`;
+        held = true;
+        mail.text += `\n\nThey have NOT been emailed the setup steps yet: ${blocker}. Wingguy sends them, with you copied, on the first morning after that is fixed.`;
       } else {
-        const coachEmail = String(coach.email || process.env.ALERT_EMAIL || 'guyralphwilson@gmail.com').trim();
-        const cm = buildClientReadyEmail({ clientFirstName: client.clientFirstName, clientName: client.clientName, coachName: coach.name });
-        const addr = require('./mailgunCreds').fromEmail();
         try {
-          const sendClient = deps.sendClientEmail || require('./emailNotificationService').sendMailgunEmail;
-          await sendClient({
-            from: addr.includes('<') ? addr : `${coach.name || 'Guy Wilson'} <${addr}>`,
-            to: String(client.clientEmailAddress).trim(),
-            cc: coachEmail,
-            'h:Reply-To': coachEmail,
-            subject: cm.subject, text: cm.text, html: cm.html,
-          });
+          await sendClientReady(client, coach, deps);
           result.clientEmailed = true;
           mail.text += `\n\nWingguy has emailed them the steps to set up their Reconnect list themselves ("set up my reconnect list" in their Claude) - you are copied. They can reply to book a session with you instead.`;
         } catch (e) {
@@ -387,6 +437,10 @@ Their Reconnect switch could NOT be set (${result.switchOnError}) - set Reconnec
       notified === 'stalled' ? nowIso : ((fresh && fresh.notified_stalled_at) || null),
     ]
   );
+  if (held) {
+    await db.query('UPDATE linkedin_collect_status SET client_email_held_at = $2 WHERE tenant_id = $1', [tenantId, nowIso]);
+    result.clientEmailHeld = true;
+  }
   result.emailed = !!notified && !(notified === 'ready' && alreadyOn) && !result.emailError;
   if (alreadyOn && messages) result.topUp = await topUp(tenantId, deps);
   return result;
@@ -489,6 +543,12 @@ async function runCollectDaily({ dryRun = false, only = '', nowMs = Date.now() }
       const coachRec = client.coach ? (all || []).find((c) => c.clientId === client.coach) : null;
       const coach = coachRec ? { name: coachRec.clientName, email: coachRec.clientEmailAddress } : {};
       const r = await collectOne(client, { nowMs, dryRun, coach });
+      // A setup email held for their Claude key goes as soon as the key is in.
+      const h = await sendHeldEmail(client, { coach, dryRun });
+      if (h) {
+        r.heldEmail = h;
+        logger.info(`${client.clientId}: held setup email - ${JSON.stringify(h)}`);
+      }
       // The month end comes after the day's collect, so a warning or switch-off never skips it.
       const m = await monthEnd(client, { nowMs, dryRun });
       if (m) r.monthEnd = m;
@@ -502,4 +562,4 @@ async function runCollectDaily({ dryRun = false, only = '', nowMs = Date.now() }
   return { ok: true, dryRun, clients: due.length, results };
 }
 
-module.exports = { runCollectDaily, collectOne, topUp, switchReconnectOn, monthEnd, monthEndStep, MONTH_DAYS, WARN_DAYS, nextStatus, wantRelations, buildEmail, buildClientReadyEmail, clientEmailBlocker, statusByTenant, ensureSchema, _setPool, NEAR_LIMIT };
+module.exports = { runCollectDaily, collectOne, sendHeldEmail, topUp, switchReconnectOn, monthEnd, monthEndStep, MONTH_DAYS, WARN_DAYS, nextStatus, wantRelations, buildEmail, buildClientReadyEmail, clientEmailBlocker, statusByTenant, ensureSchema, _setPool, NEAR_LIMIT };

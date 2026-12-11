@@ -191,7 +191,59 @@ const iso = (ms) => new Date(ms).toISOString();
     assert.strictEqual(r.clientEmailed, false);
     assert.strictEqual(sent.length, 0);
     assert.ok(alerts[0].includes('NOT been emailed') && alerts[0].includes('Claude key'));
+    assert.strictEqual(r.clientEmailHeld, true);
     assert.strictEqual(lc.clientEmailBlocker({ clientEmailAddress: 'a@b.c', managedClaudeKey: true }), null);
+  });
+  // A small in-memory row, so "held" really carries from one run to the next.
+  const heldDb = (row) => ({ row, query: async (sql, params) => {
+    if (/SELECT \* FROM linkedin_collect_status/.test(sql)) return { rows: row.tenant_id ? [{ ...row }] : [] };
+    if (/min\(sent_at\)/.test(sql)) return { rows: [{ oldest: null }] };
+    if (/^\s*INSERT INTO linkedin_collect_status/.test(sql)) { row.tenant_id = params[0]; return { rows: [], rowCount: 1 }; }
+    if (/SET client_email_held_at = NULL/.test(sql)) { const n = row.client_email_held_at ? 1 : 0; row.client_email_held_at = null; return { rows: [], rowCount: n }; }
+    if (/SET client_email_held_at/.test(sql)) { row.client_email_held_at = (params && params[1]) || 'now'; return { rows: [], rowCount: 1 }; }
+    return { rows: [], rowCount: 0 };
+  } });
+  const noWho = async () => ({ who: '' });
+  await check('no key on the first batch, key added later -> the email goes then, once', async () => {
+    const db = heldDb({}); lc._setPool(db);
+    const sent = [];
+    const deps = { sync: okSync({ messages: 900, withMessages: 200, connections: 900 }), sendAlertEmail: async () => {}, switchOn: async () => {}, loadProfile: noWho, sendClientEmail: async (m) => sent.push(m) };
+    await lc.collectOne(client({ clientEmailAddress: 'pat@example.com' }), { nowMs: T0, deps });
+    assert.ok(db.row.client_email_held_at);
+    const still = await lc.sendHeldEmail(client({ clientEmailAddress: 'pat@example.com' }), { deps });
+    assert.strictEqual(still.held, true);
+    assert.strictEqual(sent.length, 0);
+    const keyed = client({ clientEmailAddress: 'pat@example.com', anthropicApiKey: 'sk-test', reconnect: 'Yes' });
+    assert.deepStrictEqual(await lc.sendHeldEmail(keyed, { dryRun: true, deps }), { dryRun: true, wouldSend: true });
+    assert.strictEqual(sent.length, 0);
+    assert.deepStrictEqual(await lc.sendHeldEmail(keyed, { coach: { name: 'Casey Coach', email: 'casey@example.com' }, deps }), { sent: true });
+    assert.strictEqual(sent[0].to, 'pat@example.com');
+    assert.strictEqual(sent[0].cc, 'casey@example.com');
+    assert.strictEqual(await lc.sendHeldEmail(keyed, { deps }), null);
+    assert.strictEqual(sent.length, 1);
+  });
+  await check('a client who was never held is never caught up (everyone from before 11 Dec 2026)', async () => {
+    lc._setPool(heldDb({ tenant_id: 'Pat-Client', state: 'complete', notified_ready_at: iso(T0) }));
+    const sent = [];
+    const r = await lc.sendHeldEmail(client({ clientEmailAddress: 'pat@example.com', anthropicApiKey: 'sk-test' }), { deps: { loadProfile: noWho, sendClientEmail: async (m) => sent.push(m) } });
+    assert.strictEqual(r, null);
+    assert.strictEqual(sent.length, 0);
+  });
+  await check('held, but they set their list up in the meantime -> no email, and no longer held', async () => {
+    const db = heldDb({ tenant_id: 'Pat-Client', client_email_held_at: iso(T0) }); lc._setPool(db);
+    const sent = [];
+    const r = await lc.sendHeldEmail(client({ clientEmailAddress: 'pat@example.com', anthropicApiKey: 'sk-test' }), { deps: { loadProfile: async () => ({ who: 'founders' }), sendClientEmail: async (m) => sent.push(m) } });
+    assert.strictEqual(r.sent, false);
+    assert.strictEqual(sent.length, 0);
+    assert.strictEqual(db.row.client_email_held_at, null);
+  });
+  await check('a held email that fails to send is held again for tomorrow, and Guy is told', async () => {
+    const db = heldDb({ tenant_id: 'Pat-Client', client_email_held_at: iso(T0) }); lc._setPool(db);
+    const alerts = [];
+    const r = await lc.sendHeldEmail(client({ clientEmailAddress: 'pat@example.com', anthropicApiKey: 'sk-test' }), { deps: { loadProfile: noWho, sendAlertEmail: async (s, h, to, o) => alerts.push(o.text), sendClientEmail: async () => { throw new Error('mailgun 400'); } } });
+    assert.strictEqual(r.error, 'mailgun 400');
+    assert.ok(db.row.client_email_held_at);
+    assert.ok(alerts[0].includes('try again tomorrow'));
   });
   await check('client email fails -> the collect still succeeds and Guy is told to send it himself', async () => {
     lc._setPool(fakeDb(null));
