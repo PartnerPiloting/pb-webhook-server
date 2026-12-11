@@ -1933,12 +1933,15 @@ function refreshQueueMail(coach, tenant, afterSec, read = (c, o) => mailProvider
   const started = Date.now();
   const p = (async () => {
     try {
-      const mail = await read(coach, { after: afterSec, max: 1000 });
+      // Who / when / which thread is all computeMailSignals reads - no message text, 250 at a time.
+      const mail = await read(coach, { after: afterSec, max: 1000, pageSize: 250, metaOnly: true });
       const ms = Date.now() - started;
       if (mail && mail.ok) queueMailCache.set(tenant, { at: Date.now(), afterSec, mail });
-      if (ms > QUEUE_MAIL_WAIT_MS) {
-        console.warn(`[queue-timing] ${tenant} mailbox read was slow: ${ms}ms, ${mail && mail.ok ? `${(mail.messages || []).length} messages` : `failed: ${mail && mail.error}`}`);
-      }
+      // One line per real read. "usable" = carries a sender, a date and a thread - what the
+      // already-messaged check needs; a drop there means the provider's reply changed shape.
+      const msgs = (mail && mail.ok && mail.messages) || [];
+      const usable = msgs.filter((m) => m && m.fromEmail && m.date && m.threadId).length;
+      console[ms > QUEUE_MAIL_WAIT_MS ? 'warn' : 'log'](`[queue-timing] ${tenant} mailbox read ${ms}ms, ${mail && mail.ok ? `${msgs.length} messages (${usable} usable)${mail.truncated ? ', more not read' : ''}` : `failed: ${mail && mail.error}`}`);
       return mail || { ok: false, error: 'no result' };
     } catch (e) {
       console.warn(`[queue-timing] ${tenant} mailbox read failed after ${Date.now() - started}ms: ${e.message}`);

@@ -261,8 +261,12 @@ async function getMessage(coach, messageId) {
  */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function listRecent(coach, { after, before, max = 3000, pageSize = 50 } = {}) {
-  if (activeMailProvider(coach) === 'unipile') return listRecentViaUnipile(coach, { after, before, max, pageSize });
+// metaOnly (11 Dec 2026): who / when / which thread, no message text - for callers that never read
+// the snippet. On Unipile that is the provider's own "speed up the response" switch (meta_only), and
+// it is what lets a page-load read ask for 250 at a time. The follow-up list's live read uses it: with
+// full bodies, 50 at a time, Guy's week of mail took 3 to 9 minutes that day. Ignored on Nylas.
+async function listRecent(coach, { after, before, max = 3000, pageSize = 50, metaOnly = false } = {}) {
+  if (activeMailProvider(coach) === 'unipile') return listRecentViaUnipile(coach, { after, before, max, pageSize, metaOnly });
   const { apiKey, grantId, apiUri } = nylasConfig(coach);
   if (!apiKey || !grantId) return { ok: false, error: 'NYLAS_API_KEY / grant not configured for this coach' };
 
@@ -496,7 +500,7 @@ async function getMessageViaUnipile(coach, messageId) {
   };
 }
 
-async function listRecentViaUnipile(coach, { after, before, max = 3000, pageSize = 50 } = {}) {
+async function listRecentViaUnipile(coach, { after, before, max = 3000, pageSize = 50, metaOnly = false } = {}) {
   const { apiKey, base, accountId } = unipileMailEnv(coach);
   if (!apiKey || !base || !accountId) return { ok: false, error: 'UNIPILE_API_KEY / UNIPILE_DSN / account not configured' };
   const per = Math.min(Math.max(parseInt(pageSize, 10) || 50, 1), 250);
@@ -505,7 +509,7 @@ async function listRecentViaUnipile(coach, { after, before, max = 3000, pageSize
   const out = [];
   let cursor = null; let truncated = false; let partialError = null;
   for (let guard = 0; guard < 120; guard++) {
-    const params = { limit: per, after: afterISO, before: beforeISO, cursor: cursor || undefined };
+    const params = { limit: per, after: afterISO, before: beforeISO, cursor: cursor || undefined, meta_only: metaOnly ? 'true' : undefined };
     let json = null; let lastErr = null;
     for (let attempt = 0; attempt < 3 && json === null; attempt++) {
       if (attempt) await sleep(500 * attempt);
