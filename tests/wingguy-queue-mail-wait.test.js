@@ -82,6 +82,31 @@ const nowSec = () => Math.floor(Date.now() / 1000);
     assert.equal(queueMailCache.has('t-fail'), false);
   });
 
+  await check('with an earlier read in hand, only what arrived since is fetched and added to it', async () => {
+    const weekAgo = nowSec() - 7 * 86400;
+    const iso = (secAgo) => new Date(Date.now() - secAgo * 1000).toISOString();
+    const older = { ok: true, messages: [
+      { id: 'old-out', threadId: 't1', date: iso(8 * 86400) },   // has slid out of the 7 days
+      { id: 'kept', threadId: 't2', date: iso(2 * 86400) },
+      { id: 'overlap', threadId: 't3', date: iso(1800) },
+    ] };
+    queueMailCache.set('t-topup', { at: Date.now() - 20 * 60 * 1000, afterSec: weekAgo - 60, mail: older });
+    let asked;
+    const r = await queueMailFor({}, 't-topup', weekAgo, { read: async (c, o) => { asked = o; return { ok: true, messages: [{ id: 'overlap', threadId: 't3', date: iso(1800) }, { id: 'new', threadId: 't4', date: iso(60) }] }; }, waitMs: 500 });
+    assert.equal(r.source, 'live');
+    assert.ok(asked.after > nowSec() - 2 * 3600, 'asked only for the last hour or so, not the week');
+    assert.deepEqual(r.mail.messages.map((m) => m.id).sort(), ['kept', 'new', 'overlap']);
+  });
+
+  await check('with an earlier read in hand, a slow new read holds the page for a moment only', async () => {
+    queueMailCache.set('t-moment', { at: Date.now() - 20 * 60 * 1000, afterSec: nowSec() - 600, mail: box(4) });
+    const started = Date.now();
+    const r = await queueMailFor({}, 't-moment', nowSec(), { read: async () => { await sleep(400); return box(1); }, waitMs: 5000, waitWithLastMs: 60 });
+    assert.equal(r.source, 'stale');
+    assert.ok(Date.now() - started < 300);
+    await sleep(450);
+  });
+
   console.log('\nthe read itself:');
 
   await check('asks the mail service for headers only, 250 at a time, and still gets sender, date and thread', async () => {

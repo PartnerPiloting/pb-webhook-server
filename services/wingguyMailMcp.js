@@ -1924,6 +1924,7 @@ const queueMailCache = new Map(); // tenant -> { at, afterSec, mail }
 // more load - never a page that does not arrive.
 const QUEUE_MAIL_FRESH_MS = 5 * 60 * 1000;
 const QUEUE_MAIL_WAIT_MS = 12 * 1000;
+const QUEUE_MAIL_WAIT_WITH_LAST_MS = 3 * 1000; // an earlier read is in hand: give the new one a moment, no more
 const QUEUE_MAIL_STALE_MAX_MS = 12 * 60 * 60 * 1000;
 const queueMailInflight = new Map(); // tenant -> Promise of the read in progress
 
@@ -1934,14 +1935,31 @@ function refreshQueueMail(coach, tenant, afterSec, read = (c, o) => mailProvider
   const p = (async () => {
     try {
       // Who / when / which thread is all computeMailSignals reads - no message text, 250 at a time.
-      const mail = await read(coach, { after: afterSec, max: 1000, pageSize: 250, metaOnly: true });
+      // With an earlier read in hand, only what has arrived SINCE is fetched (an hour's overlap)
+      // and added to it: headers-only, Guy's full week still took 39 seconds that day, and the
+      // week has not changed - only the last few minutes have.
+      const last = queueMailCache.get(tenant);
+      const topUp = !!last && last.mail && last.mail.ok && last.afterSec <= afterSec + 3600 && Date.now() - last.at < QUEUE_MAIL_STALE_MAX_MS;
+      const startedSec = Math.floor(started / 1000);
+      let mail = await read(coach, { after: topUp ? Math.floor(last.at / 1000) - 3600 : afterSec, max: 1000, pageSize: 250, metaOnly: true });
+      if (topUp && mail && mail.ok) {
+        const byId = new Map();
+        for (const m of [...(last.mail.messages || []), ...(mail.messages || [])]) {
+          if (!m) continue;
+          const t = m.date ? new Date(m.date).getTime() / 1000 : NaN;
+          if (!Number.isNaN(t) && t < afterSec) continue; // slid out of the window
+          byId.set(m.id || `${m.threadId}|${m.date}`, m);
+        }
+        mail = { ...mail, messages: [...byId.values()], toppedUp: (mail.messages || []).length };
+      }
       const ms = Date.now() - started;
-      if (mail && mail.ok) queueMailCache.set(tenant, { at: Date.now(), afterSec, mail });
+      // at = when the read STARTED, so the next top-up overlaps anything that arrived during it.
+      if (mail && mail.ok) queueMailCache.set(tenant, { at: startedSec * 1000, afterSec: topUp ? Math.min(last.afterSec, afterSec) : afterSec, mail });
       // One line per real read. "usable" = carries a sender, a date and a thread - what the
       // already-messaged check needs; a drop there means the provider's reply changed shape.
       const msgs = (mail && mail.ok && mail.messages) || [];
       const usable = msgs.filter((m) => m && m.fromEmail && m.date && m.threadId).length;
-      console[ms > QUEUE_MAIL_WAIT_MS ? 'warn' : 'log'](`[queue-timing] ${tenant} mailbox read ${ms}ms, ${mail && mail.ok ? `${msgs.length} messages (${usable} usable)${mail.truncated ? ', more not read' : ''}` : `failed: ${mail && mail.error}`}`);
+      console[ms > QUEUE_MAIL_WAIT_MS ? 'warn' : 'log'](`[queue-timing] ${tenant} mailbox read ${ms}ms, ${mail && mail.ok ? `${msgs.length} messages (${usable} usable)${mail.toppedUp !== undefined ? `, top-up of ${mail.toppedUp}` : ', full read'}${mail.truncated ? ', more not read' : ''}` : `failed: ${mail && mail.error}`}`);
       return mail || { ok: false, error: 'no result' };
     } catch (e) {
       console.warn(`[queue-timing] ${tenant} mailbox read failed after ${Date.now() - started}ms: ${e.message}`);
@@ -1957,7 +1975,7 @@ function refreshQueueMail(coach, tenant, afterSec, read = (c, o) => mailProvider
 /** The mailbox for the queue's already-messaged check: { mail, source } where source is
  *  'fresh' (read under 5 min ago) | 'live' (read now, in time) | 'stale' (last read, the new one
  *  is still running) | 'skipped' (nothing to serve yet). mail is null only when skipped. */
-async function queueMailFor(coach, tenant, afterSec, { read, waitMs = QUEUE_MAIL_WAIT_MS } = {}) {
+async function queueMailFor(coach, tenant, afterSec, { read, waitMs = QUEUE_MAIL_WAIT_MS, waitWithLastMs = QUEUE_MAIL_WAIT_WITH_LAST_MS } = {}) {
   const cached = queueMailCache.get(tenant);
   // A read that starts no later than this one needs covers the window; it only lacks the newest mail.
   const covers = !!cached && cached.afterSec <= afterSec + 3600;
@@ -1965,11 +1983,12 @@ async function queueMailFor(coach, tenant, afterSec, { read, waitMs = QUEUE_MAIL
   if (covers && age < QUEUE_MAIL_FRESH_MS) return { mail: cached.mail, source: 'fresh' };
   const refresh = refreshQueueMail(coach, tenant, afterSec, read);
   let timer;
-  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), waitMs); });
+  const haveLast = covers && age < QUEUE_MAIL_STALE_MAX_MS;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), haveLast ? Math.min(waitMs, waitWithLastMs) : waitMs); });
   const mail = await Promise.race([refresh, late]);
   clearTimeout(timer);
   if (mail) return { mail, source: 'live' };
-  if (covers && age < QUEUE_MAIL_STALE_MAX_MS) return { mail: cached.mail, source: 'stale' };
+  if (haveLast) return { mail: cached.mail, source: 'stale' };
   return { mail: null, source: 'skipped' };
 }
 
