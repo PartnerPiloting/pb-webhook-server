@@ -218,8 +218,9 @@ router.post('/webhooks/lh-machine/:clientId', express.json({ limit: '32kb' }), a
       quietCampaignAlerted: client.quietCampaignAlerted,
       campaignPausedSince: client.campaignPausedSince, pausedCampaignAlerted: client.pausedCampaignAlerted,
     },
-    // The runner state (RUNNING / IDLE) decides "runner-off" against "stopped" (28 Oct 2026).
-    health: { state: h.state },
+    // The runner state (RUNNING / IDLE) decides "runner-off" against "stopped" (28 Oct 2026);
+    // LinkedIn signed out beats both (Rick Wong, 12 Dec 2026 - told to press Start while signed out).
+    health: { state: h.state, linkedin: h.linkedin },
     licence: licenceReport,
   });
   // Silent machine (services/lhSilentWatch.js, 7 Dec 2026): any report ends a silence the server

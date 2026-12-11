@@ -357,6 +357,31 @@ check('people waiting and the machine RUNNING - still "stopped", stamped', () =>
   assert.equal(s.fields[F.quietKind], 'stopped');
 });
 
+check('Rick Wong, 12 Dec 2026: IDLE because LinkedIn is signed out - "signed-out", never "runner-off"', () => {
+  const s = w.campaignStep({ report: report({ last_invite_at: daysAgo(5), waiting_running: 50 }), health: { state: 'IDLE', linkedin: 'LOGGED OUT' }, now: NOW });
+  assert.equal(s.kind, 'signed-out');
+  assert.equal(s.fields[F.quietKind], 'signed-out');
+  // Even with nobody waiting or failures: signed out is the reason, whatever else is true.
+  assert.equal(w.quietKind({ waitingRunning: 0, linkedin: 'CHALLENGE' }), 'signed-out');
+  // RESTRICTED is not a sign-in - left to the other kinds (and lhSignoutWatch's own words).
+  assert.equal(w.quietKind({ waitingRunning: 5, runnerState: 'IDLE', linkedin: 'RESTRICTED' }), 'runner-off');
+});
+
+check('signed-out email and line: sign in to LinkedIn, never press Start', () => {
+  const m = w.quietClientEmail({ clientFirstName: 'Rick', coachName: 'Guy', kind: 'signed-out', lastInviteAt: '2026-12-08T03:00:00Z', machineLink: 'https://rick.example.com', timeZone: 'Australia/Sydney' });
+  assert.equal(m.subject, 'Your LinkedIn is still signed out');
+  assert.match(m.text, /Sign in to LinkedIn/);
+  assert.match(m.text, /https:\/\/rick\.example\.com/);
+  assert.doesNotMatch(m.text, /Start campaigns runner|All campaigns/);
+  nodash(m.subject + m.text);
+  for (const self of [true, false]) {
+    const line = w.quietCoachLine({ clientName: 'Rick Wong', kind: 'signed-out', lastInviteAt: daysAgo(4), waiting: 50, self, now: NOW });
+    assert.match(line, /LinkedIn is signed out/);
+    assert.doesNotMatch(line, /Start campaigns runner/);
+    nodash(line);
+  }
+});
+
 check('nobody waiting and the machine IDLE - "empty" (nothing to run anyway)', () => {
   assert.equal(w.campaignStep({ report: report({ last_invite_at: daysAgo(5), waiting_running: 0 }), health: { state: 'IDLE' }, now: NOW }).kind, 'empty');
 });
@@ -384,6 +409,14 @@ check('went quiet empty, still nobody waiting - "empty"', () => {
 check('went quiet stopped, runner still on - "stopped"; runner now off - "runner-off"', () => {
   assert.equal(w.resolveQuietKind({ storedKind: 'stopped', waiting: 40, runnerState: 'RUNNING' }), 'stopped');
   assert.equal(w.resolveQuietKind({ storedKind: 'stopped', waiting: 40, runnerState: 'IDLE' }), 'runner-off');
+});
+
+check('signed out now - "signed-out" whatever was stored; signed back in - the story from the row', () => {
+  assert.equal(w.linkedinStateOf('IDLE | LinkedIn LOGGED OUT | LH 2.140.33 | disk 40%'), 'LOGGED OUT');
+  assert.equal(w.linkedinStateOf('RUNNING | LH 2.1'), null);
+  assert.equal(w.resolveQuietKind({ storedKind: 'runner-off', waiting: 50, runnerState: 'IDLE', linkedin: 'LOGGED OUT' }), 'signed-out');
+  assert.equal(w.resolveQuietKind({ storedKind: 'signed-out', waiting: 50, runnerState: 'IDLE', linkedin: 'OK' }), 'runner-off');
+  assert.equal(w.resolveQuietKind({ storedKind: 'signed-out', waiting: 50, runnerState: 'RUNNING', linkedin: 'OK' }), 'stopped');
 });
 
 check('runner-off at alert time, switched on since - "topped-up" wording (sending resumes), not "stopped"', () => {

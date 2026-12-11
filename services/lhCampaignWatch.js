@@ -23,6 +23,8 @@
  *    choice, and alerting on it at deploy would be noise). Once per episode; the next invitation
  *    clears it and the coach gets an all-clear. Worded by WHY it is quiet, from the queue and
  *    the machine's own health line:
+ *      signed-out - LinkedIn is signed out (or at a check) on the machine. Wins over every other
+ *                   kind: nothing sends and LH will not start its runner until someone signs in.
  *      runner-off - people waiting, and the machine says IDLE: the campaign runner is switched
  *                   off. The fix is a button (All campaigns -> Start campaigns runner).
  *      stopped    - people waiting in a running campaign, runner on, yet nothing sent. The
@@ -244,7 +246,12 @@ function licenceStep({ licence, client = {}, now = Date.now() } = {}) {
  *               everyone it reaches was invited before or is already connected. Sam Noble's
  *               campaign, 3-8 Oct 2026: 38 "invited previously", 12 "already 1st-degree".
  */
-function quietKind({ waitingRunning, waitingPaused, lastAttemptAt, failedRecent, runnerState, now = Date.now() }) {
+function quietKind({ waitingRunning, waitingPaused, lastAttemptAt, failedRecent, runnerState, linkedin, now = Date.now() }) {
+  // Signed out of LinkedIn beats every other reason: nothing sends, and Linked Helper will not
+  // even start its runner (Rick Wong, 8-12 Dec 2026: signed out Tue 8 Dec, LH updated itself on
+  // the 11th and came back IDLE, so this said "runner-off" and told him to press Start - a
+  // button that does nothing until he signs in, and the opposite of the sign-in email he had).
+  if (signedOut(linkedin)) return 'signed-out';
   const attempt = ms(lastAttemptAt);
   if (num(failedRecent) > 0 && attempt !== null && now - attempt < 2 * DAY) return 'exhausted';
   if (num(waitingRunning) > 0) return runnerOff(runnerState) ? 'runner-off' : 'stopped';
@@ -259,14 +266,26 @@ function runnerStateOf(machineStatus) {
 }
 const runnerOff = (state) => String(state || '').trim().toUpperCase() === 'IDLE';
 
+/** The LinkedIn word from the machine's status line ("IDLE | LinkedIn LOGGED OUT | ...") - or null. */
+function linkedinStateOf(machineStatus) {
+  const part = String(machineStatus || '').split('|').map((s) => s.trim()).find((s) => /^linkedin\b/i.test(s));
+  return part ? part.replace(/^linkedin\s*/i, '').trim().toUpperCase() || null : null;
+}
+// Signed out, or stopped at a LinkedIn check: a person has to sign in. RESTRICTED is left out -
+// that is a LinkedIn problem, not a sign-in, and lhSignoutWatch words it on its own.
+const signedOut = (linkedin) => ['LOGGED OUT', 'CHALLENGE'].includes(String(linkedin || '').trim().toUpperCase());
+
 /**
  * The kind the portal line tells NOW, from the kind stamped when the alert fired and what the row
  * says today. The current facts beat the stored story: a runner that is off is the news whatever
  * it was; a campaign that was empty and now has people waiting is "topped-up", not "stopped".
+ * Signed out of LinkedIn beats them all - nothing else can be fixed until they sign in.
  */
-function resolveQuietKind({ storedKind, waiting, runnerState }) {
+function resolveQuietKind({ storedKind, waiting, runnerState, linkedin }) {
+  if (signedOut(linkedin)) return 'signed-out';
   const n = num(waiting);
-  let kind = storedKind || (n > 0 ? 'stopped' : 'empty');
+  // Signed back in since the alert: tell the story from what the row says now.
+  let kind = (storedKind === 'signed-out' ? null : storedKind) || (n > 0 ? 'stopped' : 'empty');
   if (n === 0) return kind === 'exhausted' ? 'exhausted' : 'empty';
   if (kind === 'paused') return 'paused';
   if (runnerOff(runnerState)) return 'runner-off';
@@ -277,6 +296,7 @@ function resolveQuietKind({ storedKind, waiting, runnerState }) {
 const kindWords = (kind) => ({
   exhausted: 'run out of fresh people', empty: 'run out of people', paused: 'paused',
   'runner-off': 'runner switched off', 'topped-up': 'topped up, sending resumes',
+  'signed-out': 'LinkedIn signed out on the machine',
 }[kind] || 'stopped sending');
 
 /**
@@ -364,7 +384,8 @@ function campaignStep({ report, client = {}, health = {}, licence = null, now = 
       out.quietAlert = true;
       out.kind = quietKind({
         waitingRunning, waitingPaused: livePausedWaiting(report, now), lastAttemptAt: report.last_invite_attempt_at,
-        failedRecent: report.failed_invites_recent, runnerState: health && health.state, now,
+        failedRecent: report.failed_invites_recent, runnerState: health && health.state,
+        linkedin: health && health.linkedin, now,
       });
       out.fields[FIELDS.quietAlerted] = iso(now);
       out.fields[FIELDS.quietKind] = out.kind;
@@ -439,6 +460,12 @@ function quietCoachLine({ clientName, kind, lastInviteAt, waiting, machineStatus
   }
   if (kind === 'topped-up') {
     return `${who} campaign ran out of people after the last invitation on ${since}. ${waiting} people have since been added - sending resumes in the next working window, and this notice clears itself once it does.`;
+  }
+  if (kind === 'signed-out') {
+    const fix = self
+      ? 'Open your Linked Helper machine and sign in to LinkedIn there - your campaign picks up where it left off.'
+      : 'They need to open the machine and sign in to LinkedIn - nothing sends, and the runner will not start, until they do.';
+    return `${who} LinkedIn is signed out on the Linked Helper machine - no invitation since ${since}, with ${waiting} people waiting. ${fix}`;
   }
   if (kind === 'runner-off') {
     const fix = self
@@ -553,6 +580,14 @@ function quietClientEmail({ clientFirstName, clientName, coachName, kind, lastIn
     body = [
       `Your Linked Helper campaign is paused, so nothing has gone out since ${day}.`,
       'If you paused it on purpose, that\'s fine - ignore this. If not, just reply and I\'ll switch it back on with you.',
+    ];
+  } else if (kind === 'signed-out') {
+    subject = 'Your LinkedIn is still signed out';
+    body = [
+      `LinkedIn is still signed out on your Linked Helper machine, so nothing has gone out since ${day} - the people waiting aren't being invited.`,
+      `It takes a minute:\n1. Open your machine: ${machineLink || 'ask your Claude to "open my Linked Helper machine"'}\n2. Sign in to LinkedIn there with your usual email and password, plus the code LinkedIn sends you if it asks.`,
+      'That\'s it - your campaign picks up where it left off.',
+      'If anything looks odd, just reply and I\'ll help.',
     ];
   } else if (kind === 'runner-off') {
     subject = 'Your campaign runner is switched off';
@@ -735,7 +770,10 @@ function quietCampaignAlerts({ coachClientId, clients = [], now = Date.now() } =
     if (last !== null && last > alerted) continue; // sending again; the next report clears it
     if (last !== null && now - last >= DORMANT_DAYS * DAY) continue; // a month quiet: a choice, not news
     const waiting = num(c.invitesWaiting);
-    const kind = resolveQuietKind({ storedKind: c.quietCampaignKind, waiting, runnerState: runnerStateOf(c.machineStatus) });
+    const kind = resolveQuietKind({
+      storedKind: c.quietCampaignKind, waiting,
+      runnerState: runnerStateOf(c.machineStatus), linkedin: linkedinStateOf(c.machineStatus),
+    });
     out.push({
       clientId: c.clientId,
       clientName: c.clientName || c.clientId,
@@ -764,7 +802,7 @@ module.exports = {
   campaignStep, licenceStep, licenceFromLine, trialEndFor, sendLicenceLapsedAlert, sendLicenceActiveNote, lapsedCoachLine,
   sendCampaignAlert, sendSendingAgainNote, sendPausedClearedNote, quietCampaignAlerts, quietCampaignsForCoach,
   trialClientEmail, quietClientEmail, pausedClientEmail, trialCoachLine, quietCoachLine, pausedCoachLine,
-  trialEndsAt, quietKind, resolveQuietKind, runnerStateOf, kindWords, livePausedWaiting, pausedCampaignOf, dayWords,
+  trialEndsAt, quietKind, resolveQuietKind, runnerStateOf, linkedinStateOf, kindWords, livePausedWaiting, pausedCampaignOf, dayWords,
   FIELDS, EMAIL_CLIENT, TRIAL_DAYS, WARN_DAYS_BEFORE, QUIET_DAYS, DORMANT_DAYS, PAUSED_HOURS, LICENCE_PAGE,
   LICENCE_PROOF_DAYS, LAPSE_GRACE_DAYS,
 };

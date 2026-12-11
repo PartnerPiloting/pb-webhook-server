@@ -221,7 +221,7 @@ async function getAllClients() {
                 const lhLicenceEnds = record.get('LH Licence Ends') || null;
                 const licenceLapsedAlerted = record.get('Licence Lapsed Alerted') || null;
                 const quietCampaignAlerted = record.get('Quiet Campaign Alerted') || null;
-                // Why it went quiet (28 Oct 2026): empty / stopped / runner-off / paused / exhausted,
+                // Why it went quiet (28 Oct 2026): empty / stopped / runner-off / signed-out / paused / exhausted,
                 // stamped with the alert so the portal line keeps the story.
                 const quietCampaignKind = record.get('Quiet Campaign Kind') || null;
                 // Paused with people waiting (16 Oct 2026): when first seen, and when the coach was told.
