@@ -119,6 +119,7 @@ module.exports = function mountWingguyFollowups(app) {
       // The campaign picker on Today (23 Oct 2026): only a client running 2+ Linked Helper
       // campaigns gets the list and a campaignId on each row - nobody else pays for the read.
       let campaigns = null;
+      const campaignsStartedMs = Date.now();
       try {
         const lhList = require('../services/lhCampaignList');
         const live = (await lhList.listCampaigns(clientId)).campaigns.filter((c) => c.live);
@@ -133,6 +134,8 @@ module.exports = function mountWingguyFollowups(app) {
       } catch (e) {
         logger.warn(`followupsScreen: campaign picker data not read for ${clientId}: ${e?.message || e}`);
       }
+      // Rides beside buildQueue's own [queue-timing] line - this step runs after it, for the screen only.
+      if (Date.now() - campaignsStartedMs > 3000) console.log(`[queue-timing] ${clientId} screen campaign picker=${Date.now() - campaignsStartedMs}ms`);
       // Tell the screen when Claude-prepared parts (overnight brief, stories,
       // drafts) can't run for this client: no stored key + no managed plan =
       // blocked by the one-door rule, never billed to the platform key. Without

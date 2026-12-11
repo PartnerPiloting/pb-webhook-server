@@ -1913,13 +1913,68 @@ const LEVERS_NOTE =
  */
 // See the mail-window clamp inside applyLiveQueueGates for why these exist (2026-08-15).
 const QUEUE_MAIL_LOOKBACK_DAYS = 7;
-const queueMailCache = new Map(); // tenant -> { expiresAt, afterSec, mail }
+const queueMailCache = new Map(); // tenant -> { at, afterSec, mail }
+// The page never waits on the mailbox (Guy, 11 Dec 2026). That day his Today page sat for 3 to 9
+// minutes on this one read - the mail service was slow and nothing here gave up - and two loads
+// side by side each ran their own. Now: a read under 5 minutes old is used as is; otherwise ONE
+// read per tenant runs, the page waits QUEUE_MAIL_WAIT_MS for it, and if it is not back the page
+// is served from the last read (up to QUEUE_MAIL_STALE_MAX_MS old) or without the email half of
+// the already-messaged check. The read carries on behind the scenes and the next load has it.
+// Cost of a slow mailbox: someone emailed in the last few minutes can stay on the list for one
+// more load - never a page that does not arrive.
+const QUEUE_MAIL_FRESH_MS = 5 * 60 * 1000;
+const QUEUE_MAIL_WAIT_MS = 12 * 1000;
+const QUEUE_MAIL_STALE_MAX_MS = 12 * 60 * 60 * 1000;
+const queueMailInflight = new Map(); // tenant -> Promise of the read in progress
+
+function refreshQueueMail(coach, tenant, afterSec, read = (c, o) => mailProvider.listRecent(c, o)) {
+  const running = queueMailInflight.get(tenant);
+  if (running) return running;
+  const started = Date.now();
+  const p = (async () => {
+    try {
+      const mail = await read(coach, { after: afterSec, max: 1000 });
+      const ms = Date.now() - started;
+      if (mail && mail.ok) queueMailCache.set(tenant, { at: Date.now(), afterSec, mail });
+      if (ms > QUEUE_MAIL_WAIT_MS) {
+        console.warn(`[queue-timing] ${tenant} mailbox read was slow: ${ms}ms, ${mail && mail.ok ? `${(mail.messages || []).length} messages` : `failed: ${mail && mail.error}`}`);
+      }
+      return mail || { ok: false, error: 'no result' };
+    } catch (e) {
+      console.warn(`[queue-timing] ${tenant} mailbox read failed after ${Date.now() - started}ms: ${e.message}`);
+      return { ok: false, error: e.message };
+    } finally {
+      queueMailInflight.delete(tenant);
+    }
+  })();
+  queueMailInflight.set(tenant, p);
+  return p;
+}
+
+/** The mailbox for the queue's already-messaged check: { mail, source } where source is
+ *  'fresh' (read under 5 min ago) | 'live' (read now, in time) | 'stale' (last read, the new one
+ *  is still running) | 'skipped' (nothing to serve yet). mail is null only when skipped. */
+async function queueMailFor(coach, tenant, afterSec, { read, waitMs = QUEUE_MAIL_WAIT_MS } = {}) {
+  const cached = queueMailCache.get(tenant);
+  // A read that starts no later than this one needs covers the window; it only lacks the newest mail.
+  const covers = !!cached && cached.afterSec <= afterSec + 3600;
+  const age = cached ? Date.now() - cached.at : Infinity;
+  if (covers && age < QUEUE_MAIL_FRESH_MS) return { mail: cached.mail, source: 'fresh' };
+  const refresh = refreshQueueMail(coach, tenant, afterSec, read);
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), waitMs); });
+  const mail = await Promise.race([refresh, late]);
+  clearTimeout(timer);
+  if (mail) return { mail, source: 'live' };
+  if (covers && age < QUEUE_MAIL_STALE_MAX_MS) return { mail: cached.mail, source: 'stale' };
+  return { mail: null, source: 'skipped' };
+}
 
 async function applyLiveQueueGates(items, tenant) {
   // suppressed.items names WHO was dropped and why — the counts alone made a silently vanished
   // top-of-queue person unexplainable (the Kay Ridge case, 2026-08-15). Chat keeps relaying only
   // the aggregate; the Follow-Ups screen shows the names on request.
-  const out = { items, suppressed: { booked: 0, ceased: 0, parked: 0, messaged: 0, items: [] } };
+  const out = { items, suppressed: { booked: 0, ceased: 0, parked: 0, messaged: 0, items: [] }, timing: {} };
   const drop = (it, reason) => { out.suppressed[reason]++; out.suppressed.items.push({ name: it.name, reason }); };
   try {
     const clientService = require('./clientService');
@@ -2021,19 +2076,17 @@ async function applyLiveQueueGates(items, tenant) {
       if (!builts.length) return null;
       const afterMs = Math.max(Math.min(...builts), Date.now() - QUEUE_MAIL_LOOKBACK_DAYS * MS_DAY);
       const afterSec = Math.floor(afterMs / 1000);
-      const cached = queueMailCache.get(tenant);
-      let mail;
-      if (cached && cached.expiresAt > Date.now() && Math.abs(cached.afterSec - afterSec) < 3600) {
-        mail = cached.mail;
-      } else {
-        mail = await mailProvider.listRecent(coach, { after: afterSec, max: 1000 });
-        if (mail.ok) queueMailCache.set(tenant, { expiresAt: Date.now() + 5 * 60 * 1000, afterSec, mail });
-      }
-      if (!mail.ok) return null;
+      const { mail, source } = await queueMailFor(coach, tenant, afterSec);
+      out.timing.mailSource = source;
+      if (!mail || !mail.ok) return null;
       return computeMailSignals(mail.messages, emails);
     })();
 
-    const [gateRes, calRes, mailRes] = await Promise.allSettled([gatePromise, calPromise, mailPromise]);
+    // How long each live check took - the 11 Dec 2026 slow page could not be pinned to a step
+    // because nothing recorded this.
+    const t0 = Date.now();
+    const timed = (key, p) => p.finally(() => { out.timing[key] = Date.now() - t0; });
+    const [gateRes, calRes, mailRes] = await Promise.allSettled([timed('crm', gatePromise), timed('calendar', calPromise), timed('mail', mailPromise)]);
     if (gateRes.status === 'rejected') console.warn(`[wingguyMailMcp] queue gate re-check skipped: ${gateRes.reason && gateRes.reason.message}`);
     if (calRes.status === 'rejected') console.warn(`[wingguyMailMcp] queue booking re-check skipped: ${calRes.reason && calRes.reason.message}`);
     if (mailRes.status === 'rejected') console.warn(`[wingguyMailMcp] queue sent-mail re-check skipped: ${mailRes.reason && mailRes.reason.message}`);
@@ -2164,6 +2217,10 @@ async function buildQueue(tenant = TENANT, { reconnectMore = 0 } = {}) {
   const backlog = require('./wingguyBacklogAudit');
   const dismissed = require('./wingguyFollowupsDismissed');
   const items = [];
+  const startedMs = Date.now();
+  let lapMs = startedMs;
+  const steps = {};
+  const lap = (key) => { const now = Date.now(); steps[key] = now - lapMs; lapMs = now; };
   const todayIso = new Date().toISOString().slice(0, 10);
   let briefPreparedAt = null;
   let backlogCreatedAt = null;
@@ -2199,6 +2256,7 @@ async function buildQueue(tenant = TENANT, { reconnectMore = 0 } = {}) {
     for (const it of pend.filter((i) => i.verdict === 'reopen')) items.push({ ...it, src: 'backlog', kind: 'reopen', builtAt, draftState: deriveDraftState(it) });
     for (const it of pend.filter((i) => i.verdict === 'park')) { const parkDate = reconciledPark(it); items.push({ ...it, parkDate, src: 'backlog', kind: 'park', builtAt, draftState: deriveDraftState(it), parkPassed: !!(parkDate && parkDate <= todayIso) }); }
   } catch (_) { /* ignore */ }
+  lap('stores');
   const preGateCount = items.length;
   // Dedupe by name (a person can appear in both stores — today's view wins).
   const seen = new Set();
@@ -2215,14 +2273,18 @@ async function buildQueue(tenant = TENANT, { reconnectMore = 0 } = {}) {
     }
   }
   // Never serve what the live world has already answered (see applyLiveQueueGates).
+  lap('dismissed');
   const live = deduped.length ? await applyLiveQueueGates(deduped, tenant) : { items: deduped, suppressed: { booked: 0, ceased: 0, parked: 0, messaged: 0, items: [] } };
+  lap('live');
   await attachStorySignals(live.items, tenant, todayIso);
+  lap('story');
   // Reconnect (docs/RECONNECT-BUILD-PLAN.md, brick 4): for a client with the switch on, people quiet
   // past 90 days who are in the Reconnect pool leave THIS list for that one, so nobody shows twice.
   // Off, or on any failure, the live list comes back whole and `reconnect` is null.
   const rc = await require('./reconnectQueue').buildReconnect(tenant, live.items, { more: reconnectMore });
   // conversations / searches / learnLink: which ways in this client has, and the Learning page - the
   // Reconnect section explains the two ways and shows the search box from these (28 Nov 2026).
+  lap('reconnect');
   const reconnect = rc.enabled ? { items: rc.items, waiting: rc.waiting, dailyNumber: rc.dailyNumber, moreStep: rc.moreStep, handedOver: rc.handedOver, unread: rc.unread, conversations: rc.conversations, searches: rc.searches, learnLink: rc.learnLink, topUpLink: rc.topUpLink } : null;
   // Dark machines (Guy 2026-09-13): a coached client's extension updater that has gone quiet for
   // three days rides on the queue, because the queue is what the coach reads each morning and the
@@ -2236,6 +2298,10 @@ async function buildQueue(tenant = TENANT, { reconnectMore = 0 } = {}) {
     require('./lhCampaignWatch').quietCampaignsForCoach(tenant),
   ]);
   const fleetAlerts = [...signedOutAlerts, ...quietAlerts, ...darkAlerts];
+  lap('alerts');
+  // One line per build: where the time went. Milliseconds; live = the three checks side by side.
+  const lt = live.timing || {};
+  console.log(`[queue-timing] ${tenant} total=${Date.now() - startedMs}ms stores=${steps.stores} dismissed=${steps.dismissed} live=${steps.live} (crm=${lt.crm ?? '-'} calendar=${lt.calendar ?? '-'} mail=${lt.mail ?? '-'}/${lt.mailSource || '-'}) story=${steps.story} reconnect=${steps.reconnect} alerts=${steps.alerts} people=${preGateCount}`);
   return { items: rc.live, preGateCount, dismissedCount, suppressed: live.suppressed, briefPreparedAt, backlogCreatedAt, fleetAlerts, reconnect };
 }
 
@@ -2608,4 +2674,4 @@ async function legacyToolCall(toolName, args, tenant = TENANT) {
 // (content/client-phrases.json). Must run before export - see utils/clientPhrases.js for the why.
 require('../utils/clientPhrases').applyClientPhrases(TOOL_DEFS);
 
-module.exports = { prepareOutbound, bannedWordInEmail, finishOutbound, registerWingguyMailTools, legacyToolList, legacyToolCall, TOOL_DEFS, detectAssets, findRetiredUrls, findLeftoverPlaceholders, htmlToText, stripQuotedTail, settleEmailEditPairs, parseLinkedInLast, linkedInEverInbound, classifyLead, computeMailSignals, computeFollowupSweep, runFollowupSweep, chooseFollowUpStamp, coachOwnEmails, stampFollowUpForDraft, buildQueue, deriveDraftState, draftMarker };
+module.exports = { prepareOutbound, bannedWordInEmail, finishOutbound, registerWingguyMailTools, legacyToolList, legacyToolCall, TOOL_DEFS, detectAssets, findRetiredUrls, findLeftoverPlaceholders, htmlToText, stripQuotedTail, settleEmailEditPairs, parseLinkedInLast, linkedInEverInbound, classifyLead, computeMailSignals, computeFollowupSweep, runFollowupSweep, chooseFollowUpStamp, coachOwnEmails, stampFollowUpForDraft, buildQueue, deriveDraftState, draftMarker, queueMailFor, queueMailCache };

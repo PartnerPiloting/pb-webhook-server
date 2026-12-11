@@ -1,0 +1,87 @@
+/**
+ * The Today page never waits on the mailbox (services/wingguyMailMcp.js, 11 Dec 2026).
+ *
+ * That day Guy's Today page sat for 3 to 9 minutes: the queue's live mailbox read was slow, nothing
+ * gave up on it, and two loads side by side each ran their own read. queueMailFor() is the fix -
+ * these are the promises it makes.
+ *
+ * No Postgres, no Airtable, no network - the mailbox read is a stand-in. Synthetic content only.
+ *
+ * Run: node tests/wingguy-queue-mail-wait.test.js
+ */
+const assert = require('assert');
+const { queueMailFor, queueMailCache } = require('../services/wingguyMailMcp');
+
+let failures = 0;
+const check = async (name, fn) => {
+  try { await fn(); console.log(`  ✓ ${name}`); }
+  catch (e) { failures++; console.error(`  ✗ ${name}\n    ${e.message}`); }
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const box = (n) => ({ ok: true, messages: Array.from({ length: n }, (_, i) => ({ id: `m${i}` })) });
+const nowSec = () => Math.floor(Date.now() / 1000);
+
+(async () => {
+  console.log('queueMailFor():');
+
+  await check('a quick mailbox is read live and kept', async () => {
+    let reads = 0;
+    const r = await queueMailFor({}, 't-quick', nowSec(), { read: async () => { reads++; return box(3); }, waitMs: 200 });
+    assert.equal(r.source, 'live');
+    assert.equal(r.mail.messages.length, 3);
+    const again = await queueMailFor({}, 't-quick', nowSec(), { read: async () => { reads++; return box(9); }, waitMs: 200 });
+    assert.equal(again.source, 'fresh');
+    assert.equal(again.mail.messages.length, 3);
+    assert.equal(reads, 1, 'a read under five minutes old is not repeated');
+  });
+
+  await check('a slow mailbox with nothing kept: the page goes without, and the read still lands', async () => {
+    const started = Date.now();
+    const r = await queueMailFor({}, 't-slow', nowSec(), { read: async () => { await sleep(300); return box(5); }, waitMs: 50 });
+    assert.equal(r.source, 'skipped');
+    assert.equal(r.mail, null);
+    assert.ok(Date.now() - started < 250, 'did not wait for the slow read');
+    await sleep(350);
+    const next = await queueMailFor({}, 't-slow', nowSec(), { read: async () => { throw new Error('should not read again'); }, waitMs: 50 });
+    assert.equal(next.source, 'fresh');
+    assert.equal(next.mail.messages.length, 5);
+  });
+
+  await check('a slow mailbox with an older read kept: the page is served from the older read', async () => {
+    queueMailCache.set('t-stale', { at: Date.now() - 20 * 60 * 1000, afterSec: nowSec() - 600, mail: box(7) });
+    const r = await queueMailFor({}, 't-stale', nowSec(), { read: async () => { await sleep(300); return box(8); }, waitMs: 50 });
+    assert.equal(r.source, 'stale');
+    assert.equal(r.mail.messages.length, 7);
+    await sleep(350);
+    assert.equal(queueMailCache.get('t-stale').mail.messages.length, 8, 'the new read replaced it behind the scenes');
+  });
+
+  await check('a read more than twelve hours old is not served', async () => {
+    queueMailCache.set('t-ancient', { at: Date.now() - 13 * 60 * 60 * 1000, afterSec: nowSec() - 600, mail: box(7) });
+    const r = await queueMailFor({}, 't-ancient', nowSec(), { read: async () => { await sleep(200); return box(1); }, waitMs: 30 });
+    assert.equal(r.source, 'skipped');
+    await sleep(250);
+  });
+
+  await check('two loads side by side share one mailbox read', async () => {
+    let reads = 0;
+    const read = async () => { reads++; await sleep(80); return box(2); };
+    const [a, b] = await Promise.all([
+      queueMailFor({}, 't-pair', nowSec(), { read, waitMs: 500 }),
+      queueMailFor({}, 't-pair', nowSec(), { read, waitMs: 500 }),
+    ]);
+    assert.equal(reads, 1);
+    assert.equal(a.source, 'live');
+    assert.equal(b.source, 'live');
+  });
+
+  await check('a mailbox that fails is not kept and does not throw', async () => {
+    const r = await queueMailFor({}, 't-fail', nowSec(), { read: async () => { throw new Error('boom'); }, waitMs: 200 });
+    assert.equal(r.source, 'live');
+    assert.equal(r.mail.ok, false);
+    assert.equal(queueMailCache.has('t-fail'), false);
+  });
+
+  console.log(failures ? `\n${failures} failed` : '\nAll passed');
+  process.exit(failures ? 1 : 0);
+})();
