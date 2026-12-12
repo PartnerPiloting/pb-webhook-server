@@ -156,6 +156,54 @@ async function listOfferSignals(tenantId) {
   } finally { c.release(); }
 }
 
+/**
+ * The date of the newest call a dossier payload knows about ('' when none). The follow-up brief
+ * stamps this on each line it writes ("callSeen") and compares it each night with what the dossier
+ * knows now - so a line written before the dossier learned of a call gets rewritten (Mark Ho, Guy,
+ * 12 Dec 2026: line written 4 Nov at 20:33, the dossier with the 26 Oct call built at 20:38, the
+ * line then reused for 37 nights because his thread stayed quiet).
+ */
+function newestCallDate(payload) {
+  const recaps = payload && Array.isArray(payload.meetingRecaps) ? payload.meetingRecaps : [];
+  let best = '';
+  for (const r of recaps) {
+    const d = String((r && r.date) || '').slice(0, 10);
+    if (d > best) best = d;
+  }
+  return best;
+}
+
+/**
+ * Newest call date per person for one client, in ONE query - what the brief checks every stored
+ * line against. Two maps, matching the two ways the brief's triage finds a dossier: byKey
+ * (person_key, as getDossierRow) and byName (lower-cased name, newest-built row wins, as
+ * findDossierByName). Best-effort: no database, or a failed read, returns empty maps and the
+ * brief's reuse works exactly as before.
+ */
+async function newestCallsByPerson(tenantId) {
+  const out = { byKey: new Map(), byName: new Map() };
+  const p = getPool();
+  if (!p || !tenantId) return out;
+  const c = await p.connect();
+  try {
+    await ensureSchema(c);
+    const r = await c.query(
+      `SELECT person_key, payload->>'name' AS name, payload->'meetingRecaps' AS recaps
+         FROM wingguy_dossiers WHERE tenant_id = $1 ORDER BY built_at ASC`,
+      [tenantId],
+    );
+    for (const row of r.rows) {
+      const d = newestCallDate({ meetingRecaps: row.recaps });
+      if (row.person_key) out.byKey.set(String(row.person_key), d);
+      const n = String(row.name || '').trim().toLowerCase();
+      if (n) out.byName.set(n, d); // ascending build order: the newest row is set last
+    }
+  } catch (e) {
+    console.warn(`[dossier] newest-calls read failed for ${tenantId} (brief reuse unchanged): ${e.message}`);
+  } finally { c.release(); }
+  return out;
+}
+
 /** Find a person's dossier by (partial, case-insensitive) name. */
 async function findDossierByName(tenantId, name) {
   const p = getPool();
@@ -1096,7 +1144,7 @@ function formatDossier(row, opts = {}) {
   return maskSecrets(lines.join('\n'));
 }
 
-module.exports = { prepareDossiers, findDossierByName, getDossierRow, listOfferSignals, formatDossier, buildLiveMiniDossier, formatLiveDossier, scrub, parseJsonArrayLoose,
+module.exports = { prepareDossiers, findDossierByName, getDossierRow, newestCallDate, newestCallsByPerson, listOfferSignals, formatDossier, buildLiveMiniDossier, formatLiveDossier, scrub, parseJsonArrayLoose,
   // The material readers, shared with the weekly client touch planner (clientTouchOpening, clientTouchBrief)
   // so a client's calls, mail and LinkedIn thread are read the one way. gatherEmailRecord was required
   // by the opening drafter but never exported, so every opening until 22 Oct 2026 saw no email at all.

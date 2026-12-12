@@ -15,7 +15,7 @@ const check = async (name, fn) => {
   catch (e) { failures++; console.error(`  ✗ ${name}\n    ${e.message}`); }
 };
 
-const { entrySig, canReuseEntry, refreshEntry, briefKeyNotice, REFRESH_DAYS, DRAFT_VERSION, DRAFT_SYSTEM_PREFIX } = require('../services/wingguyFollowupBrief');
+const { entrySig, canReuseEntry, callNowFor, refreshEntry, briefKeyNotice, REFRESH_DAYS, DRAFT_VERSION, DRAFT_SYSTEM_PREFIX } = require('../services/wingguyFollowupBrief');
 
 const MS_DAY = 86400000;
 const nowMs = Date.UTC(2026, 7, 24, 4, 0, 0); // 2026-08-24
@@ -87,6 +87,35 @@ const freshPrev = (over = {}) => ({
   });
   await check('no previous entry → prep', () => {
     assert.strictEqual(canReuseEntry(undefined, entrySig(item()), nowMs), false);
+  });
+  // The Mark Ho case (12 Dec 2026): line written minutes before the dossier learned of the call,
+  // then reused night after night because the quiet thread never changed the signature.
+  await check('dossier now knows a call the line was written without → prep', () => {
+    assert.strictEqual(canReuseEntry(freshPrev({ callSeen: '' }), entrySig(item()), nowMs, '2026-08-20'), false);
+  });
+  await check('line from before callSeen existed + a call on record → prep once', () => {
+    assert.strictEqual(canReuseEntry(freshPrev(), entrySig(item()), nowMs, '2026-08-20'), false);
+  });
+  await check('line already saw the newest call → reused', () => {
+    assert.strictEqual(canReuseEntry(freshPrev({ callSeen: '2026-08-20' }), entrySig(item()), nowMs, '2026-08-20'), true);
+  });
+  await check('a newer call than the one the line saw → prep', () => {
+    assert.strictEqual(canReuseEntry(freshPrev({ callSeen: '2026-08-01' }), entrySig(item()), nowMs, '2026-08-20'), false);
+  });
+  await check('no call on record (or store unreadable) → reuse as before', () => {
+    assert.strictEqual(canReuseEntry(freshPrev(), entrySig(item()), nowMs, ''), true);
+    assert.strictEqual(canReuseEntry(freshPrev(), entrySig(item()), nowMs, undefined), true);
+  });
+  await check('callNowFor: key first, then full name, else none', () => {
+    const calls = { byKey: new Map([['sarah@example.com', '2026-08-20']]), byName: new Map([['sarah example', '2026-07-01'], ['tom other', '2026-06-01']]) };
+    assert.strictEqual(callNowFor(calls, item({ key: 'sarah@example.com' })), '2026-08-20');
+    assert.strictEqual(callNowFor(calls, item({ key: 'nokey@example.com' })), '2026-07-01');
+    assert.strictEqual(callNowFor(calls, item({ key: 'x', lead: { first: 'Nobody', last: 'Here' } })), '');
+    assert.strictEqual(callNowFor(undefined, item({ key: 'x' })), '');
+  });
+  await check('reused entry carries callSeen forward (no rewrite loop)', () => {
+    const kept = refreshEntry(freshPrev({ callSeen: '2026-08-20' }), item());
+    assert.strictEqual(kept.callSeen, '2026-08-20');
   });
   await check('signature changed (something happened) → prep', () => {
     const moved = item({ signals: { lastInboundMs: nowMs - MS_DAY, lastOutboundMs: OUT } });

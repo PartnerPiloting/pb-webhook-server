@@ -448,8 +448,16 @@ function unbookedEntry(item, sig) {
  * REFRESH_DAYS (framing ages even when nothing happened) / its draft failed or was deferred
  * (both deserve another attempt while the draft budget allows).
  */
-function canReuseEntry(prev, sig, nowMs) {
+function canReuseEntry(prev, sig, nowMs, callNow) {
   if (!prev || prev.sig !== sig) return false;
+  // A call the line was written without (Mark Ho, Guy, 12 Dec 2026): the triage learns of calls
+  // from the person's dossier, and dossiers are built AFTER the triage each night - so a line can
+  // be written minutes before its dossier knows about a call, then reused for up to REFRESH_DAYS
+  // because a quiet thread changes no signature. callSeen is the dossier store's newest call date
+  // when the line was written; callNow is what it shows tonight. A newer call = rewrite. Both come
+  // from the same store read, so a line can never loop. Lines from before this field existed count
+  // as having seen no call (a one-time rewrite for people with a call on record).
+  if (callNow && callNow > (prev.callSeen || '')) return false;
   // A story whose triage never ran is not a story - reusing it froze an advice-less row in place
   // until that person's thread changed (Ashley Knowles, 7 Oct 2026: 38 of 39 rows bare after one
   // out-of-credit night). triageFailed marks them from now on; the second test catches the rows
@@ -460,6 +468,17 @@ function canReuseEntry(prev, sig, nowMs) {
   if (prev.draftError || prev.draftPending) return false;
   if (prev.draftHtml && (prev.draftV || 1) < DRAFT_VERSION) return false;
   return true;
+}
+
+/**
+ * The dossier store's newest call date for one surfaced person ('' when none) - looked up the way
+ * gatherPersonContext finds the dossier the triage reads: by key first, then by full name. Pure.
+ */
+function callNowFor(calls, item) {
+  if (!calls) return '';
+  if (calls.byKey && calls.byKey.has(item.key)) return calls.byKey.get(item.key) || '';
+  const fullName = `${item.lead.first || ''} ${item.lead.last || ''}`.trim().toLowerCase();
+  return (fullName && calls.byName && calls.byName.get(fullName)) || '';
 }
 
 /** Carry a reused entry forward: expensive fields kept, mechanical fields refreshed (days tick daily). */
@@ -527,6 +546,10 @@ async function prepareFollowupBrief(tenant) {
     } catch (e) { console.warn(`[followupBrief] previous payload unreadable (full re-prep): ${e.message}`); }
 
     const nowMs = Date.now();
+    // The dossier store's newest call per person, read once (see canReuseEntry: a call the stored
+    // line was written without forces a rewrite). Empty on any failure = reuse as before.
+    let calls = { byKey: new Map(), byName: new Map() };
+    try { calls = await require('./wingguyDossier').newestCallsByPerson(tenant); } catch (_) { /* reuse as before */ }
     const entryByKey = new Map();  // key -> finished entry (reused or freshly prepped)
     const toPrep = [];
     for (const item of all) {
@@ -534,9 +557,10 @@ async function prepareFollowupBrief(tenant) {
       // A yes with no booking is written in code every night — no triage, no draft, nothing to
       // reuse. The sweep already decided it is still open (calendar cross-check).
       if (item.tier === 'unbooked') { entryByKey.set(item.key, unbookedEntry(item, sig)); continue; }
+      const callNow = callNowFor(calls, item);
       const prev = prevByKey.get(item.lead.recId || item.key);
-      if (canReuseEntry(prev, sig, nowMs)) entryByKey.set(item.key, refreshEntry(prev, item));
-      else toPrep.push({ item, sig });
+      if (canReuseEntry(prev, sig, nowMs, callNow)) entryByKey.set(item.key, refreshEntry(prev, item));
+      else toPrep.push({ item, sig, callNow });
     }
     console.log(`[followupBrief] ${tenant}: ${all.length} surfaced — ${entryByKey.size} reused, ${toPrep.length} to prep`);
 
@@ -580,12 +604,13 @@ async function prepareFollowupBrief(tenant) {
     let draftsWritten = 0;
     let draftsDeferred = 0;
     for (let i = 0; i < toPrep.length; i++) {
-      const { item, sig } = toPrep[i];
+      const { item, sig, callNow } = toPrep[i];
       const ctx = contexts[i];
       const v = byKey.get(item.key) || {};
       const name = `${item.lead.first} ${item.lead.last}`.trim() || item.lead.email || '(no name)';
       const entry = {
         sig,
+        callSeen: callNow || '', // the dossier store's newest call when written (canReuseEntry)
         builtAt: new Date().toISOString(),
         draftPending: false,
         name,
@@ -846,4 +871,4 @@ function briefKeyNotice(brief) {
     : 'your Anthropic account is out of credit (or over its spend limit), so last night\'s preparation stopped. Top it up in your Anthropic Console under Billing, then ask Wingguy to "refresh my follow-ups".';
 }
 
-module.exports = { prepareFollowupBrief, getBrief, setStatus, briefKeyNotice, formatBrief, linkedInTail, linkedInLastWord, gatherPersonContext, writeDraft, draftPlainText, entrySig, canReuseEntry, DRAFT_VERSION, DRAFT_SYSTEM_PREFIX, refreshEntry, unbookedEntry, reconcileParkDate, _setPool, STALE_HOURS, REFRESH_DAYS };
+module.exports = { prepareFollowupBrief, getBrief, setStatus, briefKeyNotice, formatBrief, linkedInTail, linkedInLastWord, gatherPersonContext, writeDraft, draftPlainText, entrySig, canReuseEntry, callNowFor, DRAFT_VERSION, DRAFT_SYSTEM_PREFIX, refreshEntry, unbookedEntry, reconcileParkDate, _setPool, STALE_HOURS, REFRESH_DAYS };
