@@ -560,6 +560,13 @@ It needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `MACHINE_LINK_DOMAI
 on the laptop (the header of the script lists the token's permissions). The server never talks to
 Cloudflare - it only reads the **Machine Link** field the script writes.
 
+**When a client leaves (since 12 Dec 2026):** offboarding puts the `--remove` command, with their
+Client ID, at the top of the by-hand list in its plan and its email to Guy - the server cannot run
+it. `--remove` takes the address, the sign-in page and the tunnel away, then signs out everyone who
+was allowed in only by that link and gives back their place in the 50 free ones. The coach, and
+anyone still on another machine's list, is left alone. A release Cloudflare refuses is printed
+with "remove them by hand: Cloudflare Zero Trust > Users" and does not stop the rest.
+
 **Who can open a machine:** the client's `Client Email Address`, their coach, and anyone in
 `Machine Link Emails` on their row. The code is EMAILED, so a work inbox that swallows it (Rick's
 Proofpoint) locks the client out - add their personal address with `--add`.

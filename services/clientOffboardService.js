@@ -15,7 +15,8 @@
 //   - delete the people Wingguy holds for them outside their leads base: their contacts (imported,
 //     typed in, from their email or LinkedIn) and their stored LinkedIn connection list. The terms
 //     page promises this ("I delete them when you ask or when you leave" - Guy, 25 Nov 2026).
-// Their Airtable base (their leads) is kept. The Linked Helper machine, its
+// Their Airtable base (their leads) is kept. The machine's web link heads the by-hand list (only
+// the laptop holds the Cloudflare key). The Linked Helper machine, its
 // licence and the VPS are listed for Guy - nothing here can reach them.
 //
 // Two doors, same function:
@@ -179,6 +180,13 @@ async function planOffboard(clientId) {
     plan.actions.push({ kind: 'assistants', ids: assistants.map((a) => a.id), text: `Switch off ${assistants.length === 1 ? 'their assistant' : `their ${assistants.length} assistants`}: ${assistants.map((a) => a.name).join(', ')}` });
   }
 
+  // Their web link to the machine stays open until it is removed - and the server cannot remove
+  // it: only the laptop holds the Cloudflare key, by design (scripts/machine-browser-link.js).
+  // So it heads the by-hand list, with the exact command. Leaving it open leaves the door to a
+  // logged-in LinkedIn session working, and keeps their place in Cloudflare's 50 free ones.
+  if (row.fields['Machine Link']) {
+    plan.manual.push(`Shut their machine link (${row.fields['Machine Link']}) - it still opens their Linked Helper machine. On the laptop, from a clean copy of main: node scripts/machine-browser-link.js ${clientId} --remove`);
+  }
   plan.manual.push(
     "Stop their Linked Helper campaigns, and cancel the Linked Helper licence and the machine (VPS) if you pay for them",
     `Their Airtable base (their leads) is kept - delete it in Airtable only if ${name} asks you to`

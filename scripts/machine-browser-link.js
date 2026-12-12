@@ -126,9 +126,12 @@ function ssh(login, address, remoteCommand) {
   const base = clientService.initializeClientsBase();
 
   if (flag('remove')) {
-    await removeMachineLink({ call, accountId, clientId: client.clientId, domain, log });
+    // The coach is never released, even if this was the last link they were on.
+    await removeMachineLink({ call, accountId, clientId: client.clientId, domain, keep: [coachEmail], log });
     await base(MASTER_TABLES.CLIENTS).update(client.id, { [FIELD_LINK]: '' });
     if (address) ssh(login, address, `test -f ${login.home}/lh-browser-access.sh && ${login.sudo}bash ${login.home}/lh-browser-access.sh --remove`);
+    const people = await countPeople({ call, accountId });
+    if (people !== null) log(seatLine(people).text);
     console.log(`\n${hostname} is gone. The machine itself is untouched.`);
     return;
   }

@@ -81,7 +81,7 @@ check('people are counted generously, and a failed count is null - never zero', 
 
 /** A pretend Cloudflare that remembers what it was given. */
 function fakeCloudflare() {
-  const state = { idps: [], tunnels: [], apps: [], policies: [], dns: [], config: null, writes: [] };
+  const state = { idps: [], tunnels: [], apps: [], policies: [], dns: [], config: null, writes: [], users: [], revoked: [], seatsFreed: [] };
   let n = 0;
   const id = (p) => `${p}-${++n}`;
   const call = async (method, path, body) => {
@@ -92,6 +92,9 @@ function fakeCloudflare() {
       if (method === 'GET') return state.idps;
       const made = { id: id('idp'), ...body }; state.idps.push(made); return made;
     }
+    if (path.endsWith('/access/organizations/revoke_user')) { state.revoked.push(body.email); return {}; }
+    if (path.endsWith('/access/seats')) { state.seatsFreed.push(...body.map((b) => b.seat_uid)); return body; }
+    if (/\/access\/users(\?|$)/.test(path)) return state.users;
     if (/\/cfd_tunnel\/[^/]+\/token$/.test(path)) return 'dG9rZW4=';
     if (/\/cfd_tunnel\/[^/]+\/configurations$/.test(path)) { state.config = body; return {}; }
     if (/\/cfd_tunnel\/[^/]+\/connections$/.test(path)) return {};
@@ -105,7 +108,7 @@ function fakeCloudflare() {
       if (method === 'GET') return state.policies;
       const made = { id: id('pol'), ...body }; state.policies.push(made); return made;
     }
-    if (/\/access\/apps\/[^/]+$/.test(path) && method === 'DELETE') { state.apps = []; return {}; }
+    if (/\/access\/apps\/[^/]+$/.test(path) && method === 'DELETE') { state.apps = state.apps.filter((a) => !path.endsWith(`/${a.id}`)); return {}; }
     if (path.endsWith('/access/apps')) {
       if (method === 'GET') return state.apps;
       const made = { id: id('app'), aud: 'aud-1', ...body }; state.apps.push(made); return made;
@@ -160,6 +163,47 @@ check('remove takes the address, the sign-in page and the tunnel away', async ()
   const cf = fakeCloudflare();
   await ensureMachineLink({ ...job, call: cf.call, emails: ['roland@example.com'] });
   await removeMachineLink({ ...job, call: cf.call });
+  assert.strictEqual(cf.state.dns.length + cf.state.apps.length + cf.state.tunnels.length, 0);
+});
+
+check('remove signs out and frees the place of people only this link let in - never the coach or someone on another link', async () => {
+  const cf = fakeCloudflare();
+  await ensureMachineLink({ ...job, call: cf.call, emails: ['roland@example.com', 'pa@example.com', 'guy@example.com'] });
+  // A second client's link that the PA is also on. Policies are per app here.
+  const other = { id: 'app-other', domain: 'sam-noble.example.com' };
+  cf.state.apps.push(other);
+  const realCall = cf.call;
+  const call = async (method, path, body) => {
+    if (method === 'GET' && path.endsWith('/access/apps/app-other/policies')) return [{ include: [{ email: { email: 'pa@example.com' } }, { email: { email: 'guy@example.com' } }] }];
+    if (method === 'GET' && /\/access\/apps\/[^/]+\/policies$/.test(path) && !cf.state.apps.some((a) => a.domain === 'roland-illyes.example.com')) return [];
+    return realCall(method, path, body);
+  };
+  cf.state.users = [
+    { email: 'roland@example.com', seat_uid: 'seat-roland', access_seat: true },
+    { email: 'pa@example.com', seat_uid: 'seat-pa', access_seat: true },
+    { email: 'guy@example.com', seat_uid: 'seat-guy', access_seat: true },
+  ];
+  const { released } = await removeMachineLink({ ...job, call, keep: ['guy@example.com'] });
+  assert.deepStrictEqual(released, ['roland@example.com']);
+  assert.deepStrictEqual(cf.state.revoked, ['roland@example.com']);
+  assert.deepStrictEqual(cf.state.seatsFreed, ['seat-roland']);
+});
+
+check('a refused release is logged and does not stop the removal', async () => {
+  const cf = fakeCloudflare();
+  await ensureMachineLink({ ...job, call: cf.call, emails: ['roland@example.com'] });
+  const realCall = cf.call;
+  let appGone = false;
+  const call = async (method, path, body) => {
+    if (path.endsWith('/revoke_user')) throw new Error('Cloudflare POST revoke_user: 10000 Authentication error');
+    if (method === 'DELETE' && /\/access\/apps\//.test(path)) appGone = true;
+    if (method === 'GET' && /\/policies$/.test(path) && appGone) return [];
+    return realCall(method, path, body);
+  };
+  const lines = [];
+  const { released } = await removeMachineLink({ ...job, call, log: (l) => lines.push(l) });
+  assert.deepStrictEqual(released, []);
+  assert.ok(lines.some((l) => /could NOT release roland@example.com .*by hand/.test(l)));
   assert.strictEqual(cf.state.dns.length + cf.state.apps.length + cf.state.tunnels.length, 0);
 });
 

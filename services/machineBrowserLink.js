@@ -235,8 +235,56 @@ async function countPeople({ call, accountId }) {
   }
 }
 
-/** Take a machine's link away - the client has left. Leaves the machine itself alone. */
-async function removeMachineLink({ call, accountId, clientId, domain, log = () => {} }) {
+/** Every email on an app's allowed list. */
+async function appEmails(call, acct, appId) {
+  const policies = await call('GET', `${acct}/access/apps/${appId}/policies`);
+  return allowedEmails(policies.flatMap((p) => (p.include || []).map((r) => r.email && r.email.email)));
+}
+
+/**
+ * Sign out, and give back the free place of, everyone who was allowed in ONLY by a link that has
+ * just gone. Someone still on another machine's list (Guy, a coach, an assistant on two clients)
+ * is left alone, and so is anyone in `keep`. Best-effort, one person at a time: a refusal is
+ * logged with what to do by hand and never stops the removal.
+ *
+ * Why (12 Dec 2026): deleting the link shut the door, but the person kept their place in the
+ * 50 free ones until someone removed them in the dashboard - and nobody would. See seatLine.
+ */
+async function releasePeople({ call, accountId, emails, keep = [], log = () => {} }) {
+  const acct = `/accounts/${accountId}`;
+  const stillUsed = new Set(allowedEmails(keep));
+  for (const app of await call('GET', `${acct}/access/apps`)) {
+    for (const e of await appEmails(call, acct, app.id)) stillUsed.add(e);
+  }
+  const leaving = allowedEmails(emails).filter((e) => !stillUsed.has(e));
+  if (!leaving.length) return [];
+  let users = [];
+  try { users = await call('GET', `${acct}/access/users?per_page=100`); } catch (e) { log(`could not read who holds a place (${e.message})`); }
+  const released = [];
+  for (const email of leaving) {
+    try {
+      await call('POST', `${acct}/access/organizations/revoke_user`, { email });
+      const user = users.find((u) => String(u.email || '').toLowerCase() === email);
+      if (user && user.seat_uid && user.access_seat !== false) {
+        await call('PATCH', `${acct}/access/seats`, [{ seat_uid: user.seat_uid, access_seat: false, gateway_seat: false }]);
+        log(`signed out ${email} and gave back their free place`);
+      } else {
+        log(`signed out ${email} (they held no place)`);
+      }
+      released.push(email);
+    } catch (e) {
+      log(`could NOT release ${email} (${e.message}) - remove them by hand: Cloudflare Zero Trust > Users`);
+    }
+  }
+  return released;
+}
+
+/**
+ * Take a machine's link away - the client has left. Leaves the machine itself alone. The people
+ * who were allowed in only by this link are signed out and their free places given back
+ * (releasePeople); `keep` is never released.
+ */
+async function removeMachineLink({ call, accountId, clientId, domain, keep = [], log = () => {} }) {
   const hostname = machineHostname(clientId, domain);
   const acct = `/accounts/${accountId}`;
   const zones = await call('GET', `/zones?name=${encodeURIComponent(cleanDomain(domain))}`);
@@ -245,7 +293,12 @@ async function removeMachineLink({ call, accountId, clientId, domain, log = () =
     for (const r of records) { await call('DELETE', `/zones/${zones[0].id}/dns_records/${r.id}`); log(`removed the address ${hostname}`); }
   }
   const apps = await call('GET', `${acct}/access/apps`);
-  for (const a of apps.filter((x) => x.domain === hostname)) { await call('DELETE', `${acct}/access/apps/${a.id}`); log('removed the sign-in page'); }
+  const wereAllowed = [];
+  for (const a of apps.filter((x) => x.domain === hostname)) {
+    wereAllowed.push(...await appEmails(call, acct, a.id));
+    await call('DELETE', `${acct}/access/apps/${a.id}`);
+    log('removed the sign-in page');
+  }
   const name = tunnelName(clientId);
   const tunnels = await call('GET', `${acct}/cfd_tunnel?name=${encodeURIComponent(name)}&is_deleted=false`);
   for (const t of tunnels.filter((x) => x.name === name)) {
@@ -253,11 +306,13 @@ async function removeMachineLink({ call, accountId, clientId, domain, log = () =
     await call('DELETE', `${acct}/cfd_tunnel/${t.id}`);
     log(`removed tunnel ${name}`);
   }
+  const released = await releasePeople({ call, accountId, emails: wereAllowed, keep, log });
+  return { released };
 }
 
 module.exports = {
   machineSlug, machineHostname, machineLink, tunnelName, allowedEmails,
   accessAppBody, accessPolicyBody, tunnelConfigBody, dnsRecordBody, teamNameFromAuthDomain,
-  cloudflare, ensureMachineLink, removeMachineLink, seatLine, countPeople,
+  cloudflare, ensureMachineLink, removeMachineLink, releasePeople, seatLine, countPeople,
   POLICY_NAME, SESSION_DURATION, FREE_PEOPLE, WARN_AT,
 };
