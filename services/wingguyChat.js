@@ -155,6 +155,8 @@ const AGENT_TOOLS = [
       properties: {
         intro: { type: 'string', description: 'Opening line(s) before the times, in Guy\'s voice.' },
         slotTimes: { type: 'array', items: { type: 'string' }, description: 'ISO start times chosen from check_availability (the slot "time" field).' },
+        laterSlotTimes: { type: 'array', items: { type: 'string' }, description: 'OPTIONAL second list, printed under the first with its own lead-in line (laterLine) - use it ONLY when the coach\'s instructions or words ask for a separate later group (e.g. near times before a break, then a few for after it). Same rules as slotTimes: ISO "time" values from check_availability, checked against his calendar, sorted. Leave empty for a normal single list - never split one ordinary offer into two.' },
+        laterLine: { type: 'string', description: 'The lead-in line written on its own above the second list, in the coach\'s words, e.g. "Or if early in the new year suits better:". Only with laterSlotTimes. Default "Or if later suits better:".' },
         outro: { type: 'string', description: 'Optional extra closing words after the times - usually leave it empty. The system appends the invite line itself, in the client\'s own saved wording ("Let me know which suits, and I\'ll send a calendar invite with the Zoom link..." naming the on-file email, or asking for one) and drops any invite/which-suits line you write.' },
         includeLunch: { type: 'boolean', description: 'Set true ONLY when Guy explicitly wants to offer a lunch-time slot — otherwise lunch (12:00–12:45) is dropped from the list.' },
         includeSoon: { type: 'boolean', description: 'Set true ONLY when Guy explicitly asked for today/tomorrow — otherwise slots before the day after tomorrow are dropped (his one-clear-day rule). Past times are always dropped.' },
@@ -1573,7 +1575,7 @@ async function runWingguyChatTurn({ coach, profile = {}, conversation = [], mess
           console.warn(`WINGGUY-WITHDRAWN-GUARD refused "${blame}" (times intro) for ${coach.clientId} → ${profile.name || 'lead'}`);
           return { ok: false, error: withdrawnRefusal(blame, profile.name, withdrawn) };
         }
-        const banned = bannedWordCheck(`${unescapeModelNewlines(input && input.intro)}\n${unescapeModelNewlines(input && input.outro)}`, 'times intro');
+        const banned = bannedWordCheck(`${unescapeModelNewlines(input && input.intro)}\n${unescapeModelNewlines(input && input.laterLine)}\n${unescapeModelNewlines(input && input.outro)}`, 'times intro');
         if (banned) return banned;
       }
       // CODE-OWNED time list: enforce order + Guy's hours + soft lunch-skip + lead-timezone formatting,
@@ -1623,7 +1625,13 @@ async function runWingguyChatTurn({ coach, profile = {}, conversation = [], mess
       const kept = [];
       const nowMs = Date.now();
       const earliestDate = earliestOfferDate(tz, prefs, input.includeSoon);
-      for (const iso of (Array.isArray(input.slotTimes) ? input.slotTimes : [])) {
+      // OPTIONAL SECOND LIST (Guy, 12 Dec 2026 - Nathan Turner): "three times before Christmas, then
+      // two for the new year under their own line". The list is code-built, so an instruction alone
+      // merged all five into one sorted block. Later slots go through exactly the same filters and
+      // calendar check; they are only split off at render time.
+      const laterSet = new Set(Array.isArray(input.laterSlotTimes) ? input.laterSlotTimes.map(String) : []);
+      const allSlotTimes = [...(Array.isArray(input.slotTimes) ? input.slotTimes : []), ...laterSet];
+      for (const iso of allSlotTimes) {
         if (isNaN(Date.parse(iso))) { dropped.push({ iso, why: 'invalid' }); continue; }
         if (Date.parse(iso) <= nowMs) { dropped.push({ iso, why: 'already in the past' }); continue; }
         if (dateStrInTz(iso, tz) < earliestDate) { dropped.push({ iso, why: 'too soon - Guy gives at least one clear day\'s notice (set includeSoon only if he explicitly asked for today/tomorrow)' }); continue; }
@@ -1677,7 +1685,14 @@ async function runWingguyChatTurn({ coach, profile = {}, conversation = [], mess
       // saving. "Both clocks" in offeredTimes / leadBase only when at least one offered slot
       // actually reads differently on the two sides.
       const tzDiffer = ordered.some((iso) => wingguyCalendar.clockGapMins(iso, tz, leadTz) !== 0);
-      const bullets = ordered.map((iso) => `- ${fmtSlot(iso, leadTz)}`).join('\n')
+      const firstGroup = ordered.filter((iso) => !laterSet.has(iso));
+      const laterGroup = ordered.filter((iso) => laterSet.has(iso));
+      const listOf = (isos) => isos.map((iso) => `- ${fmtSlot(iso, leadTz)}`).join('\n');
+      // Two lists only when both have something in them - a lone later group is just the list.
+      const laterLine = unescapeModelNewlines(input.laterLine).trim() || 'Or if later suits better:';
+      const bullets = (firstGroup.length && laterGroup.length
+        ? `${listOf(firstGroup)}\n\n${laterLine}\n\n${listOf(laterGroup)}`
+        : listOf(ordered))
         + `\n\n${fixedLines.renderFixedLine('times_zone_line', ownLines, { city: tzCity(leadTz) })}`;
       // CODE-OWNED connecting line above the list (Guy, 2026-07-15 — drafts kept jumping from the
       // intro straight into bare dates; rulebook prose couldn't fix it because the model never
